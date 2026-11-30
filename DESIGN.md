@@ -145,12 +145,50 @@ The drink sheet still prints a stable four-digit slip number from the slug.
 
 ## Motion
 
-- 160–220ms for feedback, 500–620ms for entrances, longer only for the plinth
-  crossfade and the photograph.
-- The home plinth's slow crossfade is the signature move.
+One clock, in two places: `--dur-*` in `app/globals.css` for CSS, `DUR` in
+`lib/motion.ts` for `motion.*` elements. They must agree; `tests/lib/motion.test.ts`
+fails when they drift. A change belongs to exactly one of these classes.
+
+| Token | Value | Belongs to |
+| --- | --- | --- |
+| `press` | 100ms | press-in; release is `feedback` |
+| `exit` | 140ms | anything leaving: a question, a hint, the old page |
+| `feedback` | 200ms | hover, selection, colour, underline, enabled/disabled |
+| `turn` | 380ms | an arrival the guest meets repeatedly: question to question, new rows |
+| `enter` | 560ms | a first visit, a scroll reveal |
+| `field` | 600ms | a whole mood field changing colour |
+| `develop` | 700ms | a photograph developing in the tray |
+| `ambient` | 1600ms | the plinth's signature crossfade, and looping pulses |
+
+Curves: `EASE_OUT` (`0.16,1,0.3,1`) for everything that arrives; `EASE_IN`
+(`0.4,0,1,1`) for everything that leaves, and only for that; `EASE_IN_OUT`
+(`0.65,0,0.35,1`) for symmetric motion — the plinth crossfade and looping
+pulses. Linear for the wait bar's creep. No springs.
+
+- Stagger is 40ms a beat, capped at five beats for a page entrance and three for
+  an in-page group. Things leave without a stagger.
+- Displacement has three steps only: `y 12` (arrival), `x ±16` (a turn),
+  `y 6` (a small note). Scale belongs to photographs (`1.02 → 1`), never to a
+  coloured field, which would grow into its neighbours.
+- A thing arriving mid-animation retargets rather than being dropped: a quick
+  Back after Next lands where the guest last pressed.
+- Anything that can appear at the foot of a screen keeps its slot and changes
+  opacity, so the page does not jump under the guest's thumb.
+- One announcement per state change: the waiting screen's `role="status"`, a
+  focused heading, or a button's `aria-busy` — never two at once.
+- The home plinth's slow crossfade is the signature move. A mood the guest picks
+  themselves crosses in `field` time; the ambient rotation keeps `ambient`.
 - The wait is alive and honest: the shaker works in bursts, lines of work tick
-  off, a clock counts, the bar slows without pretending to finish.
-- Everything respects `prefers-reduced-motion`.
+  off with a drawn check, a clock counts, the bar slows without pretending to
+  finish, and the finished state holds long enough to be read.
+- Everything respects `prefers-reduced-motion`: looping and drifting stop, and
+  `[data-motion]` entrances are shown at once by the stylesheet rather than
+  fading.
+
+Write transition lists that name the property — `[background-color,color,scale]`,
+never `transition-all`. Tailwind v4 compiles `scale` and `translate` into their
+own properties, so `transition-transform` does not animate them. A list of
+colours includes `color`, or the label flips a frame before the fill.
 
 ## Pictures
 

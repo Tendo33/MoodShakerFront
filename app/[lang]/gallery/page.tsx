@@ -1,5 +1,5 @@
 import * as motion from "motion/react-client";
-import { enter, revealPicture } from "@/lib/motion";
+import { card, enter } from "@/lib/motion";
 import Image from "next/image";
 import Link from "next/link";
 import { listPublishedDrinks } from "@/lib/db/drinks";
@@ -68,7 +68,7 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
                   key={code ?? "all"}
                   href={href({ mood: code, spirit })}
                   aria-current={active ? "page" : undefined}
-                  className={`nav-link ${active ? "font-medium" : "text-note hover:text-ink"}`}
+                  className={`nav-link ${active ? "text-ink" : "text-note hover:text-ink"}`}
                 >
                   {code ? dict.options.moods[code].label : dict.gallery.all}
                 </Link>
@@ -86,7 +86,7 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
                   key={code ?? "all"}
                   href={href({ mood, spirit: code })}
                   aria-current={active ? "page" : undefined}
-                  className={`nav-link ${active ? "font-medium" : "text-note hover:text-ink"}`}
+                  className={`nav-link ${active ? "text-ink" : "text-note hover:text-ink"}`}
                 >
                   {code ? dict.vocab.spirits[code] : dict.gallery.all}
                 </Link>
@@ -99,30 +99,33 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
       {drinks.length === 0 ? (
         // A blank slip: the filter is still on the desk, so its field keeps its
         // colour and the shaker stands on it, empty. The way out is beside it.
-        <div className="mt-12 grid gap-10 border-t border-ink/12 pt-12 lg:grid-cols-12 lg:items-center lg:gap-8">
+        <motion.div
+          {...enter(0)}
+          className="mt-12 grid gap-10 border-t border-ink/12 pt-12 lg:grid-cols-12 lg:items-center lg:gap-8"
+        >
           <div className="lg:col-span-6">
             <p aria-hidden className="edge num text-note">No. — — — —</p>
-            <p className="measure mt-4 text-lead">{dict.gallery.empty}</p>
-            <div className="mt-8 flex flex-wrap gap-2">
+            <motion.p {...enter(1)} className="measure mt-4 text-lead">{dict.gallery.empty}</motion.p>
+            <motion.div {...enter(2)} className="mt-8 flex flex-wrap gap-2">
               <Button render={<Link href={localizePath("/questions", locale)} />}>
                 {dict.nav.shake} <span aria-hidden>→</span>
               </Button>
               {(mood || spirit) && (
                 <Button variant="secondary" render={<Link href={href({})} />}>
-                  {dict.gallery.all}
+                  {dict.gallery.reset}
                 </Button>
               )}
-            </div>
+            </motion.div>
           </div>
-          <div
-            className="relative aspect-[16/10] lg:col-span-6 lg:aspect-[5/4]"
+          <motion.div {...enter(1)}
+            className="relative aspect-[16/10] transition-colors duration-[var(--dur-field)] ease-out lg:col-span-6 lg:aspect-[5/4]"
             style={{ backgroundColor: mood ? MOOD_COLORS[mood] : undefined }}
           >
             <div className="absolute inset-[6%] opacity-60">
               <Image src="/stages/shaker.webp" alt="" fill sizes="(min-width: 1024px) 40vw, 100vw" className="specimen" />
             </div>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       ) : (
         // No frame around the card: the specimen's own field is the boundary.
         // The name and the facts sit under it, on the paper, like a label.
@@ -136,7 +139,7 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
               .filter((part): part is string => Boolean(part))
               .join(" · ");
             return (
-              <li key={drink.slug} className="min-w-0">
+              <motion.li key={drink.slug} {...card(index % 4)} className="min-w-0">
                 <Link href={localizePath(`/cocktail/${drink.slug}`, locale)} className="group block h-full">
                   <Card className="h-full gap-0 overflow-visible rounded-none border-0 bg-transparent shadow-none before:hidden">
                     <Specimen
@@ -145,7 +148,6 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
                       mood={drink.mood}
                       sizes="(min-width: 768px) 25vw, 50vw"
                       priority={index < 4}
-                      entrance={revealPicture()}
                       className="aspect-[4/5]"
                     />
                     <CardHeader className="flex flex-1 flex-col gap-1 px-0 pt-4 pb-0">
@@ -156,7 +158,7 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
                     </CardHeader>
                   </Card>
                 </Link>
-              </li>
+              </motion.li>
             );
           })}
         </ul>
@@ -173,7 +175,7 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
           )}
           {page.nextCursor && (
             <Button variant="secondary" render={<Link href={href({ mood, spirit, cursor: page.nextCursor })} />}>
-              {dict.gallery.next} <span aria-hidden>→</span>
+              {dict.gallery.next} <span className="arrow" aria-hidden>→</span>
             </Button>
           )}
         </div>

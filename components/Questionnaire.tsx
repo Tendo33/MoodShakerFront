@@ -27,9 +27,20 @@ import { Label } from "@/components/coss/label";
 import { PourProgress } from "@/components/PourProgress";
 import { Progress, ProgressIndicator, ProgressTrack } from "@/components/coss/progress";
 import { Toggle } from "@/components/coss/toggle";
-import { motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { MotionImage } from "@/components/MotionImage";
-import { EASE_OUT, enter, stepEnter } from "@/lib/motion";
+import {
+  DUR,
+  EASE_IN,
+  EASE_IN_OUT,
+  EASE_OUT,
+  SHAKER,
+  SHAKER_REST,
+  SHAKER_TRANSITION,
+  enter,
+  stepEnter,
+  swap,
+} from "@/lib/motion";
 
 type Labels = Pick<Dictionary, "questions" | "options" | "vocab">;
 type Draft = Partial<Omit<Order, "locale" | "spirits" | "notes">> & { spirits: StockableSpirit[]; notes: string };
@@ -43,9 +54,11 @@ type Direction = "forward" | "back";
 /** Which way the guest is moving, so every part of a question arrives from that side. */
 const DirectionContext = createContext<Direction | null>(null);
 /** How long a step takes to leave: the form's exit animation runs for this long. */
-const LEAVE_MS = 170;
+const LEAVE_MS = DUR.exit * 1000;
+/** The beat after a pointer picks an answer, so the choice is seen to take. */
+const ADVANCE_MS = 120;
 /** The finished wait is shown for a moment before the drink's page opens. */
-const POURED_MS = 650;
+const POURED_MS = 1000;
 /** How full the drawn glass is for each strength. */
 const FILL: Record<Order["strength"], number> = { none: 0, light: 0.3, medium: 0.55, strong: 0.85 };
 
@@ -120,7 +133,17 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
   const [direction, setDirection] = useState<Direction | null>(null);
   const [leaving, setLeaving] = useState<Direction | null>(null);
   const turning = useRef<number | null>(null);
-  useEffect(() => () => window.clearTimeout(turning.current ?? undefined), []);
+  /** The step the guest is heading to; a second press mid-turn retargets instead of being dropped. */
+  const target = useRef<number | null>(null);
+  /** The beat between picking an answer and moving on, cancellable if they press Back first. */
+  const advance = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      window.clearTimeout(turning.current ?? undefined);
+      window.clearTimeout(advance.current ?? undefined);
+    },
+    [],
+  );
 
   // On a new question, move focus to its heading so keyboard and screen-reader
   // users start there instead of back at the top of the page. Not on first load.
@@ -128,7 +151,11 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
   useEffect(() => {
     if (step === firstStep.current) return;
     firstStep.current = -1;
-    document.getElementById("question-title")?.focus({ preventScroll: false });
+    // Chrome the heading instantly: a smooth scroll under a turn reads as the
+    // page drifting while the question moves.
+    const title = document.getElementById("question-title");
+    title?.focus({ preventScroll: true });
+    title?.scrollIntoView({ block: "start", behavior: "instant" });
   }, [step]);
 
   // Saved on change only: writing on mount would replace the stored draft with
@@ -148,13 +175,13 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
   // to the top for the wait, and a refused order is brought into view.
   const errorRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (pouring) window.scrollTo({ top: 0 });
+    if (pouring) window.scrollTo({ top: 0, behavior: "instant" });
   }, [pouring]);
   useEffect(() => {
     if (!error) return;
     // Focus as well: the button that was pressed is gone, and keyboard users would restart at the top.
     errorRef.current?.focus({ preventScroll: true });
-    errorRef.current?.scrollIntoView({ block: "center" });
+    errorRef.current?.scrollIntoView({ block: "center", behavior: "instant" });
   }, [error]);
 
   const current = STEPS[step];
@@ -165,21 +192,29 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
     (current === "style" && Boolean(draft.style));
 
   function update(patch: Partial<Draft>) {
+    // The step is not left here: the pending advance is cleared by `go()` only,
+    // because a label click fires its onChange after the click that scheduled it.
     setDraft((previous) => ({ ...previous, ...patch }));
     setError(null);
   }
 
-  // The current step fades out the way it is leaving, then the next one is mounted.
-  // One turn at a time: a second request while the page is turning is dropped.
+  // The current step fades out the way it is leaving, then the next one is
+  // mounted. A second request mid-turn retargets it rather than being dropped,
+  // so a quick Back after Next lands where the guest last pressed.
   function go(next: number) {
-    if (next === step || turning.current !== null) return;
+    if (next === step && turning.current === null) return;
+    window.clearTimeout(advance.current ?? undefined);
+    advance.current = null;
+    window.clearTimeout(turning.current ?? undefined);
+    target.current = next;
     const way: Direction = next > step ? "forward" : "back";
     setLeaving(way);
     turning.current = window.setTimeout(() => {
       turning.current = null;
+      const to = target.current ?? next;
       setDirection(way);
       setLeaving(null);
-      setStep(next);
+      setStep(to);
     }, LEAVE_MS);
   }
 
@@ -189,13 +224,31 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
   // (label, then input), so the target step is fixed rather than incremented.
   function advanceOnPointer(event: React.MouseEvent) {
     const next = Math.min(step + 1, STEPS.length - 1);
-    if (event.detail > 0) window.setTimeout(() => go(next), 200);
+    if (event.detail === 0) return;
+    window.clearTimeout(advance.current ?? undefined);
+    advance.current = window.setTimeout(() => go(next), ADVANCE_MS);
   }
 
+  const pouredTimer = useRef<number | null>(null);
+  useEffect(() => () => window.clearTimeout(pouredTimer.current ?? undefined), []);
+  // The form stays clickable through the 140ms leave, so the lock has to be a
+  // ref: a second press must not send a second order before the wait screen.
+  const submitting = useRef(false);
+
   async function submit() {
+    if (submitting.current) return;
     if (!draft.mood || !draft.strength || !draft.skill || !draft.style) return;
-    setPouring(true);
+    submitting.current = true;
     setError(null);
+    // The form leaves the way a question does, then the wait screen arrives:
+    // the two screens are one movement, not a cut.
+    setLeaving("forward");
+    turning.current = window.setTimeout(() => {
+      turning.current = null;
+      setLeaving(null);
+      setDirection(null);
+      setPouring(true);
+    }, LEAVE_MS);
 
     const result = await callApi<{ drink: DrinkView; editToken: string }>("/api/drinks", {
       locale,
@@ -208,6 +261,13 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
     });
 
     if (!result.ok) {
+      window.clearTimeout(turning.current ?? undefined);
+      turning.current = null;
+      submitting.current = false;
+      setLeaving(null);
+      // The form comes back in place: no direction, so the step rises where it is
+      // instead of sliding in as if the guest had advanced.
+      setDirection(null);
       setPouring(false);
       setError(
         result.code === "RATE_LIMITED"
@@ -233,7 +293,7 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
       // The drink is poured either way; a stale draft only pre-fills the next order.
     }
     setPoured(true);
-    window.setTimeout(() => router.push(localizePath(`/drink/${drink.id}`, locale)), POURED_MS);
+    pouredTimer.current = window.setTimeout(() => router.push(localizePath(`/drink/${drink.id}`, locale)), POURED_MS);
   }
 
   // The order so far, for the questions already passed: each answer leads back to its question.
@@ -253,7 +313,7 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
   const field = draft.mood ? MOOD_COLORS[draft.mood] : undefined;
 
   return (
-    <div data-bleed-end className="transition-colors duration-700 ease-out" style={{ backgroundColor: field }}>
+    <div data-bleed-end className="transition-colors duration-[var(--dur-field)] ease-out" style={{ backgroundColor: field }}>
       {pouring && draft.mood ? (
         <Shaking dict={t.shaking} done={poured} />
       ) : (
@@ -266,8 +326,8 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
             id="questionnaire"
             className="mt-4 lg:mt-8"
             initial={false}
-            animate={leaving ? { opacity: 0, x: leaving === "forward" ? -18 : 18 } : { opacity: 1, x: 0 }}
-            transition={{ duration: LEAVE_MS / 1000, ease: "easeOut" }}
+            animate={leaving ? { opacity: 0, x: leaving === "forward" ? -12 : 12 } : { opacity: 1, x: 0 }}
+            transition={{ duration: LEAVE_MS / 1000, ease: EASE_IN }}
             onSubmit={(event) => {
               event.preventDefault();
               if (!canContinue) return;
@@ -296,12 +356,12 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
                           takes an ink edge, and its name is underlined — three quiet
                           signals instead of a moving dot. */}
                       <span
-                        className="relative block aspect-[5/4] overflow-hidden transition-[transform,box-shadow] duration-300 ease-out group-has-checked:scale-[0.97] group-has-checked:ring-2 group-has-checked:ring-ink group-has-checked:ring-inset lg:aspect-[3/4]"
+                        className="relative block aspect-[5/4] overflow-hidden transition-[scale,box-shadow] duration-[var(--dur-feedback)] ease-out group-has-checked:scale-[0.97] group-has-checked:ring-2 group-has-checked:ring-ink group-has-checked:ring-inset lg:aspect-[3/4]"
                         style={{ backgroundColor: MOOD_COLORS[mood] }}
                       >
                         {moodImages[mood]?.[0] && (
                           <span className="absolute inset-[2%]">
-                            <Image src={moodImages[mood][0]} alt="" fill sizes="(min-width: 1024px) 16vw, (min-width: 640px) 33vw, 50vw" className="specimen transition-transform duration-500 ease-out group-hover:scale-[1.06]" />
+                            <Image src={moodImages[mood][0]} alt="" fill sizes="(min-width: 1024px) 16vw, (min-width: 640px) 33vw, 50vw" className="specimen transition-[scale] duration-[var(--dur-turn)] ease-out group-hover:scale-[1.03]" />
                           </span>
                         )}
                       </span>
@@ -425,11 +485,19 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
 
           {/* Outside the keyed form, so the bar and the controls stay put while the question turns. */}
           <div className="mt-auto pt-10">
-            {answered.length > 0 && (
-              <ul className="mb-5 flex flex-wrap items-center gap-x-2 gap-y-2" aria-label={t.order}>
-                <li className="mr-1 text-ink/70">{t.order}</li>
+            {/* The order so far. The slot keeps a chip row's height whether or not
+                there is one, so nothing above or below it moves when it appears. */}
+            <ul className="mb-5 flex min-h-9 flex-wrap items-center gap-x-2 gap-y-2" aria-label={t.order}>
+              <li className={`mr-1 text-ink/70 ${answered.length === 0 ? "invisible" : ""}`}>{t.order}</li>
+              <AnimatePresence initial={false}>
                 {answered.map(([index, label]) => (
-                  <li key={index}>
+                  <motion.li
+                    key={index}
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, transition: { duration: DUR.exit, ease: EASE_IN } }}
+                    transition={{ duration: DUR.feedback, ease: EASE_OUT }}
+                  >
                     <Button
                       size="sm"
                       variant="secondary"
@@ -438,47 +506,55 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
                     >
                       {label}
                     </Button>
-                  </li>
+                  </motion.li>
                 ))}
-              </ul>
-            )}
+              </AnimatePresence>
+            </ul>
             {/* One rule that fills as the questions go, not four blocks: the bar is
                 the counter of the whole order, and the step counter beside it says
                 which question is on the desk. */}
             <Progress value={((step + 1) / STEPS.length) * 100} className="gap-0">
               <ProgressTrack className="h-[3px] rounded-none bg-ink/15">
-                <ProgressIndicator className="rounded-none bg-ink transition-[width] duration-500 ease-out" />
+                <ProgressIndicator className="rounded-none bg-ink transition-[width] duration-[var(--dur-turn)] ease-out" />
               </ProgressTrack>
             </Progress>
             <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-6">
-                {step > 0 && (
-                  <Button variant="link" onClick={() => go(step - 1)}>
-                    ← {t.back}
-                  </Button>
-                )}
-                <p aria-live="polite" className="edge text-ink/70">
-                  {format(t.progress, { n: step + 1, total: STEPS.length })}
-                </p>
-                {step > 0 && (
-                  <Button
-                    variant="link"
-                    className="opacity-70"
-                    onClick={() => {
-                      setDraft(EMPTY_DRAFT);
-                      go(0);
-                    }}
-                  >
-                    {t.restart}
-                  </Button>
-                )}
+                {/* Back and Restart keep their places from the first question on:
+                    showing them would otherwise shift the counter sideways. */}
+                <Button
+                  variant="link"
+                  className={step === 0 ? "invisible" : undefined}
+                  onClick={() => go(step - 1)}
+                >
+                  ← {t.back}
+                </Button>
+                <AnimatePresence initial={false} mode="wait">
+                  <motion.p key={step} {...swap()} className="edge text-ink/70">
+                    {format(t.progress, { n: step + 1, total: STEPS.length })}
+                  </motion.p>
+                </AnimatePresence>
+                <Button
+                  variant="link"
+                  className={`opacity-70 ${step === 0 ? "invisible" : ""}`}
+                  onClick={() => {
+                    setDraft(EMPTY_DRAFT);
+                    go(0);
+                  }}
+                >
+                  {t.restart}
+                </Button>
               </div>
               <div className="flex flex-wrap items-center justify-end gap-x-5 gap-y-3 max-sm:order-first max-sm:w-full">
-                {!canContinue && (
-                  <p id="next-hint" className="edge text-ink/70 max-sm:order-last max-sm:w-full">
-                    {current === "bar" ? t.bar.choose : t.choose}
-                  </p>
-                )}
+                {/* The hint holds its line and fades out instead of being removed:
+                    on a phone it is a whole row, and dropping it shifted the bar. */}
+                <p
+                  id="next-hint"
+                  aria-hidden={canContinue}
+                  className={`edge text-ink/70 transition-opacity duration-[var(--dur-exit)] ease-in motion-reduce:transition-none max-sm:order-last max-sm:w-full ${canContinue ? "opacity-0" : ""}`}
+                >
+                  {current === "bar" ? t.bar.choose : t.choose}
+                </p>
                 <Button
                   type="submit"
                   form="questionnaire"
@@ -486,7 +562,17 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
                   disabled={!canContinue}
                   aria-describedby={canContinue ? undefined : "next-hint"}
                 >
-                  {current === "style" ? t.submit : t.next} <span aria-hidden>→</span>
+                  {/* The label changes in place as the question turns: it crosses on
+                      opacity, so the button never flickers empty. */}
+                  <motion.span
+                    key={current}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ duration: DUR.feedback, ease: EASE_OUT }}
+                    className="inline-flex items-center gap-2"
+                  >
+                    {current === "style" ? t.submit : t.next} <span aria-hidden>→</span>
+                  </motion.span>
                 </Button>
               </div>
             </div>
@@ -541,13 +627,13 @@ function Choice({
     <motion.label
       {...stepEnter(direction, index)}
       onClick={onClick}
-      className="group flex cursor-pointer flex-col justify-between gap-6 bg-bone/90 p-5 transition-[background-color,scale] duration-200 ease-out hover:bg-bone active:scale-[0.98] has-checked:bg-ink has-checked:text-bone has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
+      className="group flex cursor-pointer flex-col justify-between gap-6 bg-bone/90 p-5 transition-[background-color,color,scale] duration-[var(--dur-feedback)] ease-out hover:bg-bone active:scale-[0.98] has-checked:bg-ink has-checked:text-bone has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
     >
       <input type="radio" name={name} className="sr-only" checked={checked} onChange={onChange} />
       {children}
       <span>
         <span className="block text-lead font-medium">{label}</span>
-        <span className="mt-1 block text-ink/70 group-has-checked:text-bone/70">{note}</span>
+        <span className="mt-1 block text-ink/70 transition-colors duration-[var(--dur-feedback)] ease-out group-has-checked:text-bone/70">{note}</span>
       </span>
     </motion.label>
   );
@@ -560,6 +646,7 @@ function Choice({
  */
 function Glass({ fill }: { fill: number }) {
   const id = useId();
+  const reduce = useReducedMotion();
   const bottom = 108;
   const inner = 102;
   return (
@@ -571,13 +658,18 @@ function Glass({ fill }: { fill: number }) {
       </defs>
       <g clipPath={`url(#${id})`}>
         <rect x="0" y="0" width="72" height="116" className="fill-current opacity-[0.05]" />
+        {/* The liquid rises by scaleY on a fixed shape: the path's geometry never
+            changes, so the glass only ever composites. */}
         <motion.rect
           x="0"
+          y={bottom - inner}
           width="72"
+          height={inner}
           className="fill-brand"
-          initial={{ y: bottom, height: 0 }}
-          animate={{ y: bottom - inner * fill, height: inner * fill }}
-          transition={{ duration: 0.9, delay: 0.24, ease: EASE_OUT }}
+          style={{ transformBox: "fill-box", transformOrigin: "50% 100%" }}
+          initial={{ scaleY: 0 }}
+          animate={{ scaleY: fill }}
+          transition={{ duration: reduce ? 0 : 0.5, delay: reduce ? 0 : 0.12, ease: EASE_OUT }}
         />
         {/* One soft light down the left of the glass. */}
         <rect x="16" y="12" width="3" height="92" className="fill-bone/45" />
@@ -595,16 +687,6 @@ function Glass({ fill }: { fill: number }) {
 }
 
 /** Seconds into the wait at which each line of the work begins, spread over the minute a pour takes. */
-/** Rocks left and right, then rests. The first 70% of the loop is the shaking. */
-const SHAKE_TIMES = [0, 0.07, 0.14, 0.21, 0.28, 0.35, 0.42, 0.49, 0.56, 0.63, 0.7, 1];
-const SHAKER = {
-  rotate: [0, -17, 17, -17, 17, -17, 17, -17, 17, -17, 0, 0],
-  x: ["0%", "-4%", "4%", "-4%", "4%", "-4%", "4%", "-4%", "4%", "-4%", "0%", "0%"],
-  y: ["0%", "-6%", "-4%", "-6%", "-4%", "-6%", "-4%", "-6%", "-4%", "-6%", "0%", "0%"],
-};
-const SHAKER_REST = { rotate: 0, x: "0%", y: "0%" };
-const SHAKER_TRANSITION = { duration: 3, times: SHAKE_TIMES, ease: "easeInOut" as const, repeat: Infinity };
-
 const LINE_STARTS = [0, 6, 16, 30];
 
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
@@ -615,9 +697,11 @@ const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds
  * and only closes when the drink is really there.
  */
 function Shaking({ dict, done }: { dict: Labels["questions"]["shaking"]; done: boolean }) {
+  const reduce = useReducedMotion();
   const [elapsed, setElapsed] = useState(0);
   useEffect(() => {
     if (done) return;
+    // One clock for the bar and the counter, so they never disagree.
     const timer = window.setInterval(() => setElapsed((value) => value + 1), 1000);
     return () => window.clearInterval(timer);
   }, [done]);
@@ -630,37 +714,72 @@ function Shaking({ dict, done }: { dict: Labels["questions"]["shaking"]; done: b
       role="status"
     >
       <div className="lg:col-span-5">
-        <motion.h1 key={done ? "done" : "working"} {...enter(0)} className="text-head" aria-live="polite">
-          {done ? dict.done : `${dict.title}…`}
+        {/* The title changes in place: a cross-in on opacity, so "Shaking…"
+            becoming "Poured" does not restart the whole screen. */}
+        <motion.h1
+          key={done ? "done" : "working"}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: DUR.feedback, ease: EASE_OUT }}
+          className="text-head"
+        >
+          {done ? dict.done : dict.title}
         </motion.h1>
-        <ul className="mt-10 space-y-3 text-lead">
+        <motion.ul {...enter(1)} className="mt-10 space-y-3 text-lead">
           {dict.lines.map((line, index) => {
             const state = index < active ? "done" : index === active ? "active" : "waiting";
             return (
               <li
                 key={line}
-                className={`flex items-center gap-4 transition-opacity duration-500 ${state === "waiting" ? "opacity-35" : ""}`}
+                className={`flex items-center gap-4 transition-opacity duration-[var(--dur-feedback)] ease-out ${
+                  state === "waiting" ? "opacity-35" : ""
+                }`}
               >
-                {/* A printed checklist: a filled box for a line done, an empty
-                    box for one not yet reached, the current line pulsing. */}
-                <motion.span
+                {/* A printed checklist: an empty box not yet reached, an outlined
+                    box pulsing for the line being worked, a filled box with the
+                    check drawn in it once the line is done. */}
+                <span
                   aria-hidden
-                  animate={state === "active" ? { opacity: [1, 0.35, 1] } : { opacity: 1 }}
-                  transition={state === "active" ? { duration: 1.6, ease: "easeInOut", repeat: Infinity } : { duration: 0.5 }}
-                  className={`size-2.5 shrink-0 border-[1.5px] transition-colors duration-500 ${
-                    state === "waiting" ? "border-ink/35 bg-transparent" : "border-ink bg-ink"
+                  className={`relative grid size-2.5 shrink-0 place-items-center border-[1.5px] transition-[background-color,border-color] duration-[var(--dur-feedback)] ease-out ${
+                    state === "waiting"
+                      ? "border-ink/35 bg-transparent"
+                      : state === "done"
+                        ? "border-ink bg-ink"
+                        : "border-ink bg-transparent"
                   }`}
-                />
-                <span className={state === "active" ? "font-medium" : ""}>{line}</span>
+                >
+                  {state === "active" && !reduce && (
+                    <motion.span
+                      className="absolute -inset-px border-[1.5px] border-ink"
+                      animate={{ opacity: [1, 0.25, 1] }}
+                      transition={{ duration: DUR.ambient, ease: EASE_IN_OUT, repeat: Infinity }}
+                    />
+                  )}
+                  {state === "done" && (
+                    <svg viewBox="0 0 10 10" className="size-2.5 text-bone">
+                      <motion.path
+                        d="M1.8 5.2 L4.1 7.3 L8.2 2.8"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.6"
+                        strokeLinecap="square"
+                        initial={{ pathLength: 0 }}
+                        animate={{ pathLength: 1 }}
+                        transition={{ duration: reduce ? 0 : 0.2, delay: reduce ? 0 : index * 0.05, ease: EASE_OUT }}
+                      />
+                    </svg>
+                  )}
+                </span>
+                <span>{line}</span>
               </li>
             );
           })}
-        </ul>
-        <div className="mt-10 flex items-center gap-4" aria-hidden>
-          <PourProgress done={done} seconds={40} className="flex-1" />
+        </motion.ul>
+        <motion.div {...enter(2)} className="mt-10 flex items-center gap-4" aria-hidden>
+          <PourProgress done={done} seconds={40} elapsed={elapsed} className="flex-1" />
           <span className="num w-10 text-right text-ink/70">{clock(elapsed)}</span>
-        </div>
-        <p className="mt-6 text-ink/70">{dict.note}</p>
+        </motion.div>
+        <motion.p {...enter(3)} className="mt-6 text-ink/70">{dict.note}</motion.p>
       </div>
       <div className="relative mx-auto aspect-square w-full max-w-[560px] max-lg:max-w-[240px] lg:col-span-6 lg:col-start-7">
         {/* The animation sits on the photograph itself: a moving wrapper would be
@@ -672,8 +791,8 @@ function Shaking({ dict, done }: { dict: Labels["questions"]["shaking"]; done: b
           priority
           sizes="(min-width: 1024px) 40vw, 320px"
           className="specimen"
-          animate={done ? SHAKER_REST : SHAKER}
-          transition={done ? { duration: 0.4 } : SHAKER_TRANSITION}
+          animate={done || reduce ? SHAKER_REST : SHAKER}
+          transition={done || reduce ? { duration: DUR.feedback } : SHAKER_TRANSITION}
         />
       </div>
     </div>

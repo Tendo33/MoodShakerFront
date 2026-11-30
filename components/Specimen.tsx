@@ -22,6 +22,7 @@ export function Specimen({
   className = "aspect-[4/5]",
   inset = "2%",
   entrance,
+  overlay,
   children,
 }: {
   src: string | null;
@@ -36,6 +37,8 @@ export function Specimen({
   inset?: string;
   /** Entrance of the whole field. The photograph is multiplied inside it, so field and glass fade as one. */
   entrance?: MotionProps;
+  /** What stands in for the photograph while it is missing, kept above it as it arrives. */
+  overlay?: React.ReactNode;
   children?: React.ReactNode;
 }) {
   return (
@@ -43,14 +46,15 @@ export function Specimen({
       {src ? (
         <div className="absolute" style={{ inset }}>
           {develop ? (
-            <DevelopedImage src={src} alt={alt} fill sizes={sizes} priority={priority} className="specimen transition-transform duration-500 ease-out group-hover:scale-[1.06]" />
+            <DevelopedImage src={src} alt={alt} fill sizes={sizes} priority={priority} className="specimen transition-[scale] duration-[var(--dur-turn)] ease-out group-hover:scale-[1.03]" />
           ) : (
-            <Image src={src} alt={alt} fill sizes={sizes} priority={priority} className="specimen transition-transform duration-500 ease-out group-hover:scale-[1.06]" />
+            <Image src={src} alt={alt} fill sizes={sizes} priority={priority} className="specimen transition-[scale] duration-[var(--dur-turn)] ease-out group-hover:scale-[1.03]" />
           )}
         </div>
       ) : (
         children
       )}
+      {overlay}
     </motion.div>
   );
 }

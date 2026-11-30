@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { motion } from "motion/react";
-import { useCallback, useEffect, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { DrinkSheet } from "@/components/DrinkSheet";
 import { EmptyState, type Suggestion } from "@/components/EmptyState";
 import { callApi, useSavedDrinks } from "@/lib/client";
@@ -17,6 +17,8 @@ import { Button } from "@/components/action-button";
 import { Alert, AlertDescription } from "@/components/coss/alert";
 import { PourProgress } from "@/components/PourProgress";
 import { Skeleton } from "@/components/coss/skeleton";
+import { Spinner } from "@/components/coss/spinner";
+import { DUR, EASE_IN, EASE_OUT, SHAKER_REST, SHAKER_SOFT, SHAKER_TRANSITION, notice } from "@/lib/motion";
 
 type Labels = Pick<Dictionary, "drink" | "recipe" | "vocab">;
 type Phase = "loading" | "missing" | "failed" | "ready";
@@ -50,7 +52,23 @@ export function DrinkClient({
   const [drink, setDrink] = useState<DrinkView | null>(null);
   const [imageState, setImageState] = useState<ImageState>("idle");
   const [busy, setBusy] = useState<Busy>(null);
+  // A short confirmation on the button that completed: "Saved", "Listed".
+  const [flash, setFlash] = useState<Busy>(null);
   const [actionError, setActionError] = useState(false);
+  const reduce = useReducedMotion();
+
+  // The photograph replaces the shadow shaker. Keep the shaker until the print
+  // has come up, then let it go, so the field is never empty in between.
+  const [handing, setHanding] = useState(false);
+  const handingTimer = useRef<number | null>(null);
+  useEffect(() => () => window.clearTimeout(handingTimer.current ?? undefined), []);
+
+  // "Saved" holds long enough to be read, then the button returns to its label.
+  useEffect(() => {
+    if (!flash) return;
+    const timer = window.setTimeout(() => setFlash(null), 1600);
+    return () => window.clearTimeout(timer);
+  }, [flash]);
 
   // Until hydration we cannot know whether this browser holds the token.
   const phase: Phase = savedDrinks === null ? "loading" : token === null ? "missing" : fetchPhase;
@@ -62,6 +80,10 @@ export function DrinkClient({
     if (result.ok) {
       setDrink(result.data);
       setImageState("idle");
+      // The print is here: hold the shadow shaker until it has come up, then fade it.
+      setHanding(true);
+      window.clearTimeout(handingTimer.current ?? undefined);
+      handingTimer.current = window.setTimeout(() => setHanding(false), 900);
     } else {
       setImageState("failed");
     }
@@ -108,8 +130,10 @@ export function DrinkClient({
       { editToken: token },
       publishing ? "POST" : "DELETE",
     );
-    if (result.ok) setDrink(result.data);
-    else setActionError(true);
+    if (result.ok) {
+      setDrink(result.data);
+      setFlash(publishing ? "publish" : "withdraw");
+    } else setActionError(true);
     setBusy(null);
   }
 
@@ -120,6 +144,7 @@ export function DrinkClient({
     try {
       const blob = await renderShareCard(localize(drink.recipe, locale), drink.imageUrl, drink.mood, dict);
       await deliverCard(blob, `moodshaker-${drink.slug ?? drink.id}.png`, recipeName);
+      setFlash("share");
     } catch {
       setActionError(true);
     }
@@ -132,12 +157,12 @@ export function DrinkClient({
       // colour when this browser poured the drink: arriving from the questionnaire,
       // the colour never changes and the recipe settles into the outline.
       <div
-        className="transition-colors duration-500"
+        className="transition-colors duration-[var(--dur-field)] ease-out"
         style={{ backgroundColor: savedMood ? moodColor(savedMood) : undefined }}
         role="status"
         aria-live="polite"
       >
-        <div className="frame grid gap-x-8 gap-y-6 py-8 lg:grid-cols-12 lg:py-12">
+        <div className="frame grid gap-x-8 gap-y-6 py-8 opacity-100 motion-safe:opacity-0 motion-safe:[animation:skeleton-in_160ms_ease-out_200ms_forwards] lg:grid-cols-12 lg:py-12">
           <div className="order-2 aspect-square md:max-lg:aspect-[16/10] lg:order-none lg:col-span-6 lg:aspect-[4/5]" />
           <div className="order-1 flex flex-col gap-4 lg:order-none lg:col-span-6 lg:col-start-7 lg:self-end lg:pl-6 lg:pb-24">
             <Skeleton className="h-12 w-2/3 rounded-none" />
@@ -168,7 +193,7 @@ export function DrinkClient({
   if (phase === "missing" || phase === "failed" || !drink) {
     return (
       <EmptyState
-        title={phase === "failed" ? t.actionFailed : t.missingTitle}
+        title={phase === "failed" ? t.loadFailedTitle : t.missingTitle}
         body={phase === "failed" ? undefined : t.missingBody}
         suggestionsTitle={t.fromMenu}
         suggestions={suggestions}
@@ -194,35 +219,42 @@ export function DrinkClient({
 
   const recipe = localize(drink.recipe, locale);
 
-  // No photograph yet: the same shaker that waits on the questionnaire, faded onto
-  // the field, with the work and its clock under it. An empty field with one line
-  // of text in the middle of it reads as a broken image, not as a pour in progress.
+  // No photograph yet: the same shaker that waits on the questionnaire, with the
+  // work and its clock under it. Three states, each said plainly: photographing,
+  // the attempt failed, or not asked yet. The block keeps its height so the
+  // shaker never jumps between them.
   const photoFallback = (
     <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center">
       <motion.img
         src="/stages/shaker.webp"
         alt=""
         className="specimen w-[46%] max-w-[19rem] opacity-70"
-        animate={imageState === "pending" ? { rotate: [0, -5, 5, -5, 0], y: ["0%", "-2%", "0%"] } : { rotate: 0 }}
-        transition={
-          imageState === "pending"
-            ? { duration: 2.6, ease: "easeInOut", repeat: Infinity }
-            : { duration: 0.3 }
-        }
+        animate={imageState === "pending" && !reduce ? SHAKER_SOFT : SHAKER_REST}
+        transition={imageState === "pending" && !reduce ? SHAKER_TRANSITION : { duration: DUR.feedback }}
       />
-      {imageState === "pending" ? (
-        <div role="status" className="mt-8 w-full max-w-[21rem]">
-          <p className="text-lead">{t.imagePending}…</p>
-          <PourProgress seconds={30} className="mt-4" />
-        </div>
-      ) : (
-        <div className="mt-8 flex flex-col items-center gap-4">
-          <p className="text-lead">{t.imageFailed}</p>
-          <Button type="button" variant="secondary" onClick={() => void requestImage()}>
-            {t.retryImage}
-          </Button>
-        </div>
-      )}
+      <div className="mt-8 min-h-[6rem] w-full max-w-[21rem]">
+        <AnimatePresence mode="wait" initial={false}>
+          {imageState === "pending" ? (
+            <motion.div key="pending" {...notice()} role="status">
+              <p className="text-lead">{t.imagePending}</p>
+              <PourProgress seconds={30} className="mt-4" />
+            </motion.div>
+          ) : imageState === "failed" ? (
+            <motion.div key="failed" {...notice()} className="flex flex-col items-center gap-4">
+              <p className="text-lead">{t.imageFailed}</p>
+              <Button type="button" variant="secondary" onClick={() => void requestImage()}>
+                {t.retryImage}
+              </Button>
+            </motion.div>
+          ) : (
+            <motion.div key="idle" {...notice()} className="flex flex-col items-center gap-4">
+              <Button type="button" variant="secondary" onClick={() => void requestImage()}>
+                {t.takePhoto}
+              </Button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
     </div>
   );
 
@@ -232,15 +264,22 @@ export function DrinkClient({
   const actions = (
     <div>
       {/* One primary: the next real action. Share is always available, so it stays
-          quiet; publishing is primary only while it is the thing being asked for. */}
+          quiet; publishing is primary only while it is the thing being asked for.
+          The labels never change while work runs — a fixed slot beside the label
+          carries the spinner, then the check — so the row never reflows and the
+          guest keeps the button they pressed. */}
       <div className="flex flex-wrap items-center gap-2">
         <Button
           type="button"
           variant={!drink.published && canPublish ? "secondary" : undefined}
-          disabled={busy !== null}
-          onClick={() => void share(recipe.name)}
+          disabled={busy !== null && busy !== "share"}
+          aria-busy={busy === "share"}
+          onClick={() => {
+            if (busy === null) void share(recipe.name);
+          }}
         >
-          {busy === "share" ? t.sharing : t.share}
+          <Busy state={busy === "share" ? "busy" : flash === "share" ? "done" : null} />
+          {t.share}
         </Button>
         <Button
           type="button"
@@ -250,43 +289,57 @@ export function DrinkClient({
               ? "disabled:border-ink/10 disabled:bg-ink/[0.06] disabled:text-ink/40 disabled:opacity-100"
               : undefined
           }
-          disabled={busy !== null || !canPublish}
+          disabled={!canPublish || (busy !== null && busy !== "publish" && busy !== "withdraw")}
+          aria-busy={busy === "publish" || busy === "withdraw"}
           aria-describedby={canPublish ? undefined : "publish-hint"}
-          onClick={() => void togglePublish()}
+          onClick={() => {
+            if (busy === null) void togglePublish();
+          }}
         >
-          {busy === "publish"
-            ? t.publishing
-            : busy === "withdraw"
-              ? t.withdrawing
-              : drink.published
-                ? t.withdraw
-                : t.publish}
+          <Busy
+            state={
+              busy === "publish" || busy === "withdraw"
+                ? "busy"
+                : flash === "publish" || flash === "withdraw"
+                  ? "done"
+                  : null
+            }
+          />
+          {drink.published ? t.withdraw : t.publish}
         </Button>
         <Link
           href={localizePath("/questions", locale)}
-          className="link ml-2 inline-flex min-h-11 items-center gap-1.5"
+          className="link group/link ml-2 inline-flex min-h-11 items-center gap-1.5"
         >
-          {t.again} <span aria-hidden>→</span>
+          {t.again} <span className="arrow" aria-hidden>→</span>
         </Link>
       </div>
-      {!canPublish && (
-        <p id="publish-hint" className="mt-5 text-ink/70">
-          {t.publishNeedsPhoto}
-        </p>
-      )}
-      {drink.published && drink.slug && (
-        <p className="mt-5">
-          {t.publishedNote}{" "}
-          <Link href={localizePath(`/cocktail/${drink.slug}`, locale)} className="link">
-            {t.viewPublic}
-          </Link>
-        </p>
-      )}
-      {actionError && (
-        <Alert variant="error" className="mt-5 rounded-none">
-          <AlertDescription className="text-ink">{t.actionFailed}</AlertDescription>
-        </Alert>
-      )}
+      {/* One announcement for whichever action just landed. */}
+      <p role="status" className="sr-only">
+        {flash === "share" ? t.shared : flash === "publish" ? t.published : flash === "withdraw" ? t.withdrawn : ""}
+      </p>
+      <AnimatePresence initial={false}>
+        {!canPublish && (
+          <motion.p key="hint" id="publish-hint" {...notice()} className="mt-5 text-ink/70">
+            {t.publishNeedsPhoto}
+          </motion.p>
+        )}
+        {drink.published && drink.slug && (
+          <motion.p key="published" {...notice()} className="mt-5">
+            {t.publishedNote}{" "}
+            <Link href={localizePath(`/cocktail/${drink.slug}`, locale)} className="link">
+              {t.viewPublic}
+            </Link>
+          </motion.p>
+        )}
+        {actionError && (
+          <motion.div key="error" {...notice()} className="mt-5">
+            <Alert variant="error" className="rounded-none">
+              <AlertDescription className="text-ink">{t.actionFailed}</AlertDescription>
+            </Alert>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 
@@ -300,8 +353,67 @@ export function DrinkClient({
       moodLabel={drink.mood ? moodLabels[drink.mood] : null}
       ticketKey={drink.slug ?? drink.id}
       actions={actions}
-      photoFallback={photoFallback}
+      photoFallback={
+        <AnimatePresence initial={false}>
+          {(!drink.imageUrl || handing) && (
+            <motion.div
+              key="shadow-shaker"
+              className="absolute inset-0"
+              exit={{ opacity: 0, transition: { duration: DUR.exit * 2, ease: EASE_IN } }}
+            >
+              {photoFallback}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      }
       develop
     />
+  );
+}
+
+/**
+ * The fixed slot that shows work in progress, then the result, without changing
+ * the button's width: an empty 14px box at rest.
+ */
+function Busy({ state }: { state: "busy" | "done" | null }) {
+  return (
+    <span className="relative inline-flex size-3.5 shrink-0 items-center justify-center">
+      <AnimatePresence initial={false} mode="wait">
+        {state === "busy" ? (
+          <motion.span
+            key="busy"
+            className="absolute inset-0 flex items-center justify-center"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: DUR.feedback, ease: EASE_OUT }}
+          >
+            <Spinner aria-hidden role="presentation" className="size-3.5" />
+          </motion.span>
+        ) : state === "done" ? (
+          <motion.span
+            key="done"
+            className="absolute inset-0 flex items-center justify-center"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: DUR.feedback, ease: EASE_OUT }}
+          >
+            <svg viewBox="0 0 10 10" aria-hidden className="size-3.5">
+              <motion.path
+                d="M1.8 5.2 L4.1 7.3 L8.2 2.8"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="square"
+                initial={{ pathLength: 0 }}
+                animate={{ pathLength: 1 }}
+                transition={{ duration: 0.2, ease: EASE_OUT }}
+              />
+            </svg>
+          </motion.span>
+        ) : null}
+      </AnimatePresence>
+    </span>
   );
 }

@@ -1,5 +1,5 @@
 import * as motion from "motion/react-client";
-import { reveal, revealPicture } from "@/lib/motion";
+import { card, reveal, revealPicture } from "@/lib/motion";
 import Image from "next/image";
 import Link from "next/link";
 import { MoodPlinth, type PlinthDrink } from "@/components/MoodPlinth";
@@ -146,7 +146,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
 
           {/* Shake. */}
           <div className="flex flex-col lg:col-span-3">
-            <motion.div {...revealPicture(1)}
+            <motion.div {...reveal(1)}
               className="relative max-lg:aspect-[4/3] lg:h-[28rem]"
               style={{ backgroundColor: MOOD_COLORS.blue }}
             >
@@ -186,15 +186,13 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
               <motion.div {...reveal(3)} className="mt-1">
               <Link href={localizePath(`/cocktail/${exampleDrink.slug}`, locale)} className="link group/link flex min-h-11 w-fit items-center gap-1.5">
                 {exampleDrink.name} · {dict.home.ticket.read}
-                <span aria-hidden className="transition-transform duration-200 ease-out group-hover/link:translate-x-0.5">→</span>
+                <span aria-hidden className="arrow">→</span>
               </Link>
               </motion.div>
             )}
           </div>
         </div>
       </section>
-
-      <RecentDrinks locale={locale} title={dict.home.yoursTitle} hint={dict.home.yoursHint} />
 
       {pictured.length > 0 && (
         <section className="mt-[clamp(120px,18vh,240px)]" aria-labelledby="menu-title">
@@ -206,20 +204,19 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
               <p className="measure text-lead">{dict.home.menuStatement}</p>
               <Link href={localizePath("/gallery", locale)} className="link group/link mt-3 inline-flex items-center gap-1.5 py-2">
                 {dict.home.viewMenu}
-                <span aria-hidden className="transition-transform duration-200 ease-out group-hover/link:translate-x-0.5">→</span>
+                <span aria-hidden className="arrow">→</span>
               </Link>
             </motion.div>
           </div>
           <ul className="frame mt-14 columns-2 gap-x-3 sm:columns-3 lg:columns-6">
             {pictured.slice(0, 18).map((drink, index) => (
-              <li key={drink.slug} className="mb-7 break-inside-avoid">
+              <motion.li key={drink.slug} {...card(index % 6)} className="mb-7 break-inside-avoid">
                 <Link href={localizePath(`/cocktail/${drink.slug}`, locale)} className="group block">
                   <Specimen
                     src={drink.thumbnailUrl}
                     alt={drink.name}
                     mood={drink.mood}
                     sizes="(min-width: 1024px) 17vw, (min-width: 640px) 33vw, 50vw"
-                    entrance={revealPicture()}
                     className={TILE_SHAPES[index % TILE_SHAPES.length]}
                   />
                   <p className="mt-3 w-fit text-[1.0625rem] leading-snug font-medium tracking-[-0.01em] underline-offset-4 group-hover:underline">
@@ -227,11 +224,16 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
                   </p>
                   <p className="mt-0.5 text-small text-note">{dict.vocab.spirits[drink.baseSpirit]}</p>
                 </Link>
-              </li>
+              </motion.li>
             ))}
           </ul>
         </section>
       )}
+
+      {/* Drinks this browser poured, after the menu: the block only exists once
+          the browser knows about it, so it sits where its arrival moves nothing
+          the guest is already reading. */}
+      <RecentDrinks locale={locale} title={dict.home.yoursTitle} hint={dict.home.yoursHint} />
 
       {finale && (
         <section
