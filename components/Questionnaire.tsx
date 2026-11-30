@@ -231,9 +231,14 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
 
   const pouredTimer = useRef<number | null>(null);
   useEffect(() => () => window.clearTimeout(pouredTimer.current ?? undefined), []);
+  // The form stays clickable through the 140ms leave, so the lock has to be a
+  // ref: a second press must not send a second order before the wait screen.
+  const submitting = useRef(false);
 
   async function submit() {
+    if (submitting.current) return;
     if (!draft.mood || !draft.strength || !draft.skill || !draft.style) return;
+    submitting.current = true;
     setError(null);
     // The form leaves the way a question does, then the wait screen arrives:
     // the two screens are one movement, not a cut.
@@ -258,6 +263,7 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
     if (!result.ok) {
       window.clearTimeout(turning.current ?? undefined);
       turning.current = null;
+      submitting.current = false;
       setLeaving(null);
       // The form comes back in place: no direction, so the step rises where it is
       // instead of sliding in as if the guest had advanced.

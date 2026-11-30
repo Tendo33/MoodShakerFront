@@ -130,8 +130,10 @@ export function DrinkClient({
       { editToken: token },
       publishing ? "POST" : "DELETE",
     );
-    if (result.ok) setDrink(result.data);
-    else setActionError(true);
+    if (result.ok) {
+      setDrink(result.data);
+      setFlash(publishing ? "publish" : "withdraw");
+    } else setActionError(true);
     setBusy(null);
   }
 
@@ -142,6 +144,7 @@ export function DrinkClient({
     try {
       const blob = await renderShareCard(localize(drink.recipe, locale), drink.imageUrl, drink.mood, dict);
       await deliverCard(blob, `moodshaker-${drink.slug ?? drink.id}.png`, recipeName);
+      setFlash("share");
     } catch {
       setActionError(true);
     }
