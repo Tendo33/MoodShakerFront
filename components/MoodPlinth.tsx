@@ -1,9 +1,10 @@
 "use client";
 
 import * as motion from "motion/react-client";
-import { enter } from "@/lib/motion";
+import { AnimatePresence, useReducedMotion } from "motion/react";
+import { enter, DUR, EASE_IN_OUT, EASE_OUT } from "@/lib/motion";
 import Link from "next/link";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { format, type Dictionary } from "@/lib/dictionaries";
 import { MOODS, type Mood } from "@/lib/domain/vocabulary";
 import { localizePath, type Locale } from "@/lib/i18n";
@@ -29,6 +30,10 @@ const noSubscription = () => () => {};
  * colour and shows drinks poured for it, one after another. The button carries
  * the mood into the questionnaire. Before a pick, the mood follows the
  * visitor's clock, so the page is different at breakfast and at midnight.
+ *
+ * The crossfade is the site's signature move. It has two speeds: the slow
+ * ambient one between two drinks of the same mood, and a quicker one when the
+ * guest picks a mood and has asked for the change themselves.
  */
 export function MoodPlinth({
   locale,
@@ -39,6 +44,7 @@ export function MoodPlinth({
   drinks: PlinthDrink[];
   dict: Pick<Dictionary, "home" | "options">;
 }) {
+  const reduce = useReducedMotion();
   // Desktop: description, picker and action on the left, the plinth on the right.
   // Phone: description, then the drink, then the picker, so a drink is on the first screen.
   const hourMood = useSyncExternalStore(
@@ -49,24 +55,51 @@ export function MoodPlinth({
   const [picked, setPicked] = useState<Mood | null>(null);
   const mood = picked ?? hourMood;
 
+  // The server always renders the morning mood; the visitor's clock corrects it
+  // on hydration. That first correction is a cut, not a sweep of colour.
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setArmed(true));
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
   const forMood = drinks.filter((drink) => drink.mood === mood);
   const shown = forMood.length > 0 ? forMood : drinks;
   const [tick, setTick] = useState(0);
+  // A guest's own pick arrives quicker than the ambient rotation.
+  const [pace, setPace] = useState<"pick" | "auto">("auto");
   const active = shown.length > 0 ? shown[tick % shown.length] : null;
+  const prev = shown.length > 1 ? shown[(tick - 1 + shown.length) % shown.length] : null;
+  const next = shown.length > 1 ? shown[(tick + 1) % shown.length] : null;
+
+  // Still while the guest is pointing at it, reading it, or has the tab hidden:
+  // a drink must not change under the cursor.
+  const [held, setHeld] = useState(false);
+  const [visible, setVisible] = useState(true);
+  const figure = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    const node = figure.current;
+    if (!node || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), {
+      threshold: 0.2,
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
-    if (
-      shown.length < 2 ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    )
-      return;
+    if (shown.length < 2 || reduce || held || !visible) return;
     const timer = window.setInterval(() => {
-      if (document.visibilityState === "visible") setTick((value) => value + 1);
+      if (document.visibilityState !== "visible") return;
+      setPace("auto");
+      setTick((value) => value + 1);
     }, HOLD_MS);
     return () => window.clearInterval(timer);
-  }, [shown.length, mood]);
+  }, [shown.length, mood, reduce, held, visible]);
 
   const moodLabel = dict.options.moods[mood].label;
+  const fade = pace === "pick" ? DUR.field : DUR.ambient;
+  const ease = pace === "pick" ? EASE_OUT : EASE_IN_OUT;
 
   return (
     <div className="grid gap-10 lg:grid-cols-12 lg:gap-x-8 lg:gap-y-12">
@@ -103,11 +136,13 @@ export function MoodPlinth({
                     key={code}
                     pressed={selected}
                     onPressedChange={() => {
+                      if (code === mood) return;
+                      setPace("pick");
                       setPicked(code);
                       setTick(0);
                     }}
                     className={cn(
-                      "relative flex h-12 items-center justify-start overflow-hidden rounded-none px-4 text-left text-[0.9375rem] font-medium whitespace-nowrap transition-[background-color,color,transform,filter] duration-200 ease-out hover:bg-transparent hover:brightness-[0.965] active:scale-[0.98] data-pressed:bg-transparent data-pressed:text-bone data-pressed:brightness-100 sm:text-base lg:h-[3.25rem]",
+                      "relative flex h-12 items-center justify-start overflow-hidden rounded-none px-4 text-left text-[0.9375rem] font-medium whitespace-nowrap transition-[background-color,color,scale] duration-[var(--dur-feedback)] ease-out hover:ring-1 hover:ring-ink/25 hover:ring-inset active:scale-[0.98] active:duration-[var(--dur-press)] data-pressed:bg-transparent data-pressed:text-bone sm:text-base lg:h-[3.25rem]",
                       selected && "text-bone",
                     )}
                     style={{
@@ -119,7 +154,7 @@ export function MoodPlinth({
                     {dict.options.moods[code].label}
                     <span
                       aria-hidden
-                      className="absolute inset-x-0 bottom-0 h-[3px] origin-left transition-transform duration-300 ease-out"
+                      className="absolute inset-x-0 bottom-0 h-[3px] origin-left transition-transform duration-[var(--dur-feedback)] ease-out"
                       style={{
                         backgroundColor: MOOD_COLORS[code],
                         transform: selected ? "scaleX(1)" : "scaleX(0)",
@@ -134,62 +169,103 @@ export function MoodPlinth({
           <motion.div {...enter(3)} className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
             <Button
               render={<Link href={`${localizePath("/questions", locale)}?mood=${mood}`} />}
+              className="max-sm:w-full"
             >
-              {format(dict.home.ctaForMood, { mood: moodLabel })}{" "}
-              <span aria-hidden>→</span>
+              <AnimatePresence initial={false} mode="popLayout">
+                <motion.span
+                  key={mood}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0, transition: { duration: DUR.exit } }}
+                  transition={{ duration: DUR.feedback, ease: EASE_OUT }}
+                  className="inline-flex items-center gap-2"
+                >
+                  {format(dict.home.ctaForMood, { mood: moodLabel })} <span aria-hidden>→</span>
+                </motion.span>
+              </AnimatePresence>
             </Button>
             <span className="text-note">{dict.home.ctaNote}</span>
           </motion.div>
         </div>
       </div>
 
-      <motion.figure {...enter(1)} className="group/figure order-2 lg:order-none lg:col-span-7 lg:col-start-6 lg:row-span-2 lg:row-start-1 lg:flex lg:flex-col">
+      <motion.figure
+        ref={figure as React.Ref<HTMLElement>}
+        {...enter(1)}
+        className="group/figure order-2 lg:order-none lg:col-span-7 lg:col-start-6 lg:row-span-2 lg:row-start-1 lg:flex lg:flex-col"
+        onPointerEnter={() => setHeld(true)}
+        onPointerLeave={() => setHeld(false)}
+        onFocusCapture={() => setHeld(true)}
+        onBlurCapture={() => setHeld(false)}
+      >
         <div
-          className="relative aspect-square w-full overflow-hidden transition-colors duration-700 ease-out sm:aspect-[4/3] lg:aspect-auto lg:min-h-[560px] lg:flex-1"
+          className={cn(
+            "relative aspect-square w-full overflow-hidden transition-colors ease-out sm:aspect-[4/3] lg:aspect-auto lg:min-h-[560px] lg:flex-1",
+            armed ? "duration-[var(--dur-field)]" : "duration-0",
+          )}
           style={{ backgroundColor: MOOD_COLORS[mood] }}
         >
-          {shown.map((drink, index) => (
-            <Link
-              key={drink.slug}
-              href={localizePath(`/cocktail/${drink.slug}`, locale)}
-              tabIndex={drink === active ? 0 : -1}
-              aria-hidden={drink !== active}
-              // Blended here, where the opacity is: a fading layer is composited on its own,
-              // and a photograph multiplied only inside it would cross the field as a white square.
-              className="group absolute inset-[2%] mix-blend-multiply transition-opacity duration-[1600ms] ease-in-out"
-              style={{
-                opacity: drink === active ? 1 : 0,
-                pointerEvents: drink === active ? "auto" : "none",
-              }}
-            >
-              {/* The photograph holds still; the crossfade between drinks is the
-                  only movement, so the plinth never competes with the copy beside it. */}
-              <Image
-                src={drink.imageUrl}
-                alt={drink.name}
-                fill
-                priority={index === 0}
-                sizes="(min-width: 1024px) 45vw, 100vw"
-                className="specimen transition-transform duration-700 ease-out group-hover:scale-[1.02]"
-              />
-            </Link>
-          ))}
+          {/* At most three layers exist: the one leaving, the one showing, the one
+              after it. Both sides of the change run on the same clock, so a mood
+              pick reads as one photograph replaced by another, not a cut. */}
+          <AnimatePresence initial={false}>
+            {[prev, active, next]
+              .filter((drink): drink is PlinthDrink => Boolean(drink))
+              .filter((drink, index, all) => all.findIndex((other) => other.slug === drink.slug) === index)
+              .map((drink) => (
+                <motion.div
+                  key={drink.slug}
+                  initial={armed ? { opacity: 0 } : false}
+                  animate={{ opacity: drink === active ? 1 : 0 }}
+                  exit={{ opacity: 0, transition: { duration: fade, ease } }}
+                  transition={{ duration: fade, ease }}
+                  // Blended here, where the opacity is: a fading layer is composited on its own,
+                  // and a photograph multiplied only inside it would cross the field as a white square.
+                  className="group absolute inset-[2%] mix-blend-multiply"
+                  style={{ pointerEvents: drink === active ? "auto" : "none" }}
+                  aria-hidden={drink !== active}
+                >
+                  <Link
+                    href={localizePath(`/cocktail/${drink.slug}`, locale)}
+                    tabIndex={drink === active ? 0 : -1}
+                    className="block size-full"
+                  >
+                    {/* The photograph holds still; the crossfade between drinks is the
+                        only movement, so the plinth never competes with the copy beside it. */}
+                    <Image
+                      src={drink.imageUrl}
+                      alt={drink.name}
+                      fill
+                      priority={drink === active}
+                      sizes="(min-width: 1024px) 45vw, 100vw"
+                      className="specimen transition-[scale] duration-[var(--dur-turn)] ease-out group-hover:scale-[1.03]"
+                    />
+                  </Link>
+                </motion.div>
+              ))}
+          </AnimatePresence>
         </div>
-        {active && (
-          <figcaption
-            className="mt-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1"
-            aria-live="polite"
-          >
-            <span className="w-fit font-display text-[clamp(1.375rem,1.1rem+0.8vw,1.75rem)] underline-offset-[6px] group-hover/figure:underline">
-              {active.name}
-            </span>
-            <span className="text-note">
-              {format(dict.home.pouredFor, {
-                mood: dict.options.moods[active.mood ?? mood].label,
-              })}
-            </span>
-          </figcaption>
-        )}
+        {/* The name changes with the photograph, on a beat rather than a cut. The
+            line keeps its height so a longer name never moves the picker below. */}
+        <figcaption className="mt-4 flex min-h-[1.75rem] flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+          <AnimatePresence initial={false} mode="popLayout">
+            <motion.span
+              key={active?.slug ?? "none"}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0, transition: { duration: DUR.exit, ease: EASE_IN_OUT } }}
+              transition={{ duration: DUR.feedback, ease: EASE_OUT }}
+              className="w-fit font-display text-[clamp(1.375rem,1.1rem+0.8vw,1.75rem)] underline-offset-[6px] group-hover/figure:underline"
+            >
+              {active?.name ?? ""}
+            </motion.span>
+          </AnimatePresence>
+          <span className="text-note">
+            {active
+              ? format(dict.home.pouredFor, { mood: dict.options.moods[active.mood ?? mood].label })
+              : ""}
+          </span>
+        </figcaption>
       </motion.figure>
     </div>
   );

@@ -22,9 +22,9 @@ export function SiteHeader({ locale, dict }: { locale: Locale; dict: Dictionary 
         {/* The footer's block wordmark, in three blocks: the shortest under the
             baseline, the tallest over it, so the mark sits on the same line as the name. */}
         <span aria-hidden className="flex translate-y-[-1px] items-end gap-[3px] self-center max-[419px]:hidden">
-          <span className="h-[0.8125rem] w-[5px] origin-bottom transition-transform duration-300 ease-out group-hover:scale-y-110" style={{ backgroundColor: MOOD_COLORS.unwind }} />
-          <span className="h-[1.0625rem] w-[5px] origin-bottom transition-transform duration-300 ease-out group-hover:scale-y-90" style={{ backgroundColor: MOOD_COLORS.celebrate }} />
-          <span className="h-[0.6875rem] w-[5px] origin-bottom transition-transform duration-300 ease-out group-hover:scale-y-125" style={{ backgroundColor: MOOD_COLORS.romantic }} />
+          <span className="h-[0.8125rem] w-[5px] origin-bottom transition-[scale] duration-[var(--dur-feedback)] ease-out group-hover:scale-y-110" style={{ backgroundColor: MOOD_COLORS.unwind }} />
+          <span className="h-[1.0625rem] w-[5px] origin-bottom transition-[scale] duration-[var(--dur-feedback)] ease-out group-hover:scale-y-90" style={{ backgroundColor: MOOD_COLORS.celebrate }} />
+          <span className="h-[0.6875rem] w-[5px] origin-bottom transition-[scale] duration-[var(--dur-feedback)] ease-out group-hover:scale-y-125" style={{ backgroundColor: MOOD_COLORS.romantic }} />
         </span>
         <span>MoodShaker</span>
       </Link>

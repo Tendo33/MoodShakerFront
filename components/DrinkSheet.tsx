@@ -72,9 +72,8 @@ export function DrinkSheet({
             entrance={enter(0)}
             className="order-2 aspect-square md:max-lg:aspect-[16/10] lg:order-none lg:col-span-6 lg:row-span-2 lg:aspect-[4/5]"
             inset="0%"
-          >
-            {photoFallback}
-          </Specimen>
+            overlay={photoFallback}
+          />
           <div className="order-1 lg:order-none lg:col-span-6 lg:col-start-7 lg:self-end lg:pl-6">
             <motion.h1 {...enter(1)} className="text-[clamp(2.5rem,1.2rem+3.6vw,4.75rem)]">{recipe.name}</motion.h1>
             <motion.p {...enter(2)} className="edge mt-3 text-ink/75">{recipe.altName}</motion.p>

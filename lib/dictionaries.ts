@@ -96,26 +96,31 @@ export interface Dictionary {
   drink: Record<
     | "loading"
     | "missingTitle"
+    | "loadFailedTitle"
     | "missingBody"
     | "imagePending"
     | "imageFailed"
     | "retryImage"
+    | "takePhoto"
     | "publish"
     | "publishing"
+    | "published"
     | "publishedNote"
     | "viewPublic"
     | "withdraw"
     | "withdrawing"
+    | "withdrawn"
     | "publishNeedsPhoto"
     | "share"
     | "sharing"
+    | "shared"
     | "again"
     | "retry"
     | "fromMenu"
     | "actionFailed",
     string
   >;
-  gallery: Record<"title" | "lede" | "all" | "empty" | "next" | "first" | "stamp", string>;
+  gallery: Record<"title" | "lede" | "all" | "reset" | "empty" | "next" | "first" | "stamp", string>;
   detail: Record<"back" | "pouredFor" | "shakeYours" | "more" | "moreForMood" | "stamp", string>;
   footer: { disclaimer: string; credit: string };
   notFound: Record<"title" | "body" | "home", string>;

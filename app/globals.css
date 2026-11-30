@@ -1,6 +1,22 @@
 @import "tailwindcss";
 
 /*
+ * The motion clock, in milliseconds for CSS. `lib/motion.ts` holds the same
+ * values in seconds for `motion.*` elements; tests/lib/motion.test.ts fails if
+ * the two drift. One class of change gets one duration — see DESIGN.md.
+ */
+:root {
+  --dur-press: 100ms;
+  --dur-exit: 140ms;
+  --dur-feedback: 200ms;
+  --dur-turn: 380ms;
+  --dur-enter: 560ms;
+  --dur-field: 600ms;
+  --dur-develop: 700ms;
+  --dur-ambient: 1600ms;
+}
+
+/*
  * MoodShaker: a printed order ticket. Each drink stands on the colour of the
  * mood it was poured for. One ground (bone), one ink, one accent (brand red:
  * the stamp, and the primary action on hover), and six mood fields. See DESIGN.md.
@@ -34,6 +50,10 @@
   --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  /* Leaving only: the mirror of the outward curve, so a thing does not linger. */
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  /* Symmetric motion only: the plinth crossfade and looping pulses. */
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --animate-skeleton: skeleton 1.6s ease-in-out infinite;
 }
 
@@ -90,6 +110,9 @@
     /* Every weight is a real file; never let the browser smear one out of another. */
     font-synthesis-weight: none;
     min-height: 100dvh;
+    /* A question turning, or a photograph settling, must never open a sideways
+       scrollbar on a phone. */
+    overflow-x: clip;
     background: var(--color-bone);
     color: var(--color-ink);
     font-family: var(--font-sans);
@@ -288,7 +311,7 @@
     left: clamp(20px, 3.5vw, 56px);
     z-index: 10;
     transform: translateY(-300%);
-    transition: transform 160ms var(--ease-out);
+    transition: transform var(--dur-feedback) var(--ease-out);
   }
   .skip-link:focus {
     transform: none;
@@ -315,12 +338,16 @@
     text-underline-offset: 0.35em;
     text-decoration-color: transparent;
     transition:
-      text-decoration-color 200ms ease,
-      color 200ms ease;
+      text-decoration-color var(--dur-feedback) var(--ease-out),
+      color var(--dur-feedback) var(--ease-out),
+      opacity var(--dur-press) var(--ease-out);
   }
   .nav-link:hover,
   .nav-link[aria-current="page"] {
     text-decoration-color: currentColor;
+  }
+  .nav-link:active {
+    opacity: 0.6;
   }
 
   .link {
@@ -328,10 +355,26 @@
     text-decoration-thickness: 1.5px;
     text-underline-offset: 0.2em;
     text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
-    transition: text-decoration-color 200ms ease;
+    transition:
+      text-decoration-color var(--dur-feedback) var(--ease-out),
+      opacity var(--dur-press) var(--ease-out);
   }
   .link:hover {
     text-decoration-color: currentColor;
+  }
+  .link:active {
+    opacity: 0.6;
+  }
+
+  /* The arrow that follows a link: it steps right with the pointer, one way
+     everywhere, instead of each call site carrying its own transition. */
+  .arrow {
+    display: inline-block;
+    transition: translate var(--dur-feedback) var(--ease-out);
+  }
+  .group:hover .arrow,
+  .group\/link:hover .arrow {
+    translate: 2px 0;
   }
 
   /* A drink photographed on white, laid on its mood's field. */
@@ -380,6 +423,12 @@
   50% { opacity: 0.45; }
 }
 
+/* A skeleton waits a moment before it exists: a fast answer should never flash
+   a grey outline that was true for 120ms. */
+@keyframes skeleton-in {
+  to { opacity: 1; }
+}
+
 /* Entrances, the wait and the page turn are `motion` components (lib/motion.ts); CSS keeps only feedback transitions. */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -389,6 +438,39 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  /* A `motion.*` entrance writes its hidden start state into the HTML. With
+     motion reduced, the content is simply there: no fade, no rise, no delay. */
+  [data-motion] {
+    opacity: 1 !important;
+    transform: none !important;
+    translate: none !important;
+    scale: none !important;
+  }
+}
+
+/* The language switch is a real navigation to the same page in the other
+   language. Chromium cross-fades the two documents instead of flashing the
+   window white; everywhere else the page simply loads. */
+@view-transition {
+  navigation: auto;
+}
+::view-transition-old(root) {
+  animation: vt-out var(--dur-exit) var(--ease-in) both;
+}
+::view-transition-new(root) {
+  animation: vt-in var(--dur-feedback) var(--ease-out) both;
+}
+@keyframes vt-out {
+  to { opacity: 0; }
+}
+@keyframes vt-in {
+  from { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none !important;
   }
 }
 

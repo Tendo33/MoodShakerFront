@@ -18,8 +18,8 @@ export function DevelopedImage({ className = "", alt, ...props }: ImageProps) {
       onLoad={() => setLoaded(true)}
       // A picture that fails must not stay invisible: show whatever the browser shows.
       onError={() => setLoaded(true)}
-      className={`${className} transition-[opacity,transform] duration-[900ms] ease-out motion-reduce:transition-none ${
-        loaded ? "scale-100 opacity-100" : "scale-[1.04] opacity-0"
+      className={`${className} transition-[opacity,scale] duration-[var(--dur-develop)] ease-out motion-reduce:transition-none ${
+        loaded ? "scale-100 opacity-100" : "scale-[1.02] opacity-0"
       }`}
     />
   );
