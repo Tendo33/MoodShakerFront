@@ -15,12 +15,13 @@ import { moodColor } from "@/lib/moods";
 import { deliverCard, renderShareCard } from "@/lib/share-card";
 import { Button } from "@/components/action-button";
 import { Alert, AlertDescription } from "@/components/coss/alert";
+import { BackupPanel } from "@/components/BackupPanel";
 import { PourProgress } from "@/components/PourProgress";
 import { Skeleton } from "@/components/coss/skeleton";
 import { Spinner } from "@/components/coss/spinner";
 import { DUR, EASE_IN, EASE_OUT, SHAKER_REST, SHAKER_SOFT, SHAKER_TRANSITION, notice } from "@/lib/motion";
 
-type Labels = Pick<Dictionary, "drink" | "recipe" | "vocab">;
+type Labels = Pick<Dictionary, "drink" | "recipe" | "vocab" | "backup">;
 type Phase = "loading" | "missing" | "failed" | "ready";
 type ImageState = "idle" | "pending" | "failed";
 type Busy = "publish" | "withdraw" | "share" | null;
@@ -213,6 +214,11 @@ export function DrinkClient({
         <Button render={<Link href={localizePath("/questions", locale)} />}>
           {t.again} <span aria-hidden>→</span>
         </Button>
+        {phase === "missing" && (
+          <div className="mt-6 w-full">
+            <BackupPanel labels={dict.backup} mode="import" />
+          </div>
+        )}
       </EmptyState>
     );
   }
@@ -308,7 +314,7 @@ export function DrinkClient({
           {drink.published ? t.withdraw : t.publish}
         </Button>
         <Link
-          href={localizePath("/questions", locale)}
+          href={`${localizePath("/questions", locale)}?again=1`}
           className="link group/link ml-2 inline-flex min-h-11 items-center gap-1.5"
         >
           {t.again} <span className="arrow" aria-hidden>→</span>

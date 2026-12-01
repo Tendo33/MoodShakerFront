@@ -233,7 +233,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
       {/* Drinks this browser poured, after the menu: the block only exists once
           the browser knows about it, so it sits where its arrival moves nothing
           the guest is already reading. */}
-      <RecentDrinks locale={locale} title={dict.home.yoursTitle} hint={dict.home.yoursHint} />
+      <RecentDrinks locale={locale} title={dict.home.yoursTitle} hint={dict.home.yoursHint} backup={dict.backup} />
 
       {finale && (
         <section

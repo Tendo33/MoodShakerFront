@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/questions"
 
 export default async function QuestionsPage({ params, searchParams }: PageProps<"/[lang]/questions">) {
   const { lang } = await params;
-  const { mood } = await searchParams;
+  const { mood, again } = await searchParams;
   const locale = lang as Locale;
   const dict = getDictionary(locale);
 
@@ -37,6 +37,7 @@ export default async function QuestionsPage({ params, searchParams }: PageProps<
       dict={{ questions: dict.questions, options: dict.options, vocab: dict.vocab }}
       moodImages={moodImages}
       initialMood={(MOODS as readonly unknown[]).includes(mood) ? (mood as Mood) : null}
+      again={again === "1"}
     />
   );
 }

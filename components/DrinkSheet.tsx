@@ -6,6 +6,7 @@ import type { Mood } from "@/lib/domain/vocabulary";
 import { moodColor } from "@/lib/moods";
 import { Card, CardAction, CardFooter, CardHeader, CardPanel, CardTitle } from "@/components/coss/card";
 import { Table, TableBody, TableCell, TableHead, TableRow } from "@/components/coss/table";
+import { IngredientChecklist } from "@/components/IngredientChecklist";
 import { Specimen } from "@/components/Specimen";
 
 type Labels = Pick<Dictionary, "recipe" | "vocab">;
@@ -134,26 +135,7 @@ export function DrinkSheet({
             <motion.h2 {...reveal(0)} id="ingredients-heading" className="text-section">
               {t.ingredients}
             </motion.h2>
-            <Table className="mt-8 text-base">
-              <TableBody>
-                {recipe.ingredients.map((item, index) => (
-                  <TableRow key={`${item.name}-${index}`}>
-                    <TableCell className="py-3.5 ps-0 leading-snug whitespace-normal">
-                      {item.name}
-                      {item.substitute ? (
-                        <span className="mt-1 block text-small text-note">
-                          {t.substitute} {item.substitute}
-                        </span>
-                      ) : null}
-                    </TableCell>
-                    <TableCell className="num py-3.5 text-end font-medium leading-snug whitespace-normal">
-                      {item.amount}
-                      {item.unit ? ` ${item.unit}` : ""}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <IngredientChecklist items={recipe.ingredients} substituteLabel={t.substitute} />
           </section>
 
           {recipe.tools.length > 0 && (
