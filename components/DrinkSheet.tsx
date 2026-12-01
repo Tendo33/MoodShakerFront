@@ -27,6 +27,7 @@ export function DrinkSheet({
   stamp,
   moodLabel,
   ticketKey,
+  note,
 }: {
   recipe: RecipeView;
   mood: Mood | null;
@@ -46,6 +47,8 @@ export function DrinkSheet({
   develop?: boolean;
   /** Closes the page, e.g. other drinks poured for the same mood. */
   more?: React.ReactNode;
+  /** A fact about this order the recipe text must not have to remember. */
+  note?: string;
 }) {
   const { recipe: t, vocab } = dict;
   const facts = [
@@ -124,9 +127,16 @@ export function DrinkSheet({
         <motion.h2 {...reveal(0)} id="why-heading" className="label text-note lg:col-span-3 lg:pt-3">
           {t.why}
         </motion.h2>
-        <motion.blockquote {...reveal(1)} className="mt-4 max-w-[26em] text-pretty font-display text-[clamp(1.625rem,1rem+2.2vw,3rem)] leading-[1.25] tracking-[-0.01em] lg:col-span-9 lg:mt-0">
-          {recipe.matchReason}
-        </motion.blockquote>
+        <div className="mt-4 lg:col-span-9 lg:mt-0">
+          {note ? (
+            <motion.p {...reveal(1)} className="mb-6 max-w-[36em] text-pretty text-lead">
+              {note}
+            </motion.p>
+          ) : null}
+          <motion.blockquote {...reveal(note ? 2 : 1)} className="max-w-[26em] text-pretty font-display text-[clamp(1.625rem,1rem+2.2vw,3rem)] leading-[1.25] tracking-[-0.01em]">
+            {recipe.matchReason}
+          </motion.blockquote>
+        </div>
       </section>
 
       <div className="frame mt-[clamp(72px,11vh,140px)] grid gap-x-8 gap-y-20 lg:grid-cols-12">

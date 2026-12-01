@@ -37,7 +37,7 @@ Not a cocktail search page, and not a chat box. You answer four questions:
 | --- | --- |
 | Tonight's mood | `unwind` · `celebrate` · `blue` · `romantic` · `spark` · `reflect` |
 | How strong | `none` · `light` · `medium` · `strong` |
-| What's on your shelf | `gin` · `vodka` · `rum` · `tequila` · `whiskey` · `brandy`, or none at all |
+| What's on your shelf | `gin` · `vodka` · `rum` · `tequila` · `whiskey` · `brandy` · `sparkling`, or none at all |
 | Classic or creative | `classic` · `creative` |
 
 The model does the rest: it writes a complete recipe (ingredients, measures, steps, glass), the server checks it, and a photograph is generated. Shake another if you don't like it; put it on the public menu if you do.

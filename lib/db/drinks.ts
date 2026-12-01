@@ -4,7 +4,7 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { and, asc, desc, eq, gt, isNotNull, lt, or, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import { drinks, type DrinkRow } from "@/lib/db/schema";
-import type { Order } from "@/lib/domain/order";
+import { closestStrongGlass, type Order } from "@/lib/domain/order";
 import type { Recipe } from "@/lib/domain/recipe";
 import { buildSlug } from "@/lib/domain/slug";
 import type { AlcoholLevel, BaseSpirit, FlavorProfile, Mood } from "@/lib/domain/vocabulary";
@@ -36,6 +36,8 @@ export interface DrinkView {
   slug: string | null;
   published: boolean;
   mood: Mood | null;
+  /** The guest asked for strong and only had sparkling wine. */
+  closestStrong: boolean;
 }
 
 export function toView(row: DrinkRow): DrinkView {
@@ -47,6 +49,7 @@ export function toView(row: DrinkRow): DrinkView {
     slug: row.slug,
     published: row.publishedAt !== null,
     mood: row.order?.mood ?? null,
+    closestStrong: closestStrongGlass(row.order),
   };
 }
 

@@ -87,6 +87,13 @@ test("a private drink goes on the menu once photographed, and comes off again", 
     expect((await page.request.get(publicPath!)).status()).toBe(200);
 
     await page.getByRole("button", { name: "Take it off the menu" }).click();
+    const withdraw = page.getByRole("dialog");
+    await expect(withdraw.getByText("The public link stops working.")).toBeVisible();
+    await withdraw.getByRole("button", { name: "Keep it listed" }).click();
+    await expect(page.getByText("On the public menu.")).toBeVisible();
+
+    await page.getByRole("button", { name: "Take it off the menu" }).click();
+    await page.getByRole("button", { name: "Take it off", exact: true }).click();
     await expect(page.getByRole("button", { name: "Add to the public menu" })).toBeEnabled();
     expect((await page.request.get(publicPath!)).status()).toBe(404);
   } finally {

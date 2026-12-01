@@ -10,6 +10,7 @@ export const BASE_SPIRITS = [
   "tequila",
   "whiskey",
   "brandy",
+  "sparkling",
   "other",
   "none",
 ] as const;
@@ -22,6 +23,7 @@ export const STOCKABLE_SPIRITS = [
   "tequila",
   "whiskey",
   "brandy",
+  "sparkling",
 ] as const;
 
 export const ALCOHOL_LEVELS = ["none", "low", "medium", "high"] as const;

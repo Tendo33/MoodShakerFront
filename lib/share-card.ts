@@ -65,12 +65,14 @@ export async function renderShareCard(
   imageUrl: string | null,
   mood: Mood | null,
   dict: Pick<Dictionary, "vocab">,
+  publicUrl?: string | null,
 ): Promise<Blob> {
   const sans = `${cssFamily("--font-hanken", "Helvetica")}, ${cssFamily("--font-noto-sans-sc", "sans-serif")}, sans-serif`;
   const ingredients = recipe.ingredients.slice(0, 5);
-  const allText = [recipe.name, recipe.altName, ...ingredients.map((item) => item.name)].join("");
+  const address = publicUrl?.trim() || null;
+  const allText = [recipe.name, recipe.altName, address ?? "", ...ingredients.map((item) => item.name)].join("");
 
-  const fonts = [`500 92px ${sans}`, `400 36px ${sans}`, `500 30px ${sans}`, `400 30px ${sans}`];
+  const fonts = [`500 92px ${sans}`, `400 36px ${sans}`, `500 30px ${sans}`, `400 30px ${sans}`, `400 24px ${sans}`];
   await Promise.all(fonts.map((font) => document.fonts.load(font, allText).catch(() => [])));
   const image = imageUrl ? await loadImage(imageUrl) : null;
 
@@ -82,14 +84,17 @@ export async function renderShareCard(
   ctx.fillStyle = moodColor(mood);
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
+  // A published card keeps a line for its address, so the glass sits a little higher.
+  const box = address ? 620 : 700;
+  const pictureTop = address ? 24 : 40;
+
   // The drink, with its white backdrop multiplied away into the field.
   if (image) {
-    const box = 700;
     const scale = Math.min(box / image.width, box / image.height);
     const w = image.width * scale;
     const h = image.height * scale;
     ctx.globalCompositeOperation = "multiply";
-    ctx.drawImage(image, (WIDTH - w) / 2, 40 + (box - h) / 2, w, h);
+    ctx.drawImage(image, (WIDTH - w) / 2, pictureTop + (box - h) / 2, w, h);
     ctx.globalCompositeOperation = "source-over";
   }
 
@@ -98,7 +103,7 @@ export async function renderShareCard(
   ctx.font = `500 92px ${sans}`;
   ctx.letterSpacing = "-3px";
   // Without a photograph the words move up to hold the card on their own.
-  let y = image ? 840 : 600;
+  let y = image ? (address ? 720 : 840) : address ? 520 : 600;
   for (const line of wrap(ctx, recipe.name, WIDTH - MARGIN * 2, 2)) {
     ctx.fillText(line, MARGIN, y);
     y += 92;
@@ -120,15 +125,22 @@ export async function renderShareCard(
     y += 46;
   }
 
+  const foot = HEIGHT - MARGIN;
+  if (address) {
+    ctx.fillStyle = INK_SOFT;
+    ctx.font = `400 24px ${sans}`;
+    ctx.fillText(wrap(ctx, address, WIDTH - MARGIN * 2, 1)[0] ?? "", MARGIN, foot - 46);
+  }
+
   ctx.fillStyle = INK;
   ctx.font = `500 34px ${sans}`;
-  ctx.fillText("MoodShaker", MARGIN, HEIGHT - MARGIN);
+  ctx.fillText("MoodShaker", MARGIN, foot);
   ctx.textAlign = "right";
   ctx.font = `400 28px ${sans}`;
   ctx.fillText(
     `${dict.vocab.spirits[recipe.baseSpirit]} · ${dict.vocab.alcohol[recipe.alcoholLevel]}`,
     WIDTH - MARGIN,
-    HEIGHT - MARGIN,
+    foot,
   );
 
   return new Promise((resolve, reject) =>

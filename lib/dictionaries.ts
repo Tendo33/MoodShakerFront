@@ -50,6 +50,8 @@ export interface Dictionary {
     cta: string;
     yoursTitle: string;
     yoursHint: string;
+    yoursMore: string;
+    yoursLess: string;
   };
   questions: {
     progress: string;
@@ -102,12 +104,17 @@ export interface Dictionary {
     | "imageFailed"
     | "retryImage"
     | "takePhoto"
+    | "retakePhoto"
     | "publish"
     | "publishing"
     | "published"
     | "publishedNote"
     | "viewPublic"
     | "withdraw"
+    | "withdrawAsk"
+    | "withdrawNote"
+    | "withdrawKeep"
+    | "withdrawConfirm"
     | "withdrawing"
     | "withdrawn"
     | "publishNeedsPhoto"
@@ -117,7 +124,8 @@ export interface Dictionary {
     | "again"
     | "retry"
     | "fromMenu"
-    | "actionFailed",
+    | "actionFailed"
+    | "closestStrong",
     string
   >;
   backup: Record<

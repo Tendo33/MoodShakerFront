@@ -37,7 +37,7 @@
 | --- | --- |
 | 今晚什么心情 | `unwind` 放松 · `celebrate` 庆祝 · `blue` 低落 · `romantic` 浪漫 · `spark` 兴奋 · `reflect` 安静 |
 | 想要多烈 | `none` 无酒精 · `light` · `medium` · `strong` |
-| 家里有什么基酒 | `gin` · `vodka` · `rum` · `tequila` · `whiskey` · `brandy`，可以一个都不选 |
+| 家里有什么基酒 | `gin` · `vodka` · `rum` · `tequila` · `whiskey` · `brandy` · `sparkling`，可以一个都不选 |
 | 要经典还是创意 | `classic` · `creative` |
 
 剩下的交给模型：它写出一份完整配方（材料、用量、步骤、杯型），服务端校验通过后生成一张照片。你不喜欢就再摇一杯，喜欢就把它放上公开酒单。
