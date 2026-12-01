@@ -36,6 +36,7 @@
     "zod": "^4.6.6"
   },
   "devDependencies": {
+    "@eslint-community/eslint-plugin-eslint-comments": "^4.8.1",
     "@playwright/test": "^1.59.1",
     "@tailwindcss/postcss": "^4.1.0",
     "@types/node": "^22",
