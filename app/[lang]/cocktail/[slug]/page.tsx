@@ -5,8 +5,10 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { DrinkSheet } from "@/components/DrinkSheet";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/coss/card";
+import { CopyLink } from "@/components/CopyLink";
 import { Specimen } from "@/components/Specimen";
 import { getPublishedDrink, listPublishedDrinks } from "@/lib/db/drinks";
+import type { DrinkRow } from "@/lib/db/schema";
 import { orEmpty, summarize } from "@/lib/summaries";
 import { format, getDictionary } from "@/lib/dictionaries";
 import { localize } from "@/lib/domain/recipe";
@@ -44,16 +46,21 @@ export default async function CocktailPage({ params }: PageProps<"/[lang]/cockta
 
   // The closing row is always full. With enough drinks poured for the same mood it
   // shows only those and says so; otherwise it is a mixed row under a plain title,
-  // never drinks from other moods under this mood's name.
-  const pool = await orEmpty(
-    listPublishedDrinks({ limit: 24 }).then((page) =>
-      page.drinks.filter((other) => other.id !== row.id).map((other) => summarize(other, locale)),
-    ),
-    "cocktail",
-  );
-  const sameMood = pool.filter((other) => other.mood === mood);
+  // never drinks from other moods under this mood's name. The same-mood drinks are
+  // asked for by mood, so an old one is found however many have been poured since.
+  const summaries = (rows: DrinkRow[]) =>
+    rows.filter((other) => other.id !== row.id).map((other) => summarize(other, locale));
+  const sameMood = mood
+    ? await orEmpty(listPublishedDrinks({ mood, limit: 5 }).then((page) => summaries(page.drinks)), "cocktail")
+    : [];
   const onlySameMood = Boolean(mood) && sameMood.length >= 4;
-  const others = (onlySameMood ? sameMood : [...sameMood, ...pool.filter((other) => other.mood !== mood)]).slice(0, 4);
+  const filler = onlySameMood
+    ? []
+    : await orEmpty(listPublishedDrinks({ limit: 12 }).then((page) => summaries(page.drinks)), "cocktail");
+  const sameMoodSlugs = new Set(sameMood.map((other) => other.slug));
+  const others = (
+    onlySameMood ? sameMood : [...sameMood, ...filler.filter((other) => !sameMoodSlugs.has(other.slug))]
+  ).slice(0, 4);
 
   return (
     <>
@@ -74,6 +81,7 @@ export default async function CocktailPage({ params }: PageProps<"/[lang]/cockta
             <Button render={<Link href={`${localizePath("/questions", locale)}${mood ? `?mood=${mood}` : ""}`} />}>
               {dict.detail.shakeYours} <span aria-hidden>→</span>
             </Button>
+            <CopyLink label={dict.detail.copyLink} done={dict.detail.copied} />
             {mood && <p>{format(dict.detail.pouredFor, { mood: dict.options.moods[mood].label })}</p>}
           </div>
         }

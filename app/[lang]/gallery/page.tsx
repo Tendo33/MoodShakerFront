@@ -4,7 +4,17 @@ import Image from "next/image";
 import Link from "next/link";
 import { listPublishedDrinks } from "@/lib/db/drinks";
 import { getDictionary } from "@/lib/dictionaries";
-import { BASE_SPIRITS, isBaseSpirit, isMood, MOODS, STOCKABLE_SPIRITS } from "@/lib/domain/vocabulary";
+import {
+  ALCOHOL_LEVELS,
+  BASE_SPIRITS,
+  FLAVOR_PROFILES,
+  isAlcoholLevel,
+  isBaseSpirit,
+  isFlavorProfile,
+  isMood,
+  MOODS,
+  STOCKABLE_SPIRITS,
+} from "@/lib/domain/vocabulary";
 import { isLocale, localizePath, type Locale } from "@/lib/i18n";
 import { MOOD_COLORS } from "@/lib/moods";
 import { pageMetadata } from "@/lib/seo";
@@ -13,7 +23,8 @@ import { Card, CardDescription, CardHeader, CardTitle } from "@/components/coss/
 import { Specimen } from "@/components/Specimen";
 import { Button } from "@/components/action-button";
 
-const FILTERS = [...STOCKABLE_SPIRITS, "none"] as const satisfies readonly (typeof BASE_SPIRITS)[number][];
+// "other" is a base spirit too; without it those drinks could only be found under All.
+const FILTERS = [...STOCKABLE_SPIRITS, "other", "none"] as const satisfies readonly (typeof BASE_SPIRITS)[number][];
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/gallery">) {
   const { lang } = await params;
@@ -35,14 +46,22 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
 
   const mood = isMood(query.mood) ? query.mood : undefined;
   const spirit = isBaseSpirit(query.spirit) ? query.spirit : undefined;
+  const alcohol = isAlcoholLevel(query.alcohol) ? query.alcohol : undefined;
+  const flavor = isFlavorProfile(query.flavor) ? query.flavor : undefined;
   const cursor = typeof query.cursor === "string" ? query.cursor : undefined;
-  const page = await listPublishedDrinks({ mood, spirit, cursor });
+  const page = await listPublishedDrinks({ mood, spirit, alcohol, flavor, cursor });
   const drinks = page.drinks.map((row) => summarize(row, locale));
 
-  const href = (params: { mood?: string; spirit?: string; cursor?: string }) => {
+  const keep = { mood, spirit, alcohol, flavor };
+  const filtered = Boolean(mood || spirit || alcohol || flavor);
+
+  // A link keeps every filter that is on except the one it changes, and a changed filter starts again from the first page.
+  const href = (params: { mood?: string; spirit?: string; alcohol?: string; flavor?: string; cursor?: string }) => {
     const search = new URLSearchParams();
     if (params.mood) search.set("mood", params.mood);
     if (params.spirit) search.set("spirit", params.spirit);
+    if (params.alcohol) search.set("alcohol", params.alcohol);
+    if (params.flavor) search.set("flavor", params.flavor);
     if (params.cursor) search.set("cursor", params.cursor);
     const qs = search.toString();
     return localizePath("/gallery", locale) + (qs ? `?${qs}` : "");
@@ -59,14 +78,14 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
           "全部" and the page asks the guest to guess which is which. */}
       <motion.div {...enter(2)} className="mt-14 grid gap-y-1">
         <div className="flex items-baseline gap-x-5">
-          <span aria-hidden className="edge w-10 shrink-0 text-note">{dict.recipe.mood}</span>
+          <span aria-hidden className="edge w-20 shrink-0 text-note">{dict.recipe.mood}</span>
           <nav aria-label={dict.recipe.mood} className="flex flex-wrap gap-x-5 text-body">
             {[undefined, ...MOODS].map((code) => {
               const active = code === mood;
               return (
                 <Link
                   key={code ?? "all"}
-                  href={href({ mood: code, spirit })}
+                  href={href({ ...keep, mood: code })}
                   aria-current={active ? "page" : undefined}
                   className={`nav-link ${active ? "text-ink" : "text-note hover:text-ink"}`}
                 >
@@ -77,18 +96,54 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
           </nav>
         </div>
         <div className="flex items-baseline gap-x-5">
-          <span aria-hidden className="edge w-10 shrink-0 text-note">{dict.recipe.spirit}</span>
+          <span aria-hidden className="edge w-20 shrink-0 text-note">{dict.recipe.spirit}</span>
           <nav aria-label={dict.recipe.spirit} className="flex flex-wrap gap-x-5 text-body">
             {[undefined, ...FILTERS].map((code) => {
               const active = code === spirit;
               return (
                 <Link
                   key={code ?? "all"}
-                  href={href({ mood, spirit: code })}
+                  href={href({ ...keep, spirit: code })}
                   aria-current={active ? "page" : undefined}
                   className={`nav-link ${active ? "text-ink" : "text-note hover:text-ink"}`}
                 >
                   {code ? dict.vocab.spirits[code] : dict.gallery.all}
+                </Link>
+              );
+            })}
+          </nav>
+        </div>
+        <div className="flex items-baseline gap-x-5">
+          <span aria-hidden className="edge w-20 shrink-0 text-note">{dict.recipe.strength}</span>
+          <nav aria-label={dict.recipe.strength} className="flex flex-wrap gap-x-5 text-body">
+            {[undefined, ...ALCOHOL_LEVELS].map((code) => {
+              const active = code === alcohol;
+              return (
+                <Link
+                  key={code ?? "all"}
+                  href={href({ ...keep, alcohol: code })}
+                  aria-current={active ? "page" : undefined}
+                  className={`nav-link ${active ? "text-ink" : "text-note hover:text-ink"}`}
+                >
+                  {code ? dict.vocab.alcohol[code] : dict.gallery.all}
+                </Link>
+              );
+            })}
+          </nav>
+        </div>
+        <div className="flex items-baseline gap-x-5">
+          <span aria-hidden className="edge w-20 shrink-0 text-note">{dict.recipe.flavor}</span>
+          <nav aria-label={dict.recipe.flavor} className="flex flex-wrap gap-x-5 text-body">
+            {[undefined, ...FLAVOR_PROFILES].map((code) => {
+              const active = code === flavor;
+              return (
+                <Link
+                  key={code ?? "all"}
+                  href={href({ ...keep, flavor: code })}
+                  aria-current={active ? "page" : undefined}
+                  className={`nav-link ${active ? "text-ink" : "text-note hover:text-ink"}`}
+                >
+                  {code ? dict.vocab.flavors[code] : dict.gallery.all}
                 </Link>
               );
             })}
@@ -110,7 +165,7 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
               <Button render={<Link href={localizePath("/questions", locale)} />}>
                 {dict.nav.shake} <span aria-hidden>→</span>
               </Button>
-              {(mood || spirit) && (
+              {filtered && (
                 <Button variant="secondary" render={<Link href={href({})} />}>
                   {dict.gallery.reset}
                 </Button>
@@ -164,17 +219,22 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
         </ul>
       )}
 
-      {(page.nextCursor || cursor) && (
-        <div className="mt-20 flex items-center justify-between">
-          {cursor ? (
-            <Link href={href({ mood, spirit })} className="link py-2">
-              ← {dict.gallery.first}
-            </Link>
-          ) : (
-            <span />
-          )}
+      {(page.nextCursor || page.prevCursor || cursor) && (
+        <div className="mt-20 flex items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+            {page.prevCursor && (
+              <Button variant="secondary" render={<Link href={href({ ...keep, cursor: page.prevCursor })} />}>
+                <span aria-hidden>←</span> {dict.gallery.prev}
+              </Button>
+            )}
+            {cursor && (
+              <Link href={href(keep)} className="link py-2">
+                {dict.gallery.first}
+              </Link>
+            )}
+          </div>
           {page.nextCursor && (
-            <Button variant="secondary" render={<Link href={href({ mood, spirit, cursor: page.nextCursor })} />}>
+            <Button variant="secondary" render={<Link href={href({ ...keep, cursor: page.nextCursor })} />}>
               {dict.gallery.next} <span className="arrow" aria-hidden>→</span>
             </Button>
           )}

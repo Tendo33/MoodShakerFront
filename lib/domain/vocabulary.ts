@@ -69,3 +69,11 @@ export function isBaseSpirit(value: unknown): value is BaseSpirit {
 export function isMood(value: unknown): value is Mood {
   return typeof value === "string" && (MOODS as readonly string[]).includes(value);
 }
+
+export function isAlcoholLevel(value: unknown): value is AlcoholLevel {
+  return typeof value === "string" && (ALCOHOL_LEVELS as readonly string[]).includes(value);
+}
+
+export function isFlavorProfile(value: unknown): value is FlavorProfile {
+  return typeof value === "string" && (FLAVOR_PROFILES as readonly string[]).includes(value);
+}

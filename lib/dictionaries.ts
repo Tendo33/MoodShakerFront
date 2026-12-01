@@ -120,8 +120,22 @@ export interface Dictionary {
     | "actionFailed",
     string
   >;
-  gallery: Record<"title" | "lede" | "all" | "reset" | "empty" | "next" | "first" | "stamp", string>;
-  detail: Record<"back" | "pouredFor" | "shakeYours" | "more" | "moreForMood" | "stamp", string>;
+  backup: Record<
+    | "title"
+    | "note"
+    | "export"
+    | "import"
+    | "exported"
+    | "imported"
+    | "importedNone"
+    | "invalid"
+    | "storage"
+    | "empty"
+    | "importHint",
+    string
+  >;
+  gallery: Record<"title" | "lede" | "all" | "reset" | "empty" | "next" | "prev" | "first" | "stamp", string>;
+  detail: Record<"back" | "pouredFor" | "shakeYours" | "more" | "moreForMood" | "stamp" | "copyLink" | "copied", string>;
   footer: { disclaimer: string; credit: string };
   notFound: Record<"title" | "body" | "home", string>;
   error: Record<"title" | "body" | "retry", string>;

@@ -1,36 +1,17 @@
 "use client";
 
 import { useMemo, useSyncExternalStore } from "react";
-import type { Mood } from "@/lib/domain/vocabulary";
-import type { LocalizedText } from "@/lib/i18n";
+import { buildBackup, MAX_SAVED, mergeSaved, parseSaved, readBackup, type SavedDrink } from "@/lib/backup";
+import { orderSchema, type Order } from "@/lib/domain/order";
 
 /**
  * Drinks this browser poured. The edit token is the only key to a private
  * drink, so it lives here and is sent in POST bodies, never in a URL.
+ * The shape, the limits and the backup file format live in lib/backup.ts.
  */
-interface SavedDrink {
-  id: string;
-  editToken: string;
-  name: LocalizedText;
-  createdAt: string;
-  /** Lets the drink's page open on its colour before the recipe has been fetched. */
-  mood?: Mood | null;
-}
-
 const KEY = "moodshaker:drinks";
 const CHANGE_EVENT = "moodshaker:drinks-changed";
-const MAX_SAVED = 30;
-
-function parse(raw: string | null): SavedDrink[] {
-  try {
-    const parsed: unknown = JSON.parse(raw ?? "[]");
-    return Array.isArray(parsed)
-      ? parsed.filter((item): item is SavedDrink => typeof item?.id === "string" && typeof item?.editToken === "string")
-      : [];
-  } catch {
-    return [];
-  }
-}
+const parse = parseSaved;
 
 function readRaw(): string | null {
   try {
@@ -47,6 +28,62 @@ export function saveDrink(drink: SavedDrink) {
     window.dispatchEvent(new Event(CHANGE_EVENT));
   } catch {
     // Storage full or disabled: the drink still opens now, it just won't be listed later.
+  }
+}
+
+/** The backup file's text for what this browser holds, or null when it holds nothing. */
+export function exportDrinks(): string | null {
+  const drinks = parse(readRaw());
+  return drinks.length > 0 ? buildBackup(drinks) : null;
+}
+
+/**
+ * Merges a backup file into this browser. Nothing leaves the browser: the file
+ * is read here and the keys go straight into local storage.
+ */
+export function importDrinks(
+  text: string,
+): { ok: true; added: number; total: number } | { ok: false; reason: "invalid" | "storage" } {
+  const incoming = readBackup(text);
+  if (!incoming) return { ok: false, reason: "invalid" };
+
+  const { merged, added } = mergeSaved(parse(readRaw()), incoming);
+  try {
+    localStorage.setItem(KEY, JSON.stringify(merged));
+    window.dispatchEvent(new Event(CHANGE_EVENT));
+  } catch {
+    return { ok: false, reason: "storage" };
+  }
+  return { ok: true, added, total: merged.length };
+}
+
+/** The last order this browser sent, so "shake another" can start from it. Answers only: it opens nothing. */
+const LAST_ORDER_KEY = "moodshaker:last-order";
+export type LastOrder = Omit<Order, "locale">;
+
+export function saveLastOrder(order: LastOrder) {
+  try {
+    localStorage.setItem(LAST_ORDER_KEY, JSON.stringify(order));
+  } catch {
+    // Without storage the next order simply starts blank.
+  }
+}
+
+export function readLastOrderRaw(): string | null {
+  try {
+    return localStorage.getItem(LAST_ORDER_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function parseLastOrder(raw: string | null): LastOrder | null {
+  if (!raw) return null;
+  try {
+    const parsed = orderSchema.omit({ locale: true }).safeParse(JSON.parse(raw));
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
   }
 }
 

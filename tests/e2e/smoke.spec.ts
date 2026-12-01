@@ -54,8 +54,9 @@ test("a private drink goes on the menu once photographed, and comes off again", 
   try {
     // A private copy of a seed, without its photograph.
     await sql`
-      insert into drinks (id, edit_token_hash, "order", recipe, base_spirit, mood)
-      select ${id}, ${hash}, "order", recipe, base_spirit, mood from drinks where id = 'seed-boulevardier'`;
+      insert into drinks (id, edit_token_hash, "order", recipe, base_spirit, mood, alcohol_level, flavor_profiles)
+      select ${id}, ${hash}, "order", recipe, base_spirit, mood, alcohol_level, flavor_profiles
+      from drinks where id = 'seed-boulevardier'`;
     await sql`delete from rate_limits where key like 'publish:%'`;
 
     await page.addInitScript(
@@ -92,4 +93,194 @@ test("a private drink goes on the menu once photographed, and comes off again", 
     await sql`delete from drinks where id = ${id}`;
     await sql.end();
   }
+});
+
+test("a backup file opens a private drink in a browser that never held it", async ({ page }) => {
+  test.skip(!process.env.DATABASE_URL, "needs DATABASE_URL to plant a private drink");
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1, prepare: false });
+  const id = `e2eb${Date.now().toString(36)}`;
+  const editToken = `token-${id}`;
+  const hash = createHash("sha256").update(editToken).digest("hex");
+  const urls: string[] = [];
+  page.on("request", (request) => urls.push(request.url()));
+
+  try {
+    // A private copy of a seed, photograph included, so the page has nothing to ask the image model for.
+    await sql`
+      insert into drinks (id, edit_token_hash, "order", recipe, base_spirit, mood, alcohol_level, flavor_profiles, image_url, thumbnail_url)
+      select ${id}, ${hash}, "order", recipe, base_spirit, mood, alcohol_level, flavor_profiles, image_url, thumbnail_url
+      from drinks where id = 'seed-boulevardier'`;
+    await page.route(`**/api/drinks/${id}/image`, (route) =>
+      route.fulfill({ status: 502, json: { ok: false, error: { code: "IMAGE_FAILED" } } }),
+    );
+
+    // No saved drinks in this browser: the page cannot open it, and offers the import.
+    await page.goto(`/en/drink/${id}`);
+    await expect(page.getByRole("heading", { name: "We can't find this drink" })).toBeVisible();
+    const file = page.locator('input[type="file"]');
+
+    await file.setInputFiles({ name: "nope.json", mimeType: "application/json", buffer: Buffer.from("not a backup") });
+    await expect(page.getByText("That isn't a MoodShaker backup file.")).toBeVisible();
+
+    const backup = {
+      kind: "moodshaker-backup",
+      version: 1,
+      drinks: [{ id, editToken, name: { cn: "花花公子", en: "Boulevardier" }, createdAt: new Date().toISOString() }],
+    };
+    await file.setInputFiles({
+      name: "backup.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(backup)),
+    });
+    await expect(page.getByRole("heading", { level: 1, name: "Boulevardier" })).toBeVisible();
+
+    // The key is kept in this browser, so it still opens after a reload.
+    await page.reload();
+    await expect(page.getByRole("heading", { level: 1, name: "Boulevardier" })).toBeVisible();
+
+    // The token travels in a POST body only, never in an address.
+    expect(urls.filter((url) => url.includes(editToken))).toEqual([]);
+  } finally {
+    await sql`delete from drinks where id = ${id}`;
+    await sql.end();
+  }
+});
+
+test("exporting a backup downloads the drinks this browser holds", async ({ page }) => {
+  const saved = {
+    id: "e2eexport1",
+    editToken: "token-e2eexport1",
+    name: { cn: "花花公子", en: "Boulevardier" },
+    createdAt: new Date().toISOString(),
+    mood: "unwind",
+  };
+  await page.addInitScript((item) => localStorage.setItem("moodshaker:drinks", JSON.stringify([item])), saved);
+
+  await page.goto("/en");
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export backup" }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(/^moodshaker-backup-\d{4}-\d{2}-\d{2}\.json$/);
+
+  const { readFile } = await import("node:fs/promises");
+  const body = JSON.parse(await readFile((await file.path())!, "utf8"));
+  expect(body.kind).toBe("moodshaker-backup");
+  expect(body.drinks).toHaveLength(1);
+  expect(body.drinks[0]).toMatchObject({ id: saved.id, editToken: saved.editToken });
+  await expect(page.getByText("Backup saved")).toBeVisible();
+});
+
+test("menu filters combine, and each link keeps the others", async ({ page }) => {
+  await page.goto("/en/gallery");
+  const tiles = page.locator('a[href*="/en/cocktail/"]');
+  await expect(tiles.first()).toBeVisible();
+  const total = await tiles.count();
+  expect(total).toBeGreaterThan(0);
+
+  await page.getByRole("navigation", { name: "Strength" }).getByRole("link", { name: "Light", exact: true }).click();
+  await expect(page).toHaveURL(/alcohol=low/);
+  await expect.poll(() => tiles.count()).toBeLessThan(total);
+
+  await page.getByRole("navigation", { name: "Flavour" }).getByRole("link", { name: "Bitter", exact: true }).click();
+  await expect(page).toHaveURL(/alcohol=low/);
+  await expect(page).toHaveURL(/flavor=bitter/);
+
+  await page.getByRole("navigation", { name: "Mood" }).getByRole("link", { name: "Quiet night", exact: true }).click();
+  await expect(page).toHaveURL(/mood=reflect/);
+  await expect(page).toHaveURL(/alcohol=low/);
+  await expect(page).toHaveURL(/flavor=bitter/);
+
+  // Turning one filter off leaves the other two on.
+  await page.getByRole("navigation", { name: "Strength" }).getByRole("link", { name: "All", exact: true }).click();
+  await expect(page).not.toHaveURL(/alcohol=/);
+  await expect(page).toHaveURL(/mood=reflect/);
+  await expect(page).toHaveURL(/flavor=bitter/);
+});
+
+test("shake another brings the last order back whole, on its final question", async ({ page }) => {
+  const last = { mood: "reflect", strength: "strong", spirits: ["whiskey"], skill: "beginner", style: "creative", notes: "no mint" };
+  await page.addInitScript((order) => localStorage.setItem("moodshaker:last-order", JSON.stringify(order)), last);
+
+  await page.goto("/en/questions?again=1");
+  await expect(page.getByRole("heading", { name: "Last one: classic or new?" })).toBeVisible();
+  await expect(page.getByRole("radio", { name: /Creative/ })).toBeChecked();
+  await expect(page.locator("#notes")).toHaveValue("no mint");
+
+  // The earlier answers sit above the controls, and each leads back to its question.
+  await page.getByRole("button", { name: "Quiet night" }).click();
+  await expect(page.getByRole("heading", { name: "How's tonight?" })).toBeVisible();
+  await expect(page.getByRole("radio", { name: /Quiet night/ })).toBeChecked();
+});
+
+test("a public drink page copies its own address", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/en/cocktail/boulevardier");
+  await expect(page.getByRole("heading", { level: 1, name: "Boulevardier" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Copy link" }).click();
+  await expect(page.getByRole("button", { name: "Link copied" })).toBeVisible();
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(new URL(copied).pathname).toBe("/en/cocktail/boulevardier");
+
+  // The confirmation lets go and the button returns to its label.
+  await expect(page.getByRole("button", { name: "Copy link" })).toBeVisible();
+});
+
+test("ingredients can be ticked off while pouring, and the ticks stay in the page", async ({ page }) => {
+  await page.goto("/en/cocktail/boulevardier");
+  const boxes = page.getByRole("checkbox");
+  await expect(boxes.first()).toBeVisible();
+  expect(await boxes.count()).toBeGreaterThan(1);
+
+  await boxes.first().check();
+  await expect(boxes.first()).toBeChecked();
+  await expect(boxes.nth(1)).not.toBeChecked();
+
+  await boxes.first().uncheck();
+  await expect(boxes.first()).not.toBeChecked();
+
+  // A tick belongs to this visit only: nothing is written to storage.
+  await boxes.first().check();
+  expect(await page.evaluate(() => JSON.stringify({ ...localStorage }))).not.toMatch(/check|ingredient/i);
+  await page.reload();
+  await expect(boxes.first()).not.toBeChecked();
+});
+
+test("a sent order is kept as answers only, never with a key", async ({ page }) => {
+  const id = `e2eagain${Date.now().toString(36)}`;
+  const editToken = `token-${id}`;
+  // The model is never reached: the order is answered here.
+  await page.route("**/api/drinks", (route) =>
+    route.fulfill({
+      json: {
+        ok: true,
+        data: { drink: { id, recipe: { name: { cn: "花花公子", en: "Boulevardier" } }, mood: "reflect" }, editToken },
+      },
+    }),
+  );
+  await page.route("**/api/drinks/*", (route) =>
+    route.fulfill({ status: 404, json: { ok: false, error: { code: "NOT_FOUND" } } }),
+  );
+
+  await page.goto("/en/questions?mood=reflect");
+  await page.getByText("Strong", { exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Your home bar" })).toBeVisible();
+  await page.getByText("Beginner", { exact: true }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Last one: classic or new?" })).toBeVisible();
+  await page.getByText("Classic", { exact: true }).click();
+  await page.locator("#notes").fill("no mint");
+  await page.getByRole("button", { name: /Ask the bartender/ }).click();
+  await page.waitForURL(/\/en\/drink\//);
+
+  const stored = await page.evaluate(() => localStorage.getItem("moodshaker:last-order"));
+  expect(JSON.parse(stored!)).toMatchObject({
+    mood: "reflect",
+    strength: "strong",
+    spirits: [],
+    skill: "beginner",
+    style: "classic",
+    notes: "no mint",
+  });
+  expect(stored).not.toContain(editToken);
 });

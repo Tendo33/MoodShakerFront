@@ -3,11 +3,23 @@
 import * as motion from "motion/react-client";
 import { DUR, EASE_OUT } from "@/lib/motion";
 import Link from "next/link";
+import { BackupPanel } from "@/components/BackupPanel";
 import { useSavedDrinks } from "@/lib/client";
+import type { Dictionary } from "@/lib/dictionaries";
 import { localizePath, type Locale } from "@/lib/i18n";
 
 /** Drinks this browser poured. Private, so only this browser can list them. */
-export function RecentDrinks({ locale, title, hint }: { locale: Locale; title: string; hint: string }) {
+export function RecentDrinks({
+  locale,
+  title,
+  hint,
+  backup,
+}: {
+  locale: Locale;
+  title: string;
+  hint: string;
+  backup: Dictionary["backup"];
+}) {
   const drinks = useSavedDrinks();
   if (!drinks || drinks.length === 0) return null;
 
@@ -43,6 +55,9 @@ export function RecentDrinks({ locale, title, hint }: { locale: Locale; title: s
           </li>
         ))}
       </ul>
+      <div className="mt-10">
+        <BackupPanel labels={backup} />
+      </div>
     </motion.section>
   );
 }

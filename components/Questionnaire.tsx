@@ -16,7 +16,7 @@ import {
   type Mood,
   type StockableSpirit,
 } from "@/lib/domain/vocabulary";
-import { callApi, saveDrink } from "@/lib/client";
+import { callApi, parseLastOrder, readLastOrderRaw, saveDrink, saveLastOrder } from "@/lib/client";
 import { localizePath, type Locale } from "@/lib/i18n";
 import { MOOD_COLORS } from "@/lib/moods";
 import { Button } from "@/components/action-button";
@@ -96,6 +96,8 @@ interface Props {
   moodImages: MoodImages;
   /** A mood chosen on the home page or a drink page, carried in as ?mood=. */
   initialMood: Mood | null;
+  /** Arrived from "shake another": start from the last order this browser sent. */
+  again?: boolean;
 }
 
 /**
@@ -118,7 +120,22 @@ export function Questionnaire(props: Props) {
     () => (initialMood ? { step: 1, draft: { ...EMPTY_DRAFT, mood: initialMood } } : null),
     [initialMood],
   );
-  return <QuestionnaireForm key={saved ? "restored" : "fresh"} initial={saved ?? handed} {...props} />;
+  // "Shake another" brings the last order back whole, parked on its final question:
+  // one press repeats it, and the answers above lead back to change any of them.
+  // A draft in progress, or a mood handed over in the URL, takes precedence.
+  const lastRaw = useSyncExternalStore(noSubscription, readLastOrderRaw, () => null);
+  const carried = useMemo(() => {
+    if (!props.again || initialMood) return null;
+    const last = parseLastOrder(lastRaw);
+    return last ? { step: STEPS.length - 1, draft: { ...EMPTY_DRAFT, ...last } } : null;
+  }, [props.again, initialMood, lastRaw]);
+  return (
+    <QuestionnaireForm
+      key={saved ? "restored" : carried ? "carried" : "fresh"}
+      initial={saved ?? handed ?? carried}
+      {...props}
+    />
+  );
 }
 
 function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { initial: SavedDraft | null }) {
@@ -286,6 +303,14 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
       name: drink.recipe.name,
       createdAt: new Date().toISOString(),
       mood: drink.mood,
+    });
+    saveLastOrder({
+      mood: draft.mood,
+      strength: draft.strength,
+      spirits: draft.spirits,
+      skill: draft.skill,
+      style: draft.style,
+      notes: draft.notes,
     });
     try {
       sessionStorage.removeItem(DRAFT_KEY);
