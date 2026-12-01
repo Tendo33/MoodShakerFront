@@ -16,6 +16,7 @@ describe("buildImagePrompt", () => {
     assert.match(prompt, /three-quarter view/);
     assert.match(prompt, /jewel-like/);
     assert.match(prompt, /caustic ribbons caught inside the glass and nowhere else/);
+    assert.match(prompt, /A pale or near-colourless drink still reads on the white page/);
     assert.match(prompt, /food stylist's care/);
     assert.match(prompt, /Unless the description says otherwise/);
     assert.match(prompt, /wears a faint condensation/);

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type HTMLAttributes } from "react";
 import { DrinkSheet } from "@/components/DrinkSheet";
 import { EmptyState, type Suggestion } from "@/components/EmptyState";
 import { callApi, useSavedDrinks } from "@/lib/client";
@@ -62,6 +62,9 @@ export function DrinkClient({
   // has come up, then let it go, so the field is never empty in between.
   const [handing, setHanding] = useState(false);
   const handingTimer = useRef<number | null>(null);
+  const hadImage = useRef(false);
+  const withdrawDialog = useRef<HTMLDialogElement>(null);
+  const withdrawTitleId = useId();
   useEffect(() => () => window.clearTimeout(handingTimer.current ?? undefined), []);
 
   // "Saved" holds long enough to be read, then the button returns to its label.
@@ -79,12 +82,17 @@ export function DrinkClient({
     setImageState("pending");
     const result = await callApi<DrinkView>(`/api/drinks/${id}/image`, { editToken: token });
     if (result.ok) {
+      const firstPhoto = !hadImage.current;
+      hadImage.current = true;
       setDrink(result.data);
       setImageState("idle");
-      // The print is here: hold the shadow shaker until it has come up, then fade it.
-      setHanding(true);
-      window.clearTimeout(handingTimer.current ?? undefined);
-      handingTimer.current = window.setTimeout(() => setHanding(false), 900);
+      // The first print replaces the shadow shaker. A retake keeps the photo
+      // that is already there until the new one arrives, so the shaker stays down.
+      if (firstPhoto) {
+        setHanding(true);
+        window.clearTimeout(handingTimer.current ?? undefined);
+        handingTimer.current = window.setTimeout(() => setHanding(false), 900);
+      }
     } else {
       setImageState("failed");
     }
@@ -102,6 +110,7 @@ export function DrinkClient({
       }
       setDrink(result.data);
       setFetchPhase("ready");
+      hadImage.current = Boolean(result.data.imageUrl);
 
       // One automatic attempt per tab; after that the guest decides.
       const triedKey = `moodshaker:image-tried:${id}`;
@@ -143,7 +152,17 @@ export function DrinkClient({
     setBusy("share");
     setActionError(false);
     try {
-      const blob = await renderShareCard(localize(drink.recipe, locale), drink.imageUrl, drink.mood, dict);
+      const publicUrl =
+        drink.published && drink.slug
+          ? `${window.location.host}${localizePath(`/cocktail/${drink.slug}`, locale)}`
+          : null;
+      const blob = await renderShareCard(
+        localize(drink.recipe, locale),
+        drink.imageUrl,
+        drink.mood,
+        dict,
+        publicUrl,
+      );
       await deliverCard(blob, `moodshaker-${drink.slug ?? drink.id}.png`, recipeName);
       setFlash("share");
     } catch {
@@ -299,7 +318,12 @@ export function DrinkClient({
           aria-busy={busy === "publish" || busy === "withdraw"}
           aria-describedby={canPublish ? undefined : "publish-hint"}
           onClick={() => {
-            if (busy === null) void togglePublish();
+            if (busy !== null) return;
+            if (drink.published) {
+              withdrawDialog.current?.showModal();
+              return;
+            }
+            void togglePublish();
           }}
         >
           <Busy
@@ -313,6 +337,18 @@ export function DrinkClient({
           />
           {drink.published ? t.withdraw : t.publish}
         </Button>
+        {drink.imageUrl && (
+          <button
+            type="button"
+            className="link ml-2 inline-flex min-h-11 items-center disabled:text-ink/40"
+            disabled={imageState === "pending"}
+            onClick={() => {
+              if (imageState !== "pending") void requestImage();
+            }}
+          >
+            {imageState === "pending" ? t.imagePending : imageState === "failed" ? t.retryImage : t.retakePhoto}
+          </button>
+        )}
         <Link
           href={`${localizePath("/questions", locale)}?again=1`}
           className="link group/link ml-2 inline-flex min-h-11 items-center gap-1.5"
@@ -328,6 +364,11 @@ export function DrinkClient({
         {!canPublish && (
           <motion.p key="hint" id="publish-hint" {...notice()} className="mt-5 text-ink/70">
             {t.publishNeedsPhoto}
+          </motion.p>
+        )}
+        {drink.imageUrl && imageState === "failed" && (
+          <motion.p key="retake-failed" {...notice()} className="mt-5 text-ink/70">
+            {t.imageFailed}
           </motion.p>
         )}
         {drink.published && drink.slug && (
@@ -350,6 +391,7 @@ export function DrinkClient({
   );
 
   return (
+    <>
     <DrinkSheet
       recipe={recipe}
       mood={drink.mood}
@@ -358,6 +400,7 @@ export function DrinkClient({
       stamp={stamp}
       moodLabel={drink.mood ? moodLabels[drink.mood] : null}
       ticketKey={drink.slug ?? drink.id}
+      note={drink.closestStrong ? dict.drink.closestStrong : undefined}
       actions={actions}
       photoFallback={
         <AnimatePresence initial={false}>
@@ -374,6 +417,32 @@ export function DrinkClient({
       }
       develop
     />
+    <dialog
+      ref={withdrawDialog}
+      aria-labelledby={withdrawTitleId}
+      className="m-auto w-[min(26rem,calc(100vw-2rem))] border border-ink/20 bg-bone p-6 text-ink backdrop:bg-ink/40"
+      {...({ closedby: "any" } as HTMLAttributes<HTMLDialogElement>)}
+      onClose={(event) => {
+        const dialog = event.currentTarget;
+        const choice = dialog.returnValue;
+        dialog.returnValue = "";
+        if (choice === "withdraw") void togglePublish();
+      }}
+    >
+      <h2 id={withdrawTitleId} className="text-lead font-medium">
+        {t.withdrawAsk}
+      </h2>
+      <p className="mt-3 text-pretty">{t.withdrawNote}</p>
+      <div className="mt-6 flex flex-wrap justify-end gap-2">
+        <Button type="button" variant="secondary" autoFocus onClick={() => withdrawDialog.current?.close()}>
+          {t.withdrawKeep}
+        </Button>
+        <Button type="button" onClick={() => withdrawDialog.current?.close("withdraw")}>
+          {t.withdrawConfirm}
+        </Button>
+      </div>
+    </dialog>
+    </>
   );
 }
 

@@ -11,6 +11,7 @@ import { getPublishedDrink, listPublishedDrinks } from "@/lib/db/drinks";
 import type { DrinkRow } from "@/lib/db/schema";
 import { orEmpty, summarize } from "@/lib/summaries";
 import { format, getDictionary } from "@/lib/dictionaries";
+import { closestStrongGlass } from "@/lib/domain/order";
 import { localize } from "@/lib/domain/recipe";
 import { isLocale, localizePath, type Locale } from "@/lib/i18n";
 import { pageMetadata, recipeJsonLd, serializeJsonLd } from "@/lib/seo";
@@ -76,6 +77,7 @@ export default async function CocktailPage({ params }: PageProps<"/[lang]/cockta
         stamp={dict.detail.stamp}
         moodLabel={mood ? dict.options.moods[mood].label : null}
         ticketKey={slug}
+        note={closestStrongGlass(row.order) ? dict.drink.closestStrong : undefined}
         actions={
           <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
             <Button render={<Link href={`${localizePath("/questions", locale)}${mood ? `?mood=${mood}` : ""}`} />}>

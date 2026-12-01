@@ -1,6 +1,6 @@
 import type { ChatFn, ChatMessage } from "@/lib/ai/provider";
 import { buildRepairPrompt, buildSystemPrompt, buildUserPrompt } from "@/lib/ai/prompts";
-import type { Order } from "@/lib/domain/order";
+import { closestStrongGlass, type Order } from "@/lib/domain/order";
 import { draftJsonSchema, parseDraft, toRecipe } from "@/lib/ai/draft";
 import type { Recipe } from "@/lib/domain/recipe";
 
@@ -56,6 +56,9 @@ export async function generateRecipe(order: Order, chat: ChatFn): Promise<Recipe
         ) {
           // The guest only has these bottles; a drink built on another one is useless to them.
           issues = `- baseSpirit: the guest only has ${order.spirits.join(", ")}; build the drink on one of them (classic: choose a different classic that uses one)`;
+        } else if (closestStrongGlass(order) && result.draft.alcoholLevel !== "medium") {
+          // Sparkling wine has no spirit-forward classic. Marking that glass high would put 高度 on a wine drink.
+          issues = "- alcoholLevel: sparkling wine has no stronger classic; this glass is the closest one, so alcoholLevel is `medium`";
         } else {
           return toRecipe(result.draft);
         }

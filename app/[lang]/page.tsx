@@ -38,12 +38,12 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
     "home",
   );
   const drinks = rows.map((row) => summarize(row, locale));
-  // "From mood to glass" is told with one real order and the drink it became:
-  // preferably one whose guest added a note, in the language being read.
+  // "From mood to glass" is told with one real order and the drink it became,
+  // in the language being read. The guest's note stays off this page: it was
+  // written to the bartender, and publishing the drink must not quote it.
   const picturedRows = rows.filter((row) => row.order && row.imageUrl && row.slug);
   const example =
-    picturedRows.find((row) => row.order?.notes && row.order.locale === locale && row.order.spirits.length > 0) ??
-    picturedRows.find((row) => row.order?.notes && row.order.locale === locale) ??
+    picturedRows.find((row) => row.order?.locale === locale && row.order.spirits.length > 0) ??
     picturedRows.find((row) => row.order?.locale === locale) ??
     picturedRows[0];
   const exampleOrder = example?.order ?? null;
@@ -115,14 +115,8 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
                       </div>
                     ))}
                   </dl>
-                  {/* The guest's own words stay on the paper, above the tear, and the
-                      stamp closes the sheet at its foot: facts, then the note, then the mark. */}
+                  {/* The stamp closes the sheet. The guest's note is not printed here. */}
                   <div className="mt-auto pt-8">
-                    {exampleOrder.notes && exampleOrder.locale === locale && (
-                      <p className="text-pretty font-display text-[clamp(1.25rem,1.05rem+0.6vw,1.5rem)] leading-[1.5]">
-                        {locale === "cn" ? `「${exampleOrder.notes}」` : `“${exampleOrder.notes}”`}
-                      </p>
-                    )}
                     {exampleDrink ? (
                       <div className="mt-7 flex justify-end">
                         <span className="stamp">{locale === "cn" ? "已调好" : "POURED"}</span>
@@ -233,7 +227,14 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
       {/* Drinks this browser poured, after the menu: the block only exists once
           the browser knows about it, so it sits where its arrival moves nothing
           the guest is already reading. */}
-      <RecentDrinks locale={locale} title={dict.home.yoursTitle} hint={dict.home.yoursHint} backup={dict.backup} />
+      <RecentDrinks
+        locale={locale}
+        title={dict.home.yoursTitle}
+        hint={dict.home.yoursHint}
+        more={dict.home.yoursMore}
+        less={dict.home.yoursLess}
+        backup={dict.backup}
+      />
 
       {finale && (
         <section

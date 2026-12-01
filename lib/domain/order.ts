@@ -23,6 +23,11 @@ export const orderSchema = z.object({
 
 export type Order = z.infer<typeof orderSchema>;
 
+/** Sparkling wine has no spirit-forward classic. Strong, with only that bottle, is a fallback. */
+export function closestStrongGlass(order: Pick<Order, "strength" | "spirits"> | null | undefined): boolean {
+  return order?.strength === "strong" && order.spirits.length > 0 && order.spirits.every((spirit) => spirit === "sparkling");
+}
+
 /** Access to a private drink. The token only ever travels in a POST body. */
 export const accessSchema = z.object({
   editToken: z.string().trim().min(1).max(256),

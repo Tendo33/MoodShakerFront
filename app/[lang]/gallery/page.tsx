@@ -23,7 +23,7 @@ import { Card, CardDescription, CardHeader, CardTitle } from "@/components/coss/
 import { Specimen } from "@/components/Specimen";
 import { Button } from "@/components/action-button";
 
-// "other" is a base spirit too; without it those drinks could only be found under All.
+// Other and none are bases too; without them those drinks could only be found under All.
 const FILTERS = [...STOCKABLE_SPIRITS, "other", "none"] as const satisfies readonly (typeof BASE_SPIRITS)[number][];
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/gallery">) {

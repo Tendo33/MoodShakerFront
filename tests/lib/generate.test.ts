@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { generateRecipe, MAX_CALLS, parseCompletion, RecipeValidationError } from "@/lib/ai/generate";
 import type { ChatRequest } from "@/lib/ai/provider";
-import { buildUserPrompt, classicsFor } from "@/lib/ai/prompts";
+import { buildSystemPrompt, buildUserPrompt, classicsFor } from "@/lib/ai/prompts";
+import { STOCKABLE_SPIRITS } from "@/lib/domain/vocabulary";
 import type { Order } from "@/lib/domain/order";
 import { draftJsonSchema, parseDraft, toRecipe } from "@/lib/ai/draft";
 import { sampleDraft } from "../fixtures/recipe";
@@ -192,6 +193,24 @@ describe("generation constraints", () => {
     assert.match(calls[1].messages.at(-1)!.content, /only has rum/);
   });
 
+  it("refuses to call the closest sparkling glass a strong drink", async () => {
+    const order: Order = {
+      locale: "cn",
+      mood: "celebrate",
+      strength: "strong",
+      spirits: ["sparkling"],
+      skill: "beginner",
+      style: "classic",
+      notes: "",
+    };
+    const high = { ...sampleDraft, baseSpirit: "sparkling", alcoholLevel: "high" };
+    const medium = { ...sampleDraft, baseSpirit: "sparkling", alcoholLevel: "medium" };
+    const { chat, calls } = scripted(JSON.stringify(high), JSON.stringify(medium));
+    const recipe = await generateRecipe(order, chat);
+    assert.equal(recipe.alcoholLevel, "medium");
+    assert.match(calls[1].messages.at(-1)!.content, /alcoholLevel is `medium`/);
+  });
+
   it("flags English words inside the Chinese version", () => {
     const mixed = { ...sampleDraft, cn: { ...sampleDraft.cn, description: "让整杯 drink 保持干爽。" } };
     const result = parseDraft(mixed);
@@ -216,7 +235,7 @@ describe("Chinese measures", () => {
 describe("the classics card", () => {
   it("has a line for every strength of every spirit a guest can own", () => {
     for (const strength of ["light", "medium", "strong"] as const) {
-      for (const spirit of ["gin", "vodka", "rum", "tequila", "whiskey", "brandy"] as const) {
+      for (const spirit of STOCKABLE_SPIRITS) {
         assert.ok(classicsFor({ strength, spirits: [spirit] }).length > 0, `${strength} ${spirit}`);
       }
     }
@@ -232,6 +251,38 @@ describe("the classics card", () => {
     assert.match(prompt, /Sazerac \| 萨泽拉克/);
     assert.doesNotMatch(prompt, /Negroni/);
     assert.doesNotMatch(buildUserPrompt({ ...order, style: "creative" }), /# The card/);
+  });
+
+  it("files wine-led classics under sparkling and leaves the Americano as other", () => {
+    const open = classicsFor({ strength: "light", spirits: ["sparkling"] });
+    assert.deepEqual(
+      open.map((line) => line.en).sort(),
+      ["Bellini", "Mimosa"],
+    );
+    assert.equal(classicsFor({ strength: "light", spirits: [] }).find((line) => line.en === "Americano")?.base, "other");
+    assert.equal(classicsFor({ strength: "medium", spirits: ["sparkling"] }).find((line) => line.en === "Champagne Cocktail")?.base, "sparkling");
+
+    const gin = classicsFor({ strength: "light", spirits: ["gin"] });
+    assert.ok(gin.every((line) => line.base === "gin"));
+    assert.ok(!gin.some((line) => line.en === "Mimosa"));
+
+    const strong = classicsFor({ strength: "strong", spirits: ["sparkling"] });
+    assert.deepEqual(strong.map((line) => line.en), ["Champagne Cocktail"]);
+    const told = buildUserPrompt({ ...order, style: "classic", strength: "strong", spirits: ["sparkling"] });
+    assert.match(told, /closest glass, not a strong drink/);
+    assert.match(told, /alcoholLevel is `medium`, not `high`/);
+    assert.match(told, /cognac in a champagne cocktail/);
+    assert.match(buildUserPrompt({ ...order, style: "classic", strength: "light", spirits: ["gin"] }), /sparkling wine on a French 75/);
+    assert.doesNotMatch(buildSystemPrompt("classic"), /brand names are shared/);
+    assert.doesNotMatch(
+      buildUserPrompt({ ...order, style: "classic", strength: "strong", spirits: ["whiskey", "sparkling"] }),
+      /closest glass/,
+    );
+    const invented = buildUserPrompt({ ...order, style: "creative", strength: "strong", spirits: ["sparkling"] });
+    assert.match(invented, /alcoholLevel is `medium`, not `high`/);
+    assert.doesNotMatch(invented, /60 ml or more of spirit/);
+    assert.match(buildSystemPrompt("classic"), /closest glass, alcoholLevel is `medium`/);
+    assert.match(buildSystemPrompt("creative"), /baseSpirit `sparkling`/);
   });
 });
 

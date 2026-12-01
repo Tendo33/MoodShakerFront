@@ -1,5 +1,5 @@
-import type { Order } from "@/lib/domain/order";
-import { ALCOHOL_LEVELS, BASE_SPIRITS, FLAVOR_PROFILES, type AlcoholLevel, type BaseSpirit } from "@/lib/domain/vocabulary";
+import { closestStrongGlass, type Order } from "@/lib/domain/order";
+import { ALCOHOL_LEVELS, BASE_SPIRITS, FLAVOR_PROFILES, STOCKABLE_SPIRITS, type AlcoholLevel, type BaseSpirit } from "@/lib/domain/vocabulary";
 import type { Recipe } from "@/lib/domain/recipe";
 
 /**
@@ -58,7 +58,12 @@ interface Classic {
  * The bar's card of classics. A model asked to recall "the accepted
  * specification" got three out of four wrong in evaluation (a Vieux Carré
  * without cognac, in a coupe; a Shirley Temple made with raspberry syrup), so
- * the specification is handed to it. Every level of every spirit has a line.
+ * the specification is handed to it. Every level of every spirit a guest can
+ * own has a line, except sparkling wine at the top end: asked for strong and
+ * holding only that, the guest gets the champagne cocktail and is told it is
+ * the closest glass, not a strong drink.
+ * A ticked bottle of sparkling wine plus a supermarket can make the low and
+ * medium lines. Drinks that need another bottle stay off this card.
  */
 const CLASSICS: Classic[] = [
   { en: "Gin & Tonic", cn: "金汤力", base: "gin", level: "low", serve: "highball, full of ice", spec: "30 gin, 120 tonic water; lime wedge" },
@@ -71,7 +76,7 @@ const CLASSICS: Classic[] = [
   { en: "Dry Martini", cn: "干马天尼", base: "gin", level: "high", serve: "chilled martini glass, no ice", spec: "60 gin, 10 dry vermouth; lemon twist" },
 
   { en: "Screwdriver", cn: "螺丝起子", base: "vodka", level: "low", serve: "highball, full of ice", spec: "30 vodka, 120 orange juice; orange slice" },
-  { en: "Moscow Mule", cn: "莫斯科骡子", base: "vodka", level: "medium", serve: "copper mug or highball, full of ice", spec: "45 vodka, 15 lime juice, 120 ginger beer; lime wedge" },
+  { en: "Moscow Mule", cn: "莫斯科骡子", base: "vodka", level: "medium", serve: "copper mug, full of ice", spec: "45 vodka, 15 lime juice, 120 ginger beer; lime wedge" },
   { en: "Cosmopolitan", cn: "大都会", base: "vodka", level: "medium", serve: "chilled martini glass, no ice", spec: "40 vodka, 15 triple sec, 15 lime juice, 30 cranberry juice; orange peel" },
   { en: "Espresso Martini", cn: "浓缩咖啡马天尼", base: "vodka", level: "medium", serve: "chilled coupe, no ice", spec: "50 vodka, 30 coffee liqueur, 30 fresh espresso, 10 simple syrup; 3 coffee beans" },
   { en: "Vodka Martini", cn: "伏特加马天尼", base: "vodka", level: "high", serve: "chilled martini glass, no ice", spec: "60 vodka, 10 dry vermouth; lemon twist" },
@@ -92,22 +97,23 @@ const CLASSICS: Classic[] = [
   { en: "Whiskey Sour", cn: "威士忌酸", base: "whiskey", level: "medium", serve: "rocks glass, full of ice", spec: "45 bourbon, 25 lemon juice, 20 simple syrup; orange slice and a cherry" },
   { en: "Gold Rush", cn: "淘金热", base: "whiskey", level: "medium", serve: "rocks glass, one large cube", spec: "50 bourbon, 20 lemon juice, 20 honey syrup (honey loosened with equal hot water); lemon peel" },
   { en: "Hot Toddy", cn: "热托蒂", base: "whiskey", level: "medium", serve: "heatproof mug, served hot, no ice", spec: "45 whiskey, 15 honey, 15 lemon juice, 120 hot water; lemon slice and a cinnamon stick" },
-  { en: "Irish Coffee", cn: "爱尔兰咖啡", base: "whiskey", level: "medium", serve: "warmed stemmed heatproof glass, served hot, no ice", spec: "40 Irish whiskey, 120 hot coffee, 2 tsp brown sugar, 30 lightly whipped cream floated on top; no garnish" },
+  { en: "Irish Coffee", cn: "爱尔兰咖啡", base: "whiskey", level: "medium", serve: "Irish coffee glass, served hot, no ice", spec: "40 Irish whiskey, 120 hot coffee, 2 tsp brown sugar, 30 lightly whipped cream floated on top; no garnish" },
   { en: "Old Fashioned", cn: "古典", base: "whiskey", level: "high", serve: "rocks glass, one large cube", spec: "60 bourbon or rye, 1 sugar cube (or 5 simple syrup), 2 dash Angostura bitters; orange peel" },
   { en: "Manhattan", cn: "曼哈顿", base: "whiskey", level: "high", serve: "chilled coupe, no ice", spec: "50 rye, 20 sweet vermouth, 1 dash Angostura bitters; cherry" },
   { en: "Sazerac", cn: "萨泽拉克", base: "whiskey", level: "high", serve: "chilled rocks glass rinsed with absinthe, no ice", spec: "50 rye, 1 sugar cube, 2 dash Peychaud's bitters, absinthe to rinse; lemon peel" },
   { en: "Boulevardier", cn: "花花公子", base: "whiskey", level: "high", serve: "rocks glass, one large cube", spec: "45 bourbon, 30 Campari, 30 sweet vermouth; orange peel" },
-  { en: "Mint Julep", cn: "薄荷朱丽普", base: "whiskey", level: "high", serve: "julep cup or rocks glass, packed with crushed ice", spec: "60 bourbon, 10 simple syrup, 8 mint leaves; mint sprig" },
+  { en: "Mint Julep", cn: "薄荷朱丽普", base: "whiskey", level: "high", serve: "rocks glass, packed with crushed ice", spec: "60 bourbon, 10 simple syrup, 8 mint leaves; mint sprig" },
 
   { en: "Horse's Neck", cn: "马颈", base: "brandy", level: "low", serve: "highball, full of ice", spec: "30 brandy, 120 ginger ale; one long spiral of lemon peel" },
   { en: "Sidecar", cn: "边车", base: "brandy", level: "medium", serve: "chilled coupe, no ice", spec: "50 cognac, 20 triple sec, 20 lemon juice; orange peel" },
   { en: "Brandy Alexander", cn: "白兰地亚历山大", base: "brandy", level: "medium", serve: "chilled coupe, no ice", spec: "30 cognac, 30 dark crème de cacao, 30 cream; grated nutmeg" },
   { en: "Stinger", cn: "史丁格", base: "brandy", level: "high", serve: "chilled coupe, no ice", spec: "50 cognac, 20 white crème de menthe; no garnish" },
 
-  { en: "Aperol Spritz", cn: "阿佩罗气泡", base: "other", level: "low", serve: "large wine glass, full of ice", spec: "90 prosecco, 60 Aperol, 30 soda water; orange slice" },
-  { en: "Americano", cn: "美国佬", base: "other", level: "low", serve: "highball, full of ice", spec: "30 Campari, 30 sweet vermouth, soda water to top; orange slice" },
-  { en: "Kir Royale", cn: "皇家基尔", base: "other", level: "low", serve: "flute, no ice", spec: "10 crème de cassis, 90 sparkling wine; no garnish" },
-  { en: "Mimosa", cn: "含羞草", base: "other", level: "low", serve: "flute, no ice", spec: "75 orange juice, 75 sparkling wine; no garnish" },
+  { en: "Bellini", cn: "贝里尼", base: "sparkling", level: "low", serve: "flute, no ice", spec: "50 white peach puree, 100 prosecco; no garnish" },
+  { en: "Mimosa", cn: "含羞草", base: "sparkling", level: "low", serve: "flute, no ice", spec: "75 orange juice, 75 sparkling wine; no garnish" },
+  { en: "Champagne Cocktail", cn: "香槟鸡尾酒", base: "sparkling", level: "medium", serve: "flute, no ice", spec: "1 sugar cube, 2 dash Angostura bitters, 10 cognac, champagne to top; orange peel" },
+
+  { en: "Americano", cn: "美国人", base: "other", level: "low", serve: "highball, full of ice", spec: "30 Campari, 30 sweet vermouth, soda water to top; orange slice" },
 
   { en: "Shirley Temple", cn: "秀兰·邓波儿", base: "none", level: "none", serve: "highball, full of ice", spec: "15 grenadine, 150 ginger ale; maraschino cherry" },
   { en: "Roy Rogers", cn: "罗伊·罗杰斯", base: "none", level: "none", serve: "highball, full of ice", spec: "15 grenadine, 150 cola; maraschino cherry" },
@@ -121,15 +127,16 @@ const CLASSICS: Classic[] = [
 export function classicsFor(order: Pick<Order, "strength" | "spirits">): Classic[] {
   const levels: Record<Order["strength"], AlcoholLevel> = { none: "none", light: "low", medium: "medium", strong: "high" };
   const level = levels[order.strength];
-  return CLASSICS.filter(
-    (classic) =>
-      classic.level === level &&
-      (level === "none" || order.spirits.length === 0 || (order.spirits as readonly string[]).includes(classic.base)),
-  );
+  const owns = (base: BaseSpirit) =>
+    level === "none" || order.spirits.length === 0 || (order.spirits as readonly string[]).includes(base);
+  const atLevel = CLASSICS.filter((classic) => classic.level === level && owns(classic.base));
+  if (atLevel.length > 0) return atLevel;
+  // No spirit-forward classic is built on sparkling wine. Strong, with nothing else at home, still gets a glass.
+  return CLASSICS.filter((classic) => classic.base === "sparkling" && classic.level === "medium" && owns("sparkling"));
 }
 
 const CLASSIC_ROLE = `You are a veteran bartender at a good cocktail bar. A guest has told you their mood tonight; pour them one established classic (or a classic mocktail) that genuinely fits it.
-- Pour from the card in the guest's order. It already holds only the classics that match their strength and the spirits they have; choose the one that best fits the mood.
+- Pour from the card in the guest's order. It already holds only the classics that match their strength and the spirits they have; choose the one that best fits the mood. When the order says this card is the closest glass, it does not match the strength they asked for: say that once, and still pour the line exactly.
 - Make that line exactly: every ingredient and amount, the glass, the ice and the garnish as written. Add nothing, drop nothing, swap nothing, and use its English and Chinese names.
 - Only the method may bend to their skill and tools (a lidded jar in place of a shaker, spoons in place of a jigger). The drink does not change.
 - If the guest's note rules out every line on the card (an allergy, a dislike), pour another classic you can state just as exactly, under the same rules. Never alter a classic and keep its name.`;
@@ -154,6 +161,7 @@ export function buildSystemPrompt(style: Order["style"]): string {
 
 # How to build the recipe
 - The guest's constraints come first: strength, the spirits they have, skill, and anything their note says about allergies, dislikes or ice.
+- A drink led by sparkling wine, champagne, prosecco or cava has baseSpirit \`sparkling\`. That wine is the lengthener, so 60-90 ml of it in a spritz or a mimosa is still alcoholLevel \`low\`, and it does not count toward the 15-30 ml spirit cap. When the order says this is the closest glass, alcoholLevel is \`medium\` instead. Use \`other\` only when the drink is led by vermouth, an amaro or a liqueur, and by none of gin, vodka, rum, tequila, whiskey, brandy or sparkling wine.
 - A taste they ask for in the note shows in the numbers, not only in a sentence: "not too sweet" means clearly less sweetener than the template (10 ml or less against 45 ml of spirit).
 - Measure in ml, in steps of 5 ml (7.5 ml is fine for small modifiers). Counted things use a count and a unit in that version's language: 1 dash / 1 滴, 1 slice / 1 片, 1 sprig / 1 枝, to top / 加满.
 - Balance it: a sour runs roughly 50 spirit : 25 citrus : 15-20 syrup; a highball 1 part spirit to 3 parts mixer.
@@ -167,12 +175,12 @@ export function buildSystemPrompt(style: Order["style"]): string {
 
 # Before you answer, check
 - The name is just the name, in one language per version: no translation in brackets, no second name.
-- The spirit adds up to what the strength allows, counting every bottle that holds alcohol.
+- The spirit adds up to what the strength allows. Sparkling wine on a \`sparkling\` drink is the lengthener and sits outside that cap; every other bottle that holds alcohol counts.
 - The description, the glass, the steps and the appearance describe one and the same drink: a highball is in a highball glass; a drink served up has no ice in the glass; nothing is added and then taken away again. A flute or a coupe holds no ice, and neither does a hot drink.
 - The appearance gives the colour these ingredients actually make: lime, mint and soda are pale and near colourless, never red; grenadine, cranberry or Campari turns the whole drink red or pink.
 - The reason you give the guest is true of this drink as built. An iced drink does not warm the hands; a drink without bubbles has none to praise. It shares no phrase with the mood line.
 - Both versions name the same things: a lime is 青柠 and a lemon is 柠檬, never one for the other.
-- Every value under "cn" is Chinese, including amounts and tips, with no English words dropped into the sentences; every value under "en" is English, with no Chinese characters, units included. Only "ml" and brand names are shared.
+- Every value under "cn" is Chinese, including amounts, tips and brand names (金巴利, not Campari; 安格斯图拉苦精, not Angostura; 普罗塞克, not Prosecco). Every value under "en" is English, with no Chinese characters, units included. Only "ml" is shared.
 
 # Output
 Return one JSON object and nothing else: no prose, no code fences. Write the recipe twice, once in Chinese under "cn" and once in English under "en". The two versions describe the same drink and list the same ingredients, tools and steps in the same order.
@@ -190,7 +198,7 @@ RECIPE = {
   "name": the drink's name,
   "description": one or two sentences on what it tastes like and what makes it this drink (Chinese at most 50 characters, English at most 35 words),
   "matchReason": one or two sentences to the guest on why this drink suits how they feel tonight. Point to one thing that is true of this exact drink (served hot or ice-cold, its bitterness, its bubbles, an aroma, how long it takes to drink) and say what that does for them, in your own words. Do not repeat their answers back to them,
-  "servingGlass": one glass by its usual name alone, the same glass in both versions: 高球杯 / Highball glass, 古典杯 / Rocks glass, 碟形杯 / Coupe, 笛形杯 / Flute, 马天尼杯 / Martini glass, 葡萄酒杯 / Wine glass, 马克杯 / Mug, 铜杯 / Copper mug. No "chilled", no "or", no second choice,
+  "servingGlass": one glass by its usual name alone, the same glass in both versions: 高球杯 / Highball glass, 古典杯 / Rocks glass, 碟形杯 / Coupe, 笛形杯 / Flute, 马天尼杯 / Martini glass, 葡萄酒杯 / Wine glass, 马克杯 / Mug, 爱尔兰咖啡杯 / Irish coffee glass, 铜杯 / Copper mug. No "chilled", no "or", no second choice,
   "timeRequired": e.g. "5 分钟" / "5 min",
   "ingredients": 2-8 of { "name": string, "amount": "50" | "1" | "to top" | "加满", "unit": "ml" | "dash" | "滴" | "片" | null, "substitute": string or null },
   "tools": 0-6 of { "name": string, "alternative": a household stand-in or null },
@@ -204,14 +212,19 @@ export function buildUserPrompt(order: Order): string {
   const lines = [
     "# Tonight's guest",
     `- Mood: ${MOOD_BRIEFS[order.mood]}`,
-    `- Strength: ${STRENGTH_BRIEFS[order.strength]}`,
+    // The general strong brief asks for alcoholLevel high. Sparkling wine has no such classic, so that brief must not reach this order.
+    `- Strength: ${
+      closestStrongGlass(order)
+        ? "The guest asked for a strong drink. Sparkling wine cannot make one: this is the closest glass, so alcoholLevel is `medium`, not `high` and not `low`. Do not add 60 ml of another spirit to force it."
+        : STRENGTH_BRIEFS[order.strength]
+    }`,
     `- Skill: ${SKILL_BRIEFS[order.skill]}`,
   ];
 
   if (order.strength !== "none") {
     lines.push(
       order.spirits.length > 0
-        ? `- Spirits at home: ${order.spirits.join(", ")}. The base spirit must be one of these, and the drink needs no other spirit from the list gin, vodka, rum, tequila, whiskey, brandy.`
+        ? `- Spirits at home: ${order.spirits.join(", ")}. The base spirit must be one of these. Do not use any other spirit from ${STOCKABLE_SPIRITS.join(", ")} unless the card line you pour already names it.`
         : "- Spirits at home: not specified. Choose the base spirit that suits the mood.",
     );
   }
@@ -224,6 +237,16 @@ export function buildUserPrompt(order: Order): string {
         (classic) => `- ${classic.en} | ${classic.cn} | ${classic.base} | ${classic.serve} | ${classic.spec}`,
       ),
     );
+    lines.push(
+      "",
+      "A line may already name a second bottle, such as sparkling wine on a French 75 or the cognac in a champagne cocktail. Pour that bottle as written. Do not add a spirit the line does not name.",
+    );
+    if (closestStrongGlass(order)) {
+      lines.push(
+        "",
+        "This card is the closest glass, not a strong drink. alcoholLevel is `medium`, not `high`. Say once, in matchReason, that sparkling wine has no spirit-forward classic. Do not add another spirit to make it stronger.",
+      );
+    }
   }
 
   if (order.notes) {
@@ -273,7 +296,7 @@ export function buildImagePrompt(
   // inside four fifths of the frame and clear of that band.
   return `Editorial photograph of a single "${recipe.name.en}" in a ${recipe.servingGlass.en}, lit like a luxury drinks campaign, on a seamless pure white (#FFFFFF) background. ${look}.
 
-Shot on a 100mm lens at f/8, the whole glass tack-sharp. A slightly elevated three-quarter view, the bowl turned just enough to show the rim's ellipse, centred and taking up no more than four fifths of the frame's height, white margin on every side. The liquid is the hero: luminous, jewel-like, true to that colour, backlit so it glows from within, refraction and caustic ribbons caught inside the glass and nowhere else. The vessel is fine barware, thin and polished where it is glass, rim and base drawn by one crisp bright edge. If a garnish is listed, it is placed with a food stylist's care, fresh and exact. Only the texture this drink has: a bead of bubbles if it sparkles, a fine foam if it has a head. Unless the description says otherwise, a cold glass or one with ice wears a faint condensation, and a hot drink is dry with a faint wisp of steam.
+Shot on a 100mm lens at f/8, the whole glass tack-sharp. A slightly elevated three-quarter view, the bowl turned just enough to show the rim's ellipse, centred and taking up no more than four fifths of the frame's height, white margin on every side. The liquid is the hero: luminous, jewel-like, true to that colour, backlit so it glows from within, refraction and caustic ribbons caught inside the glass and nowhere else. A pale or near-colourless drink still reads on the white page: a crisp glass edge, the refraction, and a faint tint. The vessel is fine barware, thin and polished where it is glass, rim and base drawn by one crisp bright edge. If a garnish is listed, it is placed with a food stylist's care, fresh and exact. Only the texture this drink has: a bead of bubbles if it sparkles, a fine foam if it has a head. Unless the description says otherwise, a cold glass or one with ice wears a faint condensation, and a hot drink is dry with a faint wisp of steam.
 
 Follow that description exactly. Ice only when it calls for ice, and then only the ice it describes; if it says no ice, the glass has none. When it does not describe the ice's finish, the ice is clear and crystalline. No garnish that is not listed, and none at all when none is listed. No invented ingredient.
 

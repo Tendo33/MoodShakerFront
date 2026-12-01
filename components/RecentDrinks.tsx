@@ -3,25 +3,35 @@
 import * as motion from "motion/react-client";
 import { DUR, EASE_OUT } from "@/lib/motion";
 import Link from "next/link";
+import { useState } from "react";
 import { BackupPanel } from "@/components/BackupPanel";
 import { useSavedDrinks } from "@/lib/client";
-import type { Dictionary } from "@/lib/dictionaries";
+import { format, type Dictionary } from "@/lib/dictionaries";
 import { localizePath, type Locale } from "@/lib/i18n";
 
 /** Drinks this browser poured. Private, so only this browser can list them. */
+const SHOWN = 8;
+
 export function RecentDrinks({
   locale,
   title,
   hint,
+  more,
+  less,
   backup,
 }: {
   locale: Locale;
   title: string;
   hint: string;
+  more: string;
+  less: string;
   backup: Dictionary["backup"];
 }) {
   const drinks = useSavedDrinks();
+  const [expanded, setExpanded] = useState(false);
   if (!drinks || drinks.length === 0) return null;
+  const hidden = drinks.length - SHOWN;
+  const visible = expanded || hidden <= 0 ? drinks : drinks.slice(0, SHOWN);
 
   return (
     // This block can only be known in the browser, so it arrives after the page:
@@ -40,7 +50,7 @@ export function RecentDrinks({
         <p className="text-note">{hint}</p>
       </div>
       <ul className="mt-8 flex flex-wrap gap-2">
-        {drinks.slice(0, 8).map((drink, index) => (
+        {visible.map((drink, index) => (
           <li key={drink.id}>
             {/* A slip in the stack: the number is printed, the name is written. */}
             <Link
@@ -55,6 +65,16 @@ export function RecentDrinks({
           </li>
         ))}
       </ul>
+      {hidden > 0 && (
+        <button
+          type="button"
+          className="link mt-4 inline-flex min-h-11 items-center"
+          aria-expanded={expanded}
+          onClick={() => setExpanded((open) => !open)}
+        >
+          {expanded ? less : format(more, { n: hidden })}
+        </button>
+      )}
       <div className="mt-10">
         <BackupPanel labels={backup} />
       </div>

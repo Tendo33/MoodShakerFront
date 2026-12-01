@@ -22,6 +22,20 @@
       "when": 1796105732912,
       "tag": "0002_tired_natasha_romanoff",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796121087008,
+      "tag": "0003_sparkling-base",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796121392020,
+      "tag": "0004_sparkling-names",
+      "breakpoints": true
     }
   ]
 }
