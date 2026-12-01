@@ -1,13 +1,13 @@
 import "server-only";
 
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
-import { and, desc, eq, isNotNull, lt, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, isNotNull, lt, or, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import { drinks, type DrinkRow } from "@/lib/db/schema";
 import type { Order } from "@/lib/domain/order";
 import type { Recipe } from "@/lib/domain/recipe";
 import { buildSlug } from "@/lib/domain/slug";
-import type { BaseSpirit, Mood } from "@/lib/domain/vocabulary";
+import type { AlcoholLevel, BaseSpirit, FlavorProfile, Mood } from "@/lib/domain/vocabulary";
 
 const ID_ALPHABET = "abcdefghijkmnpqrstuvwxyz23456789";
 
@@ -62,6 +62,8 @@ export async function createDrink(order: Order, recipe: Recipe) {
       order,
       recipe,
       baseSpirit: recipe.baseSpirit,
+      alcoholLevel: recipe.alcoholLevel,
+      flavorProfiles: recipe.flavorProfiles,
       mood: order.mood,
     })
     .returning();
@@ -129,25 +131,36 @@ export async function getPublishedDrink(slug: string): Promise<DrinkRow | null> 
 
 const GALLERY_PAGE_SIZE = 16;
 
-function encodeCursor(row: DrinkRow): string {
-  return Buffer.from(`${row.publishedAt!.toISOString()}|${row.id}`).toString("base64url");
+type Direction = "next" | "prev";
+
+/** The row a page starts after (`next`) or ends before (`prev`), and which way to walk from it. */
+function encodeCursor(row: DrinkRow, direction: Direction): string {
+  return Buffer.from(`${direction}|${row.publishedAt!.toISOString()}|${row.id}`).toString("base64url");
 }
 
-function decodeCursor(cursor: string): { publishedAt: Date; id: string } | null {
-  const [iso, id] = Buffer.from(cursor, "base64url").toString().split("|");
+function decodeCursor(cursor: string): { direction: Direction; publishedAt: Date; id: string } | null {
+  const [direction, iso, id] = Buffer.from(cursor, "base64url").toString().split("|");
   const publishedAt = new Date(iso);
-  return id && !Number.isNaN(publishedAt.getTime()) ? { publishedAt, id } : null;
+  if (!id || (direction !== "next" && direction !== "prev") || Number.isNaN(publishedAt.getTime())) return null;
+  return { direction, publishedAt, id };
 }
 
-/** Keyset-paginated, newest first. `nextCursor` is null on the last page. */
+/**
+ * Keyset-paginated, newest first, in both directions. `nextCursor` is null on the
+ * last page and `prevCursor` on the first. Paging back reads the table in the
+ * opposite order and flips the page, so the rows come out in menu order either way.
+ */
 export async function listPublishedDrinks(options: {
   mood?: Mood;
   spirit?: BaseSpirit;
+  alcohol?: AlcoholLevel;
+  flavor?: FlavorProfile;
   cursor?: string;
   limit?: number;
 }) {
   const limit = options.limit ?? GALLERY_PAGE_SIZE;
-  const after = options.cursor ? decodeCursor(options.cursor) : null;
+  const at = options.cursor ? decodeCursor(options.cursor) : null;
+  const backwards = at?.direction === "prev";
 
   const rows = await getDb()
     .select()
@@ -157,21 +170,35 @@ export async function listPublishedDrinks(options: {
         isNotNull(drinks.publishedAt),
         options.mood ? eq(drinks.mood, options.mood) : undefined,
         options.spirit ? eq(drinks.baseSpirit, options.spirit) : undefined,
-        after
-          ? or(
-              lt(drinks.publishedAt, after.publishedAt),
-              and(eq(drinks.publishedAt, after.publishedAt), lt(drinks.id, after.id)),
-            )
+        options.alcohol ? eq(drinks.alcoholLevel, options.alcohol) : undefined,
+        // Containment on the jsonb array, served by the GIN index.
+        options.flavor ? sql`${drinks.flavorProfiles} @> ${JSON.stringify([options.flavor])}::jsonb` : undefined,
+        at
+          ? backwards
+            ? or(
+                gt(drinks.publishedAt, at.publishedAt),
+                and(eq(drinks.publishedAt, at.publishedAt), gt(drinks.id, at.id)),
+              )
+            : or(
+                lt(drinks.publishedAt, at.publishedAt),
+                and(eq(drinks.publishedAt, at.publishedAt), lt(drinks.id, at.id)),
+              )
           : undefined,
       ),
     )
-    .orderBy(desc(drinks.publishedAt), desc(drinks.id))
+    .orderBy(...(backwards ? [asc(drinks.publishedAt), asc(drinks.id)] : [desc(drinks.publishedAt), desc(drinks.id)]))
     .limit(limit + 1);
 
-  const page = rows.slice(0, limit);
+  const more = rows.length > limit;
+  const page = backwards ? rows.slice(0, limit).reverse() : rows.slice(0, limit);
+  if (page.length === 0) return { drinks: page, nextCursor: null, prevCursor: null };
+
   return {
     drinks: page,
-    nextCursor: rows.length > limit ? encodeCursor(page[page.length - 1]) : null,
+    // Having walked back from a cursor, the row we came from is still ahead.
+    nextCursor: backwards || more ? encodeCursor(page[page.length - 1], "next") : null,
+    // Anything arrived at from a cursor has pages behind it, unless paging back ran out.
+    prevCursor: at && (!backwards || more) ? encodeCursor(page[0], "prev") : null,
   };
 }
 

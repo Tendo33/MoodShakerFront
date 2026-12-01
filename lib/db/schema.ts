@@ -20,6 +20,10 @@ export const drinks = pgTable(
     baseSpirit: text("base_spirit").notNull(),
     /** Copied out of `order` so the gallery can filter on an index. */
     mood: text("mood").notNull(),
+    /** Copied out of `recipe` so the gallery can filter on an index. */
+    alcoholLevel: text("alcohol_level").notNull(),
+    /** Copied out of `recipe`; a GIN index serves the `@>` containment filter. */
+    flavorProfiles: jsonb("flavor_profiles").$type<Recipe["flavorProfiles"]>().notNull(),
     imageUrl: text("image_url"),
     thumbnailUrl: text("thumbnail_url"),
     /** Assigned on first publish and kept afterwards, so a re-publish keeps its URL. */
@@ -34,6 +38,8 @@ export const drinks = pgTable(
       .where(sql`${table.publishedAt} is not null`),
     index("drinks_base_spirit_idx").on(table.baseSpirit),
     index("drinks_mood_idx").on(table.mood),
+    index("drinks_alcohol_level_idx").on(table.alcoholLevel),
+    index("drinks_flavor_profiles_idx").using("gin", table.flavorProfiles),
   ],
 );
 

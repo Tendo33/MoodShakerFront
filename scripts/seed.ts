@@ -34,6 +34,8 @@ async function main() {
       recipe,
       baseSpirit: recipe.baseSpirit,
       mood: seed.order.mood,
+      alcoholLevel: recipe.alcoholLevel,
+      flavorProfiles: recipe.flavorProfiles,
       imageUrl: seed.imageUrl,
       thumbnailUrl: seed.thumbnailUrl,
       slug: seed.slug,
