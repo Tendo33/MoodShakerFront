@@ -50,8 +50,8 @@ const stagger = (index: number, cap: number) => Math.min(Math.max(index, 0), cap
 
 /** How far things travel. Three steps, no more. */
 const RISE = 12;
-const STEP_SHIFT = 16;
-const NUDGE = 6;
+export const STEP_SHIFT = 16;
+export const NUDGE = 6;
 
 export const TRANSITION_PRESETS = { enter: DUR.enter, turn: DUR.turn } as const;
 
@@ -132,6 +132,34 @@ export function swap() {
     animate: { opacity: 1 },
     exit: { opacity: 0, transition: { duration: DUR.exit, ease: EASE_IN } },
     transition: { duration: DUR.feedback, ease: EASE_OUT },
+  };
+}
+
+/**
+ * A receipt coming out of a printer: the sheet grows down from its head once,
+ * with a hair of settling at the foot, then stays. Used where the ticket is the
+ * content — the printed order — and not on every card.
+ */
+export function ticketFeed(delay = 0) {
+  return {
+    ...TAG,
+    initial: { clipPath: "inset(0 0 100% 0)", y: -NUDGE },
+    animate: { clipPath: "inset(0 0 0% 0)", y: 0 },
+    transition: { duration: DUR.turn, delay, ease: EASE_OUT },
+  };
+}
+
+/**
+ * A rubber stamp brought down: it arrives large and off its angle, then lands
+ * short and settles. The landing is quicker than the approach, which is what
+ * makes it read as pressed rather than faded in.
+ */
+export function stampPress(delay = 0) {
+  return {
+    ...TAG,
+    initial: { opacity: 0, scale: 1.35, rotate: -14 },
+    animate: { opacity: 0.9, scale: 1, rotate: -8 },
+    transition: { duration: DUR.turn, delay, ease: EASE_IN_OUT },
   };
 }
 

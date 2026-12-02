@@ -1,16 +1,26 @@
 import * as motion from "motion/react-client";
 import { reveal } from "@/lib/motion";
+import { ScrollRule } from "@/components/ScrollRule";
 import Link from "next/link";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { MenuLink } from "@/components/MenuLink";
 import type { Dictionary } from "@/lib/dictionaries";
 import { localizePath, type Locale } from "@/lib/i18n";
 import { MOOD_COLORS } from "@/lib/moods";
+import { MOODS } from "@/lib/domain/vocabulary";
 import { Button } from "@/components/action-button";
 
 export function SiteHeader({ locale, dict }: { locale: Locale; dict: Dictionary }) {
   return (
-    <header className="frame flex h-[4.5rem] items-center justify-between gap-3 sm:h-20 sm:gap-6">
+    <header className="sticky top-0 z-30 bg-bone">
+      <ScrollRule />
+      {/* Only once the page has moved: a hairline of thermal paper, so the first
+          screen has no chrome and the rest has a quiet edge. */}
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-ink/15 opacity-0 transition-opacity duration-[var(--dur-feedback)] ease-out [html[data-scrolled]_&]:opacity-100"
+      />
+      <div className="frame flex h-[4.5rem] items-center justify-between gap-3 sm:h-20 sm:gap-6">
       <a href="#main" className="skip-link bg-ink px-4 py-2 text-bone">
         {dict.nav.skip}
       </a>
@@ -26,7 +36,7 @@ export function SiteHeader({ locale, dict }: { locale: Locale; dict: Dictionary 
           <span className="h-[1.0625rem] w-[5px] origin-bottom transition-[scale] duration-[var(--dur-feedback)] ease-out group-hover:scale-y-90" style={{ backgroundColor: MOOD_COLORS.celebrate }} />
           <span className="h-[0.6875rem] w-[5px] origin-bottom transition-[scale] duration-[var(--dur-feedback)] ease-out group-hover:scale-y-125" style={{ backgroundColor: MOOD_COLORS.romantic }} />
         </span>
-        <span>MoodShaker</span>
+        <span className="font-display text-[1.375rem] font-semibold tracking-[-0.01em] sm:text-[1.5rem]">MoodShaker</span>
       </Link>
       <nav className="flex items-center gap-3 whitespace-nowrap sm:gap-7">
         <MenuLink href={localizePath("/gallery", locale)}>{dict.nav.menu}</MenuLink>
@@ -35,45 +45,32 @@ export function SiteHeader({ locale, dict }: { locale: Locale; dict: Dictionary 
           {dict.nav.shake}
         </Button>
       </nav>
+      </div>
     </header>
   );
 }
 
-const LETTERS = "MOODSHAKER".split("");
-const FIELDS = Object.values(MOOD_COLORS);
-const HEIGHTS = [78, 100, 64, 88, 72, 96, 60, 84, 92, 70];
-// Ten blocks of 98 and nine gaps of 4: whole numbers, so nothing lands on a half pixel.
-const MARK_W = 1016;
-const MARK_H = 230;
-const GAP = 4;
-const BLOCK_W = 98;
-
-/** The wordmark as ten blocks in the mood colours, each letter standing on the baseline. */
-function BlockMark() {
+/**
+ * The name closes every page, pressed into the night like a blind deboss on a
+ * bar label: no ink, only the shadow of the impression. Beneath it, the six
+ * mood inks as a printer's colour index — numbered ticks, the field's own chip,
+ * and its name. The palette is the mark.
+ */
+function Wordmark({ dict }: { dict: Dictionary }) {
   return (
-    <svg viewBox={`0 0 ${MARK_W} ${MARK_H}`} role="img" aria-label="MoodShaker" className="block h-auto w-full">
-      {LETTERS.map((letter, index) => {
-        const height = (MARK_H * HEIGHTS[index]) / 100;
-        const x = index * (BLOCK_W + GAP);
-        return (
-          <g key={index}>
-            <rect x={x} y={MARK_H - height} width={BLOCK_W} height={height} fill={FIELDS[index % FIELDS.length]} />
-            <text
-              x={x + BLOCK_W / 2}
-              y={MARK_H - 12}
-              textAnchor="middle"
-              fontSize={94}
-              fontWeight={500}
-              letterSpacing={-3}
-              fill="#14120f"
-              style={{ fontFamily: "var(--font-hanken), sans-serif" }}
-            >
-              {letter}
-            </text>
-          </g>
-        );
-      })}
-    </svg>
+    <div>
+      <h2 className="wordmark">MoodShaker</h2>
+      <ol className="mt-7 flex flex-wrap items-center gap-x-7 gap-y-3 border-t border-bone/15 pt-4 sm:mt-9">
+        {MOODS.map((mood, index) => (
+          <li key={mood} className="flex items-center gap-2">
+            <span aria-hidden className="h-2.5 w-6" style={{ backgroundColor: MOOD_COLORS[mood] }} />
+            <span className="edge text-bone/55">
+              {String(index + 1).padStart(2, "0")} {dict.options.moods[mood].label}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }
 
@@ -83,7 +80,7 @@ export function SiteFooter({ locale, dict }: { locale: Locale; dict: Dictionary 
     <footer className="mt-32 bg-night text-bone">
       <div className="frame pt-16 pb-10">
         <motion.div {...reveal(0)}>
-          <BlockMark />
+          <Wordmark dict={dict} />
         </motion.div>
         <div className="mt-14 grid gap-10 sm:grid-cols-12">
           <motion.nav {...reveal(0)} className="flex flex-col sm:col-span-4">

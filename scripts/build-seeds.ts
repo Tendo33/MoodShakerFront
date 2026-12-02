@@ -20,7 +20,7 @@ import { buildImagePrompt } from "../lib/ai/prompts";
 import { chat, generateImage } from "../lib/ai/provider";
 import type { Order } from "../lib/domain/order";
 import { buildSlug } from "../lib/domain/slug";
-import { fadeEdges, frameSubject, whitenBackground } from "../lib/image-levels";
+import { cutOut, frameSubject, preparePhotograph } from "../lib/image-levels";
 import { seedDrinks, type SeedDrink } from "./seed-data";
 
 const ORDERS: Order[] = [
@@ -57,7 +57,7 @@ Shot on a 100mm lens at f/8, everything tack-sharp, a slightly elevated three-qu
 
 Seamless pure white from edge to edge, a cut-out on a white page: no table, no surface, no horizon, no gradient, no vignette, no cast shadow, no reflection underneath, no halo. No props beyond what is described, no hands, no text.`;
   const source = await fetch(await generateImage(prompt));
-  const buffer = await whitenBackground(Buffer.from(await source.arrayBuffer()));
+  const buffer = await preparePhotograph(Buffer.from(await source.arrayBuffer()));
   await sharp(buffer).resize({ width: 1024 }).webp({ quality: 82 }).toFile(`public/stages/${name}.webp`);
   console.log(`✓ stage ${name}`);
 }
@@ -67,7 +67,7 @@ async function pour(order: Order, index: number) {
   const slug = buildSlug(recipe.name, `drink-${index + 1}`);
 
   const source = await fetch(await generateImage(buildImagePrompt(recipe)));
-  const pictures = await savePhotograph(slug, await whitenBackground(Buffer.from(await source.arrayBuffer())));
+  const pictures = await savePhotograph(slug, await preparePhotograph(Buffer.from(await source.arrayBuffer())));
 
   console.log(`✓ ${index + 1} ${recipe.name.en} / ${recipe.name.cn}`);
   return { slug, order, recipe, ...pictures };
@@ -81,14 +81,14 @@ async function pour(order: Order, index: number) {
 async function savePhotograph(slug: string, buffer: Buffer) {
   const file = `${slug}-${createHash("sha256").update(buffer).digest("hex").slice(0, 8)}`;
   await Promise.all([
-    sharp(buffer).resize({ width: 1024 }).webp({ quality: 82 }).toFile(`public/drinks/${file}.webp`),
-    sharp(buffer).resize({ width: 480 }).webp({ quality: 72 }).toFile(`public/drinks/${file}-thumb.webp`),
+    sharp(buffer).resize({ width: 1024 }).webp({ quality: 82, alphaQuality: 92 }).toFile(`public/drinks/${file}.webp`),
+    sharp(buffer).resize({ width: 480 }).webp({ quality: 72, alphaQuality: 90 }).toFile(`public/drinks/${file}-thumb.webp`),
   ]);
   return { imageUrl: `/drinks/${file}.webp`, thumbnailUrl: `/drinks/${file}-thumb.webp` };
 }
 
-/** Framing and rim again, from the stored picture. The levels were set when it was shot and are not lifted twice. */
-const reframed = async (path: string) => fadeEdges(await frameSubject(await sharp(path).png().toBuffer()));
+/** Framing and matte again, from the stored picture. The levels were set when it was shot and are not lifted twice. */
+const reframed = async (path: string) => cutOut(await frameSubject(await sharp(path).png().toBuffer()));
 
 function writeSeeds(seeds: SeedDrink[]) {
   writeFileSync(
@@ -135,7 +135,7 @@ async function main() {
     for (const name of Object.keys(STAGES)) {
       const path = `public/stages/${name}.webp`;
       const buffer = await reframed(path);
-      await sharp(buffer).webp({ quality: 82 }).toFile(path);
+      await sharp(buffer).webp({ quality: 82, alphaQuality: 92 }).toFile(path);
     }
     return;
   }

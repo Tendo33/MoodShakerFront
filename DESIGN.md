@@ -4,9 +4,10 @@ MoodShaker is a **printed order ticket**. A guest says how the evening feels; th
 bartender writes it down on paper — term, dot leader, value — and stamps it when
 the drink is poured. The site is that piece of paper on the bar.
 
-This supersedes the "specimen catalogue" contract. Bone ground with a Fraunces
-headline and one brick-red button is the default look of every AI consumer
-product, so the serif is retired and the ticket is the device.
+This supersedes the "specimen catalogue" contract. The ticket is the device;
+the headlines are the bar's cocktail list. A soft old-style serif on bone is
+the default AI-product look, so the serif here is a high-contrast Didone and
+Song, the faces of a printed drinks list, not a Fraunces.
 
 ## Tokens (app/globals.css)
 
@@ -19,32 +20,46 @@ product, so the serif is retired and the ticket is the device.
 | `brand` | `#c2402f` | the stamp, and the primary action on hover |
 | `desk` | `#ddd7c8` | the surface a ticket sits on; shows through its tear |
 | `night` | `#14120f` | the desk after hours: the footer |
-| mood fields | `lib/moods.ts` | unchanged, they are product data |
+| mood fields | `lib/moods.ts`, mirrored in `@theme` | six spot inks on one OKLCH lightness plane; product data |
 
-Mood fields stay mid-light: drinks are laid on them with
-`mix-blend-mode: multiply` (`.specimen`).
+The six fields are calibrated in OKLCH (L 0.82-0.88, C 0.03-0.11) so side by
+side they read as one ink set: sage, saffron, smoke blue, dried rose, lime leaf,
+flax. `lib/moods.ts` holds the hex and its oklch twin, and `tests/lib/moods.test.ts`
+fails when the stylesheet drifts from it. A drink stands on its field as a cut-out
+on a real alpha channel (`.specimen`); nothing is multiplied, so a clear glass
+keeps its own colour. `.specimen-lifted` adds a contact shadow that follows the
+silhouette, for the few large plates only.
 
 ## Type
 
-Two voices, neither of them a serif.
+Three voices. The list, the conversation, the ticket.
 
-- **Grotesk** (`--font-sans`, `--font-display`): Hanken Grotesk with Noto Sans
-  SC. Headlines, body, and anything pressed.
-- **Mono** (`--font-mono`, `--font-ticket`): JetBrains Mono. Every line a guest
-  would read on the paper — the ticket header, labels, values, the guest note,
-  the stamp, the total. Latin only; Chinese stays in the grotesk.
+- **Didone / Song** (`--font-display`): Bodoni Moda (variable, optical size)
+  for Latin and Noto Serif SC for Chinese. Every `h1`–`h3`, drink names, the
+  plinth caption, the guest's quoted note. Latin at 600, Chinese at 700; the
+  contrast between hairline and stem is what makes a headline read as a
+  drinks list rather than an app. `.flourish` is the italic Didone for a
+  decorative figure or word — a step number, a "No." — never running text.
+- **Grotesk** (`--font-sans`): Hanken Grotesk with Noto Sans SC. Body,
+  controls, answer labels, and `.label` headings that are labels, not titles.
+- The guest's why (`.match-reason`) keeps the Didone on Latin and takes a Kai
+  hand on Chinese — Kaiti SC, STKaiti or KaiTi where the system has one, the
+  Song stack by default. A bartender's note, not a printed manual; punctuation
+  hangs into the margin where the browser supports it.
+- **Mono** (`--font-mono`, `--font-ticket`): JetBrains Mono, Latin only. The
+  ticket's terms and numbers, the stamp. Chinese `.edge` labels switch to the
+  sans at 13px: mono has no Chinese glyphs, and a fallback sans stretched by
+  mono tracking was the stiffest thing on the page.
 
 Four token sizes — `small`, `body`, `lead`, `head` — plus the two utilities that
 carry a page: `.title` (the page title) and `.text-section` (the step below it,
 used for the recipe's 原料 / 做法 and the row of other drinks, so a long page
-has one title and section heads that answer to it). Headlines are weight 700
-(600 in Chinese) with tight tracking; the old display serif is gone from
-`app/layout.tsx`.
+has one title and section heads that answer to it).
 
-**Every weight is a real file.** Hanken Grotesk loads 400/500/600/700 and Noto
-Sans SC 400/500/600; `font-synthesis-weight: none` on `body` makes the browser
-use the nearest real face rather than smearing bold out of 500. Headline weight
-was previously synthesised, which is most of why the type looked coarse.
+**Every weight is a real file.** `font-synthesis-weight: none` on `body` makes
+the browser use the nearest real face rather than smearing bold. Noto Serif SC
+loads 500/600/700 and, like the sans, is fetched by unicode-range slice, never
+preloaded.
 
 The registry's radii are all `0`: its 2px would round every button against an
 otherwise square page.
@@ -54,7 +69,8 @@ otherwise square page.
 Utilities in `app/globals.css`:
 
 - `.ticket` — paper with two shadows (its own edge, then the lift off the desk),
-  a 5% fibre grain, padding `1.625rem 1.375rem 0`.
+  a two-scale paper grain (a fine tooth and a slow mottle, one 220px tile),
+  padding `1.625rem 1.375rem 0`.
 - `.ticket-tear` — the perforated foot, punched as a mask so the desk shows
   through; negative inline margin so it spans the full ticket width.
 - `.leader` — the dotted run between a term and its value (`flex: 1`).
@@ -88,7 +104,8 @@ The drink sheet still prints a stable four-digit slip number from the slug.
   measured in `em`, not `ch`; `.measure` holds the reading column for both.
 - A link that is the title of a drink underlines on hover; the accent red stays
   with the stamp, the liquid and the primary action.
-- Every page closes with the block wordmark in `SiteChrome.tsx`. "你调过的"
+- Every page closes with the blind-debossed wordmark in `SiteChrome.tsx` (no ink, two hairline
+  shadows on the night) over a numbered index of the six mood inks. "你调过的"
   lists this browser's drinks as numbered slips, not grey chips.
 - The browser chrome takes the paper colour (`themeColor` and the manifest are
   bone); the footer is the only dark surface, and its focus ring and selection
@@ -102,12 +119,17 @@ The drink sheet still prints a stable four-digit slip number from the slug.
   product decision about the action. Never add a `text-*` utility inside the
   wrapper: tailwind-merge drops the registry's `text-primary-foreground` and the
   label disappears into the fill.
-- The questionnaire is built from the registry: mood tiles, answer cards and the
-  spirits list are coss `Toggle`; steps and the submit are `Button`; the guest
+- The questionnaire is built from the registry: the spirits shelf is coss
+  `Toggle`, one bottle per toggle; steps and the submit are `Button`; the guest
   note is `Textarea`.
-- The **strength choice** draws a tumbler in SVG and fills it with the mood's
-  accent to the strength asked for; the answer is a picture of the pour, not a
-  bar chart.
+- **Every answer is photographed.** Strength, skill, style and each spirit have
+  a still life in `public/questions/`, shot by `pnpm art:build`
+  (`scripts/build-question-art.ts`, the c2a image gateway) and lit and cut out
+  like the drinks, on a real alpha channel, so it sits on the card's paper. The answer's name is
+  set in the display serif, its note in the sans. A chosen answer takes an ink
+  inset ring and the wait screen's filled box with its check drawn in
+  (`Picked`); the photograph develops in once (`develop`, `1.02 → 1`) and leans
+  to `1.04` on hover. On a phone the skill answers lie flat, picture beside text.
 - Secondary buttons carry a hairline (`border-ink/30`) because the registry's
   grey fill is invisible on bone; the primary is ink and turns brand on hover.
   The answered-order chips on the questionnaire pass `bg-bone/80` so they read
@@ -119,7 +141,7 @@ The drink sheet still prints a stable four-digit slip number from the slug.
   box. The wait screen lists its work as a printed checklist: a filled box for a
   line done, an empty one for a line not reached.
 - Every question ends on one coss `Progress` rule that fills across the four
-  questions; the step counter beside it (`第 2 问，共 4 问`) is mono.
+  questions; the step counter beside it is an italic Didone figure (`.flourish`).
 - The drink sheet's ticket is the home ticket in coss clothes: a named header
   row, `.edge` terms, values, and the stamp in the footer. Cards elsewhere
   (menu, related drinks) have no frame: the specimen's field is the boundary.
@@ -180,10 +202,41 @@ pulses. Linear for the wait bar's creep. No springs.
   themselves crosses in `field` time; the ambient rotation keeps `ambient`.
 - The wait is alive and honest: the shaker works in bursts, lines of work tick
   off with a drawn check, a clock counts, the bar slows without pretending to
-  finish, and the finished state holds long enough to be read.
+  finish, and the finished state holds long enough to be read. The server
+  returns the drink whole, so once it exists the worked lines give way in the
+  same slot to the receipt — the name and the first five ingredient lines — for
+  the beat before the drink's page opens.
 - Everything respects `prefers-reduced-motion`: looping and drifting stop, and
   `[data-motion]` entrances are shown at once by the stylesheet rather than
   fading.
+- A tick is drawn, never toggled: one path, one stroke, `feedback` duration, in
+  the wait screen, on the answer photographs and in the ingredient list. A
+  ticked ingredient's strike-through is laid down and only its colour moves, so
+  an untick fades the line out instead of cutting it.
+- A label that changes in place shares one cell with its replacement
+  (`CopyLink`): the button is as wide as the longer label, and the swap is a
+  crossfade, so nothing beside it moves. The button's accessible name follows
+  the visible label, and one live region announces the change.
+- A screen that hands over inside one page leaves on `exit` and the next mounts
+  after it — the private drink's skeleton to its sheet. The mood field sits
+  outside the handover and is painted, not eased, so it never sweeps from paper
+  under the skeleton; the arriving sheet hands focus to its heading, and only
+  when nothing else holds it.
+- A client-side route change is not crossfaded. The arriving page's own entrance
+  is the arrival; a document-level view transition snapshots the entering
+  elements while they are still hidden at `opacity: 0` and then jumps when the
+  snapshot ends. The language switch is a real document navigation and keeps its
+  cross-fade, so the window never flashes white. A link whose page has not been
+  prefetched shows `LinkHint` instead: a hairline along its foot that appears
+  only after 120ms of real waiting, so a fast navigation never flashes it.
+- The native `<dialog>` is the one entrance CSS owns: it rises 6px and fades on
+  `feedback`, and stays in the tree while it leaves on `exit` (`allow-discrete`
+  on `display`/`overlay`). Its backdrop moves on opacity alone, because a
+  discrete `display`/`overlay` transition is what Safari has failed to animate;
+  a message line that can be empty keeps its line (`BackupPanel`).
+- Only three durations are written raw: the wait bar's one-second linear creep,
+  the 120ms delay before a pending hint shows, and the 0.01ms reduced-motion
+  floor. Everything else names a token.
 
 Write transition lists that name the property — `[background-color,color,scale]`,
 never `transition-all`. Tailwind v4 compiles `scale` and `translate` into their
@@ -193,12 +246,48 @@ colours includes `color`, or the label flips a frame before the fill.
 ## Pictures
 
 - Generated drinks are shot by `buildImagePrompt` as studio specimens on pure
-  white, then prepared by `lib/image-levels.ts`.
+  white, then prepared by `preparePhotograph` in `lib/image-levels.ts`: lifted,
+  framed at the house size, and cut out on a real alpha channel. The cut floods
+  from the border, so highlights inside the glass stay, and the white it removed
+  is subtracted from the edge pixels. The shoot stays on white because the cut
+  needs a clean backdrop; WebP is written with `alphaQuality`.
 - Seed drinks live in `public/drinks/`, named by slug and a hash of the picture.
 - The provider's "AI 生成" mark is left in place; the footer says the photographs
   are AI-generated.
 
+## The order desk and make mode
+
+- On a wide screen the questionnaire is a split desk. The live order ticket
+  (`OrderTicket`, sticky, left) prints a line as each question is answered and
+  leaves the rest as a dash; a passed line leads back to its question. On a
+  phone the answered chips at the foot carry the order. The wait screen shows
+  the same ticket.
+- The home mood picker is a printer colour index: six numbered chips ruled by 1px
+  gaps, the chosen one inked with its own colour as a rule along its foot, and
+  the one-line note for the mood under the strip. A soft lamp wash sits behind
+  the plinth glass.
+- The header is sticky. A hairline fades in once the page has moved
+  (`ScrollRule` sets `data-scrolled` on the root), and `scroll-padding-top`
+  keeps anchors and question titles clear of it.
+- The facts on the drink sheet are the home ticket (`.ticket`, `.leader`,
+  `.stamp`), not a table in a card.
+- Make mode: `IngredientChecklist` switches volumes between as written, oz and
+  tbsp (ml and cl only; dashes and wedges are left alone), and `MethodSteps`
+  quiets the other steps while one is pointed at.
+- A `Specimen` given `transitionName` is wrapped in React `ViewTransition`
+  (`share=morph`, `default=none`), so a glass morphs from its menu tile to its page.
+- The menu card is shown before it is sent: "Save menu card" renders the canvas
+  card into a dialog, and the guest saves or shares it from there instead of
+  receiving a download they never saw.
+- The header is solid bone rather than translucent: the hairline marks the edge
+  once the page moves, and text scrolling under a blurred bar read as a smudge.
+- Signature motion lives in `lib/motion.ts`: `ticketFeed` prints a ticket down
+  from its head, `stampPress` brings the stamp down from 1.35 and -14deg to 1 and
+  -8deg. `DevelopedImage` develops from blur 10px, brightness 1.1 and scale 1.03.
+
 ## Still to do
 
-Nothing is pending in the ticket system. The next look at the site should start
-from the rendered pages, not this document.
+- The menu tiles could take a small parallax on hover, and the stamp an
+  ink-mottled mask, so the press reads as ink rather than a printed outline.
+
+The next look at the site should start from the rendered pages, not this document.

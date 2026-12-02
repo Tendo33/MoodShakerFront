@@ -67,7 +67,7 @@ export function EmptyState({
                     sizes="(min-width: 1024px) 25vw, 50vw"
                     className="aspect-[4/5]"
                   />
-                  <p className="mt-3 w-fit text-[1.0625rem] leading-snug font-medium tracking-[-0.01em] underline-offset-4 group-hover:underline">{drink.name}</p>
+                  <p className="mt-3 w-fit font-display text-[1.25rem] leading-snug font-semibold tracking-[-0.005em] underline-offset-4 group-hover:underline">{drink.name}</p>
                 </Link>
               </motion.li>
             ))}

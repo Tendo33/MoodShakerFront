@@ -64,8 +64,23 @@ export function DrinkClient({
   const handingTimer = useRef<number | null>(null);
   const hadImage = useRef(false);
   const withdrawDialog = useRef<HTMLDialogElement>(null);
+  const shareDialog = useRef<HTMLDialogElement>(null);
   const withdrawTitleId = useId();
+  const shareTitleId = useId();
+  // The menu card, drawn once and shown before it is saved or sent.
+  const [card, setCard] = useState<{ url: string; blob: Blob; filename: string; title: string } | null>(null);
+  // When the sheet replaces the skeleton, the heading takes focus so the arrival is
+  // announced once and keyboard users start there. Only if nothing else holds focus:
+  // a guest who has already moved on is never pulled back. A stable callback, so it
+  // runs when the screen mounts and not on every render.
+  const focusTitle = useCallback((node: HTMLElement | null) => {
+    if (!node || document.activeElement !== document.body) return;
+    node.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true });
+  }, []);
   useEffect(() => () => window.clearTimeout(handingTimer.current ?? undefined), []);
+  useEffect(() => () => {
+    if (card) URL.revokeObjectURL(card.url);
+  }, [card]);
 
   // "Saved" holds long enough to be read, then the button returns to its label.
   useEffect(() => {
@@ -147,7 +162,7 @@ export function DrinkClient({
     setBusy(null);
   }
 
-  async function share(recipeName: string) {
+  async function previewCard(recipeName: string) {
     if (!drink) return;
     setBusy("share");
     setActionError(false);
@@ -163,26 +178,56 @@ export function DrinkClient({
         dict,
         publicUrl,
       );
-      await deliverCard(blob, `moodshaker-${drink.slug ?? drink.id}.png`, recipeName);
-      setFlash("share");
+      // The card is shown before it is saved: a guest can see what they are sending.
+      setCard({
+        url: URL.createObjectURL(blob),
+        blob,
+        filename: `moodshaker-${drink.slug ?? drink.id}.png`,
+        title: recipeName,
+      });
+      shareDialog.current?.showModal();
     } catch {
       setActionError(true);
     }
     setBusy(null);
   }
 
+  async function saveCard() {
+    if (!card) return;
+    try {
+      await deliverCard(card.blob, card.filename, card.title);
+      setFlash("share");
+    } catch {
+      setActionError(true);
+    }
+    shareDialog.current?.close();
+  }
+
+  // The page hands one screen over to the next: the screen that goes lets go on
+  // `exit`, and the next mounts into the same field rather than replacing it in
+  // the same frame. The field colour lives outside the handover, so a private
+  // drink keeps the mood it was poured for all the way through.
+  const screenExit = { opacity: 0, transition: { duration: DUR.exit, ease: EASE_IN } };
+  // The loading screen and the drink both stand on the mood the drink was poured
+  // for. The field is outside the handover, so it never blinks to paper between
+  // the two screens; a dead end stays on the paper.
+  const fieldColor =
+    phase === "missing" || phase === "failed"
+      ? undefined
+      : drink
+        ? moodColor(drink.mood)
+        : savedMood
+          ? moodColor(savedMood)
+          : undefined;
+  let screen: React.ReactNode;
+
   if (phase === "loading") {
-    return (
+    screen = (
       // The same field and the same grid as the page that follows, in the mood's
       // colour when this browser poured the drink: arriving from the questionnaire,
       // the colour never changes and the recipe settles into the outline.
-      <div
-        className="transition-colors duration-[var(--dur-field)] ease-out"
-        style={{ backgroundColor: savedMood ? moodColor(savedMood) : undefined }}
-        role="status"
-        aria-live="polite"
-      >
-        <div className="frame grid gap-x-8 gap-y-6 py-8 opacity-100 motion-safe:opacity-0 motion-safe:[animation:skeleton-in_160ms_ease-out_200ms_forwards] lg:grid-cols-12 lg:py-12">
+      <motion.div key="loading" exit={screenExit} role="status" aria-live="polite">
+        <div className="frame grid gap-x-8 gap-y-6 py-8 opacity-100 motion-safe:opacity-0 motion-safe:[animation:skeleton-in_var(--dur-feedback)_var(--ease-out)_200ms_forwards] lg:grid-cols-12 lg:py-12">
           <div className="order-2 aspect-square md:max-lg:aspect-[16/10] lg:order-none lg:col-span-6 lg:aspect-[4/5]" />
           <div className="order-1 flex flex-col gap-4 lg:order-none lg:col-span-6 lg:col-start-7 lg:self-end lg:pl-6 lg:pb-24">
             <Skeleton className="h-12 w-2/3 rounded-none" />
@@ -206,39 +251,52 @@ export function DrinkClient({
           </div>
         </div>
         <span className="sr-only">{t.loading}</span>
-      </div>
+      </motion.div>
     );
-  }
-
-  if (phase === "missing" || phase === "failed" || !drink) {
+    // Every phase returns a fragment whose first child is the Handover, so React
+    // keeps that element (and its AnimatePresence) mounted across the change and
+    // the screen that leaves can play its exit before the next one mounts.
     return (
-      <EmptyState
-        title={phase === "failed" ? t.loadFailedTitle : t.missingTitle}
-        body={phase === "failed" ? undefined : t.missingBody}
-        suggestionsTitle={t.fromMenu}
-        suggestions={suggestions}
-      >
-        {phase === "failed" && (
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() => {
-              setFetchPhase("loading");
-              setAttempt((n) => n + 1);
-            }}
-          >
-            {t.retry}
+      <>
+        <Handover field={fieldColor}>{screen}</Handover>
+      </>
+    );
+  } else if (phase === "missing" || phase === "failed" || !drink) {
+    screen = (
+      <motion.div key={phase} exit={screenExit}>
+        <EmptyState
+          title={phase === "failed" ? t.loadFailedTitle : t.missingTitle}
+          body={phase === "failed" ? undefined : t.missingBody}
+          suggestionsTitle={t.fromMenu}
+          suggestions={suggestions}
+        >
+          {phase === "failed" && (
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => {
+                setFetchPhase("loading");
+                setAttempt((n) => n + 1);
+              }}
+            >
+              {t.retry}
+            </Button>
+          )}
+          <Button render={<Link href={localizePath("/questions", locale)} />}>
+            {t.again} <span aria-hidden>→</span>
           </Button>
-        )}
-        <Button render={<Link href={localizePath("/questions", locale)} />}>
-          {t.again} <span aria-hidden>→</span>
-        </Button>
-        {phase === "missing" && (
-          <div className="mt-6 w-full">
-            <BackupPanel labels={dict.backup} mode="import" />
-          </div>
-        )}
-      </EmptyState>
+          {phase === "missing" && (
+            <div className="mt-6 w-full">
+              <BackupPanel labels={dict.backup} mode="import" />
+            </div>
+          )}
+        </EmptyState>
+      </motion.div>
+    );
+    return (
+      <>
+        <Handover field={fieldColor}>{screen}</Handover>
+      </>
     );
   }
 
@@ -300,7 +358,7 @@ export function DrinkClient({
           disabled={busy !== null && busy !== "share"}
           aria-busy={busy === "share"}
           onClick={() => {
-            if (busy === null) void share(recipe.name);
+            if (busy === null) void previewCard(recipe.name);
           }}
         >
           <Busy state={busy === "share" ? "busy" : flash === "share" ? "done" : null} />
@@ -392,6 +450,8 @@ export function DrinkClient({
 
   return (
     <>
+    <Handover field={fieldColor}>
+    <motion.div key="ready" ref={focusTitle}>
     <DrinkSheet
       recipe={recipe}
       mood={drink.mood}
@@ -408,7 +468,7 @@ export function DrinkClient({
             <motion.div
               key="shadow-shaker"
               className="absolute inset-0"
-              exit={{ opacity: 0, transition: { duration: DUR.exit * 2, ease: EASE_IN } }}
+              exit={{ opacity: 0, transition: { duration: DUR.exit, ease: EASE_IN } }}
             >
               {photoFallback}
             </motion.div>
@@ -417,6 +477,8 @@ export function DrinkClient({
       }
       develop
     />
+    </motion.div>
+    </Handover>
     <dialog
       ref={withdrawDialog}
       aria-labelledby={withdrawTitleId}
@@ -442,7 +504,54 @@ export function DrinkClient({
         </Button>
       </div>
     </dialog>
+    {/* The menu card, shown before it is saved or sent. */}
+    <dialog
+      ref={shareDialog}
+      aria-labelledby={shareTitleId}
+      className="m-auto w-[min(26rem,calc(100vw-2rem))] border border-ink/20 bg-bone p-5 text-ink backdrop:bg-ink/40"
+      {...({ closedby: "any" } as HTMLAttributes<HTMLDialogElement>)}
+    >
+      <h2 id={shareTitleId} className="text-lead font-medium">
+        {t.sharePreview}
+      </h2>
+      <p className="mt-2 text-small text-pretty text-note">{t.shareHint}</p>
+      {card && (
+        // eslint-disable-next-line @next/next/no-img-element -- a canvas export, not a Next image
+        <img
+          src={card.url}
+          alt=""
+          width={1080}
+          height={1350}
+          className="mx-auto mt-4 block h-auto max-h-[58svh] w-auto max-w-full border border-ink/10"
+        />
+      )}
+      <div className="mt-5 flex flex-wrap justify-end gap-2">
+        <Button type="button" variant="secondary" autoFocus onClick={() => shareDialog.current?.close()}>
+          {t.shareClose}
+        </Button>
+        <Button type="button" onClick={() => void saveCard()}>
+          {t.shareSave}
+        </Button>
+      </div>
+    </dialog>
     </>
+  );
+}
+
+/**
+ * Holds the mood field while one screen hands over to the next. The colour sits
+ * on this wrapper, outside the screens, so it never blinks between them; each
+ * screen lets go on `exit` before the next mounts. It is painted, not eased: the
+ * first colour arrives with the drink, and easing from paper under the skeleton
+ * would read as a sweep.
+ */
+function Handover({ field, children }: { field: string | undefined; children: React.ReactNode }) {
+  return (
+    <div style={{ backgroundColor: field }}>
+      <AnimatePresence mode="wait" initial={false}>
+        {children}
+      </AnimatePresence>
+    </div>
   );
 }
 
@@ -460,7 +569,7 @@ function Busy({ state }: { state: "busy" | "done" | null }) {
             className="absolute inset-0 flex items-center justify-center"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            exit={{ opacity: 0, transition: { duration: DUR.exit, ease: EASE_IN } }}
             transition={{ duration: DUR.feedback, ease: EASE_OUT }}
           >
             <Spinner aria-hidden role="presentation" className="size-3.5" />
@@ -471,7 +580,7 @@ function Busy({ state }: { state: "busy" | "done" | null }) {
             className="absolute inset-0 flex items-center justify-center"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            exit={{ opacity: 0, transition: { duration: DUR.exit, ease: EASE_IN } }}
             transition={{ duration: DUR.feedback, ease: EASE_OUT }}
           >
             <svg viewBox="0 0 10 10" aria-hidden className="size-3.5">
@@ -483,7 +592,7 @@ function Busy({ state }: { state: "busy" | "done" | null }) {
                 strokeLinecap="square"
                 initial={{ pathLength: 0 }}
                 animate={{ pathLength: 1 }}
-                transition={{ duration: 0.2, ease: EASE_OUT }}
+                transition={{ duration: DUR.feedback, ease: EASE_OUT }}
               />
             </svg>
           </motion.span>

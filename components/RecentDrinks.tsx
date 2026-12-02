@@ -1,7 +1,7 @@
 "use client";
 
 import * as motion from "motion/react-client";
-import { DUR, EASE_OUT } from "@/lib/motion";
+import { BEAT, DUR, EASE_OUT, NUDGE } from "@/lib/motion";
 import Link from "next/link";
 import { useState } from "react";
 import { BackupPanel } from "@/components/BackupPanel";
@@ -50,8 +50,22 @@ export function RecentDrinks({
         <p className="text-note">{hint}</p>
       </div>
       <ul className="mt-8 flex flex-wrap gap-2">
-        {visible.map((drink, index) => (
-          <li key={drink.id}>
+        {visible.map((drink, index) => {
+          // Only the slips that "more" reveals are new; the first eight were
+          // already on the page when it faded in.
+          const revealed = expanded && index >= SHOWN;
+          return (
+            <motion.li
+              key={drink.id}
+              {...(revealed
+                ? {
+                    "data-motion": "",
+                    initial: { opacity: 0, y: NUDGE },
+                    animate: { opacity: 1, y: 0 },
+                    transition: { duration: DUR.turn, delay: Math.min(index - SHOWN, 3) * BEAT, ease: EASE_OUT },
+                  }
+                : {})}
+            >
             {/* A slip in the stack: the number is printed, the name is written. */}
             <Link
               href={localizePath(`/drink/${drink.id}`, locale)}
@@ -62,8 +76,9 @@ export function RecentDrinks({
                 {drink.name?.[locale] ?? drink.id}
               </span>
             </Link>
-          </li>
-        ))}
+            </motion.li>
+          );
+        })}
       </ul>
       {hidden > 0 && (
         <button

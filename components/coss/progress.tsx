@@ -61,7 +61,10 @@ export function ProgressIndicator({
 }: ProgressPrimitive.Indicator.Props): React.ReactElement {
   return (
     <ProgressPrimitive.Indicator
-      className={cn("bg-primary transition-all duration-500", className)}
+      // The property only; each bar owns its own clock (the questionnaire turns
+      // on `turn`, the wait creeps linearly), so a default here would compete
+      // with the call site in the cascade.
+      className={cn("bg-primary transition-[width]", className)}
       data-slot="progress-indicator"
       {...props}
     />

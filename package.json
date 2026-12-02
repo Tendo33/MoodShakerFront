@@ -1,6 +1,6 @@
 {
   "name": "moodshaker",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "private": true,
   "scripts": {
     "build": "next build",
@@ -15,7 +15,8 @@
     "db:seed": "tsx scripts/seed.ts",
     "db:init": "pnpm db:migrate && pnpm db:seed",
     "eval:recipes": "node --conditions=react-server --env-file=.env --env-file=.env.local --import tsx scripts/eval-recipes.ts",
-    "seeds:build": "node --conditions=react-server --env-file=.env --env-file=.env.local --import tsx scripts/build-seeds.ts"
+    "seeds:build": "node --conditions=react-server --env-file=.env --env-file=.env.local --import tsx scripts/build-seeds.ts",
+    "art:build": "node --conditions=react-server --env-file=.env --env-file=.env.local --import tsx scripts/build-question-art.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

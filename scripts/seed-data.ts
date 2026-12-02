@@ -162,8 +162,8 @@ export const seedDrinks: SeedDrink[] = [
         }
       ]
     },
-    "imageUrl": "/drinks/gin-tonic-8e17ad09.webp",
-    "thumbnailUrl": "/drinks/gin-tonic-8e17ad09-thumb.webp"
+    "imageUrl": "/drinks/gin-tonic-07d1d429.webp",
+    "thumbnailUrl": "/drinks/gin-tonic-07d1d429-thumb.webp"
   },
   {
     "slug": "coconut-breeze",
@@ -410,8 +410,8 @@ export const seedDrinks: SeedDrink[] = [
         }
       ]
     },
-    "imageUrl": "/drinks/coconut-breeze-b15b7bf4.webp",
-    "thumbnailUrl": "/drinks/coconut-breeze-b15b7bf4-thumb.webp"
+    "imageUrl": "/drinks/coconut-breeze-a14add41.webp",
+    "thumbnailUrl": "/drinks/coconut-breeze-a14add41-thumb.webp"
   },
   {
     "slug": "ruby-grapefruit-fizz",
@@ -632,8 +632,8 @@ export const seedDrinks: SeedDrink[] = [
         }
       ]
     },
-    "imageUrl": "/drinks/ruby-grapefruit-fizz-8b20b66a.webp",
-    "thumbnailUrl": "/drinks/ruby-grapefruit-fizz-8b20b66a-thumb.webp"
+    "imageUrl": "/drinks/ruby-grapefruit-fizz-3c83f439.webp",
+    "thumbnailUrl": "/drinks/ruby-grapefruit-fizz-3c83f439-thumb.webp"
   },
   {
     "slug": "french-75",
@@ -828,8 +828,8 @@ export const seedDrinks: SeedDrink[] = [
         }
       ]
     },
-    "imageUrl": "/drinks/french-75-18c400c5.webp",
-    "thumbnailUrl": "/drinks/french-75-18c400c5-thumb.webp"
+    "imageUrl": "/drinks/french-75-acc93295.webp",
+    "thumbnailUrl": "/drinks/french-75-acc93295-thumb.webp"
   },
   {
     "slug": "hot-toddy",
@@ -1027,8 +1027,8 @@ export const seedDrinks: SeedDrink[] = [
         }
       ]
     },
-    "imageUrl": "/drinks/hot-toddy-7d474130.webp",
-    "thumbnailUrl": "/drinks/hot-toddy-7d474130-thumb.webp"
+    "imageUrl": "/drinks/hot-toddy-b44aee2a.webp",
+    "thumbnailUrl": "/drinks/hot-toddy-b44aee2a-thumb.webp"
   },
   {
     "slug": "iced-tea-comfort",
@@ -1241,8 +1241,8 @@ export const seedDrinks: SeedDrink[] = [
         }
       ]
     },
-    "imageUrl": "/drinks/iced-tea-comfort-364e2cfb.webp",
-    "thumbnailUrl": "/drinks/iced-tea-comfort-364e2cfb-thumb.webp"
+    "imageUrl": "/drinks/iced-tea-comfort-fc9d84e6.webp",
+    "thumbnailUrl": "/drinks/iced-tea-comfort-fc9d84e6-thumb.webp"
   },
   {
     "slug": "dusk-berries",
@@ -1481,8 +1481,8 @@ export const seedDrinks: SeedDrink[] = [
         }
       ]
     },
-    "imageUrl": "/drinks/dusk-berries-ae0a8b17.webp",
-    "thumbnailUrl": "/drinks/dusk-berries-ae0a8b17-thumb.webp"
+    "imageUrl": "/drinks/dusk-berries-93d73546.webp",
+    "thumbnailUrl": "/drinks/dusk-berries-93d73546-thumb.webp"
   },
   {
     "slug": "tequila-sunrise",
@@ -1672,8 +1672,8 @@ export const seedDrinks: SeedDrink[] = [
         }
       ]
     },
-    "imageUrl": "/drinks/tequila-sunrise-5ce4b10a.webp",
-    "thumbnailUrl": "/drinks/tequila-sunrise-5ce4b10a-thumb.webp"
+    "imageUrl": "/drinks/tequila-sunrise-91771201.webp",
+    "thumbnailUrl": "/drinks/tequila-sunrise-91771201-thumb.webp"
   },
   {
     "slug": "ginger-spark",
@@ -1860,8 +1860,8 @@ export const seedDrinks: SeedDrink[] = [
         }
       ]
     },
-    "imageUrl": "/drinks/ginger-spark-2c86d1a2.webp",
-    "thumbnailUrl": "/drinks/ginger-spark-2c86d1a2-thumb.webp"
+    "imageUrl": "/drinks/ginger-spark-1eb90b7e.webp",
+    "thumbnailUrl": "/drinks/ginger-spark-1eb90b7e-thumb.webp"
   },
   {
     "slug": "moscow-mule",
@@ -2037,8 +2037,8 @@ export const seedDrinks: SeedDrink[] = [
         }
       ]
     },
-    "imageUrl": "/drinks/moscow-mule-9286d812.webp",
-    "thumbnailUrl": "/drinks/moscow-mule-9286d812-thumb.webp"
+    "imageUrl": "/drinks/moscow-mule-2b8929d0.webp",
+    "thumbnailUrl": "/drinks/moscow-mule-2b8929d0-thumb.webp"
   },
   {
     "slug": "boulevardier",
@@ -2227,8 +2227,8 @@ export const seedDrinks: SeedDrink[] = [
         }
       ]
     },
-    "imageUrl": "/drinks/boulevardier-7f67b971.webp",
-    "thumbnailUrl": "/drinks/boulevardier-7f67b971-thumb.webp"
+    "imageUrl": "/drinks/boulevardier-d0798529.webp",
+    "thumbnailUrl": "/drinks/boulevardier-d0798529-thumb.webp"
   },
   {
     "slug": "night-passage",
@@ -2455,8 +2455,8 @@ export const seedDrinks: SeedDrink[] = [
         }
       ]
     },
-    "imageUrl": "/drinks/night-passage-f25a1ac6.webp",
-    "thumbnailUrl": "/drinks/night-passage-f25a1ac6-thumb.webp"
+    "imageUrl": "/drinks/night-passage-89f6ea99.webp",
+    "thumbnailUrl": "/drinks/night-passage-89f6ea99-thumb.webp"
   },
   {
     "slug": "sidecar",
@@ -2648,7 +2648,7 @@ export const seedDrinks: SeedDrink[] = [
         }
       ]
     },
-    "imageUrl": "/drinks/sidecar-bece2d72.webp",
-    "thumbnailUrl": "/drinks/sidecar-bece2d72-thumb.webp"
+    "imageUrl": "/drinks/sidecar-58d7399c.webp",
+    "thumbnailUrl": "/drinks/sidecar-58d7399c-thumb.webp"
   }
 ];

@@ -30,15 +30,18 @@
   --color-night: #14120f;
   --color-desk: #ddd7c8;
 
-  --color-unwind: #a9d3b5;
-  --color-celebrate: #f2c94c;
-  --color-blue: #aebfd6;
-  --color-romantic: #f2aca4;
-  --color-spark: #d4e157;
-  --color-reflect: #cbbfa8;
+  /* Six spot inks on one OKLCH lightness plane. Mirrored by lib/moods.ts;
+     tests/lib/moods.test.ts fails if the two drift. */
+  --color-unwind: #b5d6bb;
+  --color-celebrate: #f2d07a;
+  --color-blue: #b0c7e2;
+  --color-romantic: #f3bdbe;
+  --color-spark: #cee38e;
+  --color-reflect: #d4c8b3;
 
   --font-sans: var(--font-hanken), var(--font-noto-sans-sc), "PingFang SC", system-ui, sans-serif;
-  --font-display: var(--font-hanken), var(--font-noto-sans-sc), "PingFang SC", system-ui, sans-serif;
+  --font-display: var(--font-bodoni), var(--font-noto-serif-sc), "Songti SC", "STSong", Georgia, serif;
+  --font-serif-cn: var(--font-noto-serif-sc), "Songti SC", "STSong", serif;
   --font-mono: var(--font-ticket), ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* The scale. `.title` and `.text-section`, below, are the two larger steps. */
@@ -47,14 +50,18 @@
   --text-lead: clamp(1.25rem, 1.1rem + 0.7vw, 1.625rem);
   --text-head: clamp(2rem, 1.3rem + 3.2vw, 4rem);
 
-  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
+  /* Two scales of paper: a fine tooth, and a slow mottle like the cloud in a
+     cold-pressed sheet. One tile, two turbulence layers, so the page reads as a
+     surface and not as a flat fill — but at an opacity that never competes with
+     the type. */
+  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='t'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.008 0.014' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23t)' opacity='0.042'/%3E%3Crect width='220' height='220' filter='url(%23m)' opacity='0.028'/%3E%3C/svg%3E");
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   /* Leaving only: the mirror of the outward curve, so a thing does not linger. */
   --ease-in: cubic-bezier(0.4, 0, 1, 1);
   /* Symmetric motion only: the plinth crossfade and looping pulses. */
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
-  --animate-skeleton: skeleton 1.6s ease-in-out infinite;
+  --animate-skeleton: skeleton var(--dur-ambient) var(--ease-in-out) infinite;
 }
 
 
@@ -104,6 +111,9 @@
     color-scheme: light;
     -webkit-text-size-adjust: 100%;
     scroll-behavior: smooth;
+    /* The header is sticky and 4.5-5rem tall: anything scrolled to the top of
+       the screen (a section, a question title, an anchor) stops below it. */
+    scroll-padding-top: 5.5rem;
   }
 
   body {
@@ -113,7 +123,8 @@
     /* A question turning, or a photograph settling, must never open a sideways
        scrollbar on a phone. */
     overflow-x: clip;
-    background: var(--color-bone);
+    background: var(--color-bone) var(--paper-grain);
+    background-size: 220px 220px;
     color: var(--color-ink);
     font-family: var(--font-sans);
     font-size: var(--text-body);
@@ -134,16 +145,22 @@
   h2,
   h3 {
     font-family: var(--font-display);
-    font-weight: 700;
-    letter-spacing: -0.025em;
-    line-height: 1;
+    /* A Didone at 600: lighter and the hairlines vanish on a mood field at
+       display size; 800 closes the counters into blots. */
+    font-weight: 600;
+    /* The optical-size axis at its automatic maximum thins the hairlines until
+       they break up on a mood field at 2rem. Capping it keeps the stroke and
+       the counter in the same drawing at every size we set. */
+    font-variation-settings: "opsz" 32;
+    letter-spacing: -0.012em;
+    line-height: 1.02;
     text-wrap: balance;
   }
 
   :lang(zh-CN) h1,
   :lang(zh-CN) h2,
   :lang(zh-CN) h3 {
-    font-weight: 600;
+    font-weight: 700;
     letter-spacing: 0;
     line-height: 1.14;
     /* Chinese has no spaces, so a balanced headline would split a word; break at punctuation instead. */
@@ -185,22 +202,29 @@
     background-color: var(--color-bone);
     /* A trace of fibre in the paper, so the ticket is a surface and not a flat fill. */
     background-image: var(--paper-grain);
-    background-size: 160px 160px;
+    background-size: 220px 220px;
     padding: 1.625rem 1.375rem 0;
     box-shadow:
       0 1px 0 color-mix(in srgb, var(--color-ink) 7%, transparent),
       0 10px 18px -14px rgb(26 24 21 / 0.28),
       0 32px 56px -44px rgb(26 24 21 / 0.42);
   }
-  /* The perforation is punched through the paper, so the desk shows between the teeth. */
+  /* The perforation is punched through the paper with a mask, so whatever is
+     behind the ticket shows between the teeth — a desk, a page, or a mood
+     field. The old version painted desk-coloured dots, which read as beige
+     spots the moment a ticket sat on any other colour. */
   .ticket-tear {
     height: 11px;
     margin-inline: -1.375rem;
-    background-color: var(--color-bone);
-    background-image: radial-gradient(circle at center bottom, var(--color-desk) 5px, transparent 5.5px);
-    background-size: 16px 11px;
-    background-repeat: repeat-x;
-    background-position: center;
+    background: var(--color-bone);
+    -webkit-mask-image: radial-gradient(circle at center bottom, transparent 4.8px, #000 5.2px);
+    mask-image: radial-gradient(circle at center bottom, transparent 4.8px, #000 5.2px);
+    -webkit-mask-size: 16px 11px;
+    mask-size: 16px 11px;
+    -webkit-mask-repeat: repeat-x;
+    mask-repeat: repeat-x;
+    -webkit-mask-position: center bottom;
+    mask-position: center bottom;
   }
   /* The dotted run between a term and its value, as on a printed order. */
   .leader {
@@ -233,8 +257,26 @@
   }
   /* Latin and figures want the loose mono tracking; Chinese already fills the
      em, so it takes a quarter of it. */
+  /* Mono has no Chinese glyphs: a Chinese label in .edge fell back to a sans
+     stretched by mono tracking. Chinese labels are set in the sans, small and
+     quiet; figures inside them keep tabular widths. */
   :lang(zh-CN) .edge {
-    letter-spacing: 0.035em;
+    font-family: var(--font-sans);
+    font-size: 0.8125rem;
+    letter-spacing: 0.02em;
+  }
+
+  /* The flourish: an italic Didone for a number or a word that is decoration,
+     a "No. 3" or an "&". Never running text. */
+  .flourish {
+    font-family: var(--font-bodoni);
+    font-style: italic;
+    font-weight: 400;
+    /* At 36px the optical-size axis thins the italic 4 to a hairline that reads
+       as a slash; a low opsz keeps its diagonal. */
+    font-variation-settings: "opsz" 11;
+    letter-spacing: 0;
+    text-transform: none;
   }
 
   /* One pair of outer margins for the whole site. */
@@ -249,7 +291,7 @@
   .title {
     font-size: clamp(2.5rem, 1rem + 5vw, 6rem);
     line-height: 0.98;
-    letter-spacing: -0.03em;
+    letter-spacing: -0.02em;
   }
   :lang(zh-CN) .title {
     line-height: 1.14;
@@ -265,7 +307,10 @@
      a size set from the width of its own column instead of the viewport: two
      lines at every width, never a four-line stack. */
   :lang(en) .headline {
-    font-size: clamp(2.5rem, 10.9cqw, 5rem);
+    /* Measured: at 58.8px the second line ("We'll pour the drink.") needs
+       577px in a 539px column, so it broke onto a third line. The longest line
+       is 9.82× the font size, and 9.4cqw leaves a little air below that. */
+    font-size: clamp(2rem, 9.4cqw, 4.5rem);
   }
   :lang(zh-CN) .headline {
     font-size: clamp(2.5rem, 1rem + 4.2vw, 5rem);
@@ -315,6 +360,26 @@
   }
   .skip-link:focus {
     transform: none;
+  }
+
+  /* The footer wordmark: pressed into the night rather than printed on it.
+     No ink, only the two shadows of an impression — a hair of light along the
+     top edge, a hair of dark below — so the name reads as a blind deboss on a
+     bar label. */
+  .wordmark {
+    font-family: var(--font-display);
+    font-weight: 600;
+    /* Low optical size: the deboss needs a sturdy stem, not a hairline. */
+    font-variation-settings: "opsz" 18;
+    font-size: clamp(3rem, 12.6vw, 11rem);
+    line-height: 0.82;
+    letter-spacing: -0.03em;
+    color: color-mix(in srgb, var(--color-night) 82%, var(--color-bone));
+    text-shadow:
+      0 1px 0 rgb(251 249 244 / 0.07),
+      0 -1px 0 rgb(0 0 0 / 0.55);
+    white-space: nowrap;
+    user-select: none;
   }
 
   /* A heading that is a label, not a headline: it stays in the grotesk. */
@@ -377,10 +442,18 @@
     translate: 2px 0;
   }
 
-  /* A drink photographed on white, laid on its mood's field. */
+  /* A drink cut out on a real alpha channel, standing on its mood's field.
+     Nothing is multiplied into the paper any more: the glass keeps its own
+     light, and the field shows through the transparency between its edges. */
   .specimen {
-    mix-blend-mode: multiply;
     object-fit: contain;
+  }
+  /* The glass that has to read as standing on the desk rather than pasted on
+     it. Only a handful of pictures get this: a drop shadow on a transparent
+     photograph follows its silhouette, so it is the real thing, but it is not
+     free and the menu's twenty tiles do not need it. */
+  .specimen-lifted {
+    filter: drop-shadow(0 0.5rem 0.9rem rgb(26 24 21 / 0.18));
   }
 
   .num {
@@ -399,6 +472,20 @@
   }
 }
 
+/* The guest's why, at the size of a spoken sentence. Chinese takes a Kai hand
+   where the system has one: a bartender's note, not a printed manual. The
+   Didone/Song stack stands in where Kai is missing. Unlayered on purpose: the
+   element also carries `font-display`, and the utilities layer would win. */
+:lang(zh-CN) .match-reason {
+  font-family: "Kaiti SC", "STKaiti", "KaiTi", var(--font-display);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+}
+/* Punctuation hangs into the margin instead of indenting the line. */
+.match-reason {
+  hanging-punctuation: first allow-end;
+}
+
 /* A phone held sideways has about 390px of height. At the normal type scale the
    question's title and hint take the whole screen and the answers sit below the
    fold, so the title steps down and the gaps close. */
@@ -414,6 +501,21 @@
   }
   .question-options {
     margin-top: 1.25rem;
+  }
+}
+
+/* Both new CSS state changes get the same floor as everything else: the dialog
+   arrives at once and the pending hint does not pulse. `transition: none` rather
+   than an instant duration: a discrete `display`/`overlay` transition that
+   "nearly" finishes can leave the dialog in the top layer and the page inert. */
+@media (prefers-reduced-motion: reduce) {
+  dialog,
+  dialog::backdrop {
+    transition: none !important;
+  }
+  .link-hint[data-pending] {
+    animation: none !important;
+    opacity: 0.4 !important;
   }
 }
 
@@ -472,6 +574,80 @@
   ::view-transition-new(root) {
     animation: none !important;
   }
+}
+
+/* The native dialog (the withdraw confirmation) arrives like a note: a 6px rise
+   and a fade on `feedback`, and leaves on `exit` with the backdrop. `display`
+   and `overlay` are discrete, so the element stays up until the fade is done. */
+dialog {
+  opacity: 0;
+  translate: 0 6px;
+  transition:
+    opacity var(--dur-exit) var(--ease-in),
+    translate var(--dur-exit) var(--ease-in),
+    display var(--dur-exit) allow-discrete,
+    overlay var(--dur-exit) allow-discrete;
+}
+dialog[open] {
+  opacity: 1;
+  translate: 0 0;
+  transition-duration: var(--dur-feedback);
+  transition-timing-function: var(--ease-out);
+}
+@starting-style {
+  dialog[open] {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+dialog::backdrop {
+  opacity: 0;
+  /* The backdrop lives and dies with the dialog's top layer, so only its
+     opacity moves; listing `display`/`overlay` here is what Safari has failed
+     to animate. */
+  transition: opacity var(--dur-exit) var(--ease-in);
+}
+dialog[open]::backdrop {
+  opacity: 1;
+  transition-duration: var(--dur-feedback);
+  transition-timing-function: var(--ease-out);
+}
+@starting-style {
+  dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+/* "Pressed, on its way" for a link whose page is still loading (LinkHint). It
+   waits 120ms before it shows, so a fast navigation never flashes it. */
+.link-hint {
+  pointer-events: none;
+  position: absolute;
+  inset-inline: 0.5rem;
+  bottom: 0.25rem;
+  height: 2px;
+  background: currentColor;
+  opacity: 0;
+  /* When the wait ends the pulse stops at an arbitrary opacity; this carries it
+     out on the leave curve instead of cutting it. */
+  transition: opacity var(--dur-exit) var(--ease-in);
+}
+.link-hint[data-pending] {
+  animation: link-hint var(--dur-ambient) var(--ease-in-out) 120ms infinite;
+}
+@keyframes link-hint {
+  0%,
+  100% {
+    opacity: 0.15;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+/* While a page transition plays, the overlay must not swallow a press. */
+::view-transition {
+  pointer-events: none;
 }
 
 /* A page that ends on a colour field runs straight into the footer. */

@@ -1,12 +1,11 @@
 import * as motion from "motion/react-client";
-import { enter, reveal } from "@/lib/motion";
+import { enter, reveal, stampPress, ticketFeed } from "@/lib/motion";
 import type { Dictionary } from "@/lib/dictionaries";
 import type { RecipeView } from "@/lib/domain/recipe";
 import type { Mood } from "@/lib/domain/vocabulary";
 import { moodColor } from "@/lib/moods";
-import { Card, CardAction, CardFooter, CardHeader, CardPanel, CardTitle } from "@/components/coss/card";
-import { Table, TableBody, TableCell, TableHead, TableRow } from "@/components/coss/table";
 import { IngredientChecklist } from "@/components/IngredientChecklist";
+import { MethodSteps } from "@/components/MethodSteps";
 import { Specimen } from "@/components/Specimen";
 
 type Labels = Pick<Dictionary, "recipe" | "vocab">;
@@ -72,50 +71,43 @@ export function DrinkSheet({
             mood={mood}
             priority
             develop={develop}
+            transitionName={`drink-${ticketKey}`}
             sizes="(min-width: 1024px) 45vw, 100vw"
             entrance={enter(0)}
             className="order-2 aspect-square md:max-lg:aspect-[16/10] lg:order-none lg:col-span-6 lg:row-span-2 lg:aspect-[4/5]"
-            inset="0%"
             overlay={photoFallback}
           />
           <div className="order-1 lg:order-none lg:col-span-6 lg:col-start-7 lg:self-end lg:pl-6">
-            <motion.h1 {...enter(1)} className="text-[clamp(2.5rem,1.2rem+3.6vw,4.75rem)]">{recipe.name}</motion.h1>
+            <motion.h1 {...enter(1)} tabIndex={-1} className="text-[clamp(2.5rem,1.2rem+3.6vw,4.75rem)] focus:outline-none">{recipe.name}</motion.h1>
             <motion.p {...enter(2)} className="edge mt-3 text-ink/75">{recipe.altName}</motion.p>
           </div>
           <div className="order-3 lg:order-none lg:col-span-6 lg:col-start-7 lg:pl-6">
             <motion.p {...enter(3)} className="measure text-pretty text-lead">{recipe.description}</motion.p>
-            {/* The drink sheet's ticket: the same paper rules as the home ticket —
-                a named header row, term, dotted run, value — kept on coss Card and Table. */}
-            <motion.div {...enter(4)} className="mt-10">
-              <Card className="gap-0 rounded-none shadow-none before:hidden">
-                <CardHeader className="flex-row items-baseline justify-between gap-4 border-b border-ink/75 px-4 pt-4 pb-3">
-                  {moodLabel ? (
-                    <CardTitle className="font-display text-lead leading-snug">{moodLabel}</CardTitle>
-                  ) : null}
-                  <CardAction className="self-auto">
-                    <span className="edge num">{ticketNumber(ticketKey)}</span>
-                  </CardAction>
-                </CardHeader>
-                <CardPanel className="px-4 py-1">
-                  <Table>
-                    <TableBody>
-                      {facts.map((row) => (
-                        <TableRow key={row.term}>
-                          <TableHead scope="row" className="edge h-auto w-2/5 py-3 whitespace-normal text-note">
-                            {row.term}
-                          </TableHead>
-                          <TableCell className="py-3 text-end text-[0.9375rem] font-medium leading-snug whitespace-normal">{row.value}</TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </CardPanel>
+            {/* The drink sheet's ticket is the home ticket: the same paper, the
+                same header row, term, dotted run, value, and the stamp closing
+                the foot. Not a table in a card — one ticket in two places. */}
+            <motion.div {...enter(4)} className="mt-10 max-w-[28rem]">
+              <motion.div {...ticketFeed(0.1)} className="ticket">
+                <div className="flex items-baseline justify-between gap-4 border-b border-ink/75 pb-2.5">
+                  <span className="edge shrink-0 text-note">{moodLabel ?? "MoodShaker"}</span>
+                  <span className="edge num shrink-0">{ticketNumber(ticketKey)}</span>
+                </div>
+                <dl className="mt-4 space-y-3">
+                  {facts.map((row) => (
+                    <div key={row.term} className="flex items-baseline gap-2">
+                      <dt className="edge shrink-0 text-note">{row.term}</dt>
+                      <span aria-hidden className="leader" />
+                      <dd className="shrink-0 text-end text-[0.9375rem] font-medium leading-snug">{row.value}</dd>
+                    </div>
+                  ))}
+                </dl>
                 {stamp ? (
-                  <CardFooter className="justify-end border-t border-ink/12 px-4 py-3.5">
-                    <span className="stamp">{stamp}</span>
-                  </CardFooter>
+                  <div className="mt-8 flex justify-end">
+                    <motion.span {...stampPress(0.4)} className="stamp">{stamp}</motion.span>
+                  </div>
                 ) : null}
-              </Card>
+                <div className="ticket-tear -mb-px mt-7" aria-hidden="true" />
+              </motion.div>
             </motion.div>
             {actions && <motion.div {...enter(5)} className="mt-10">{actions}</motion.div>}
           </div>
@@ -124,7 +116,7 @@ export function DrinkSheet({
 
       {/* Why this drink, said once and large: it is what makes the page this guest's and not a recipe card. */}
       <section className="frame mt-[clamp(72px,11vh,140px)] grid gap-x-8 lg:grid-cols-12" aria-labelledby="why-heading">
-        <motion.h2 {...reveal(0)} id="why-heading" className="label text-note lg:col-span-3 lg:pt-3">
+        <motion.h2 {...reveal(0)} id="why-heading" className="edge text-note lg:col-span-3 lg:pt-4">
           {t.why}
         </motion.h2>
         <div className="mt-4 lg:col-span-9 lg:mt-0">
@@ -133,7 +125,7 @@ export function DrinkSheet({
               {note}
             </motion.p>
           ) : null}
-          <motion.blockquote {...reveal(note ? 2 : 1)} className="max-w-[26em] text-pretty font-display text-[clamp(1.625rem,1rem+2.2vw,3rem)] leading-[1.25] tracking-[-0.01em]">
+          <motion.blockquote {...reveal(note ? 2 : 1)} className="match-reason max-w-[26em] text-pretty font-display text-[clamp(1.625rem,1rem+2.2vw,3rem)] leading-[1.25] tracking-[-0.01em]">
             {recipe.matchReason}
           </motion.blockquote>
         </div>
@@ -145,7 +137,16 @@ export function DrinkSheet({
             <motion.h2 {...reveal(0)} id="ingredients-heading" className="text-section">
               {t.ingredients}
             </motion.h2>
-            <IngredientChecklist items={recipe.ingredients} substituteLabel={t.substitute} />
+            <IngredientChecklist
+              items={recipe.ingredients}
+              substituteLabel={t.substitute}
+              measures={{
+                label: t.measure,
+                "as-written": t.measureAsWritten,
+                oz: t.measureOz,
+                tbsp: t.measureTbsp,
+              }}
+            />
           </section>
 
           {recipe.tools.length > 0 && (
@@ -176,21 +177,7 @@ export function DrinkSheet({
           <motion.h2 {...reveal(0)} id="method-heading" className="text-section">
             {t.method}
           </motion.h2>
-          <ol className="mt-8 space-y-9">
-            {recipe.steps.map((step) => (
-              <motion.li {...reveal(step.stepNumber - 1)} key={step.stepNumber}>
-                <div className="grid grid-cols-[3rem_1fr] gap-x-4 sm:grid-cols-[4.5rem_1fr]">
-                  <span aria-hidden className="edge num text-[clamp(1.5rem,1.2rem+0.9vw,2rem)] leading-none text-ink/35">
-                    {step.stepNumber}
-                  </span>
-                  <div>
-                    <p className="text-pretty text-lead">{step.description}</p>
-                    {step.tips ? <p className="mt-2 text-pretty text-note">{step.tips}</p> : null}
-                  </div>
-                </div>
-              </motion.li>
-            ))}
-          </ol>
+          <MethodSteps steps={recipe.steps} />
         </section>
       </div>
       {more}

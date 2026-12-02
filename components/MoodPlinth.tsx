@@ -102,7 +102,7 @@ export function MoodPlinth({
   const ease = pace === "pick" ? EASE_OUT : EASE_IN_OUT;
 
   return (
-    <div className="grid gap-10 lg:grid-cols-12 lg:gap-x-8 lg:gap-y-12">
+    <div className="grid gap-6 lg:grid-cols-12 lg:gap-x-8 lg:gap-y-12">
       {/* One column that spans both rows and centres itself against the plinth:
           `contents` on small screens keeps the mobile order lede, drink, picker. */}
       <div className="max-lg:contents lg:col-span-5 lg:row-span-2 lg:flex lg:flex-col lg:justify-center">
@@ -119,7 +119,7 @@ export function MoodPlinth({
             {dict.home.lede}
           </motion.p>
         </div>
-        <div className="order-3 mt-10 lg:mt-12">
+        <div className="order-3 mt-0 lg:mt-12">
           <motion.div {...enter(2)}>
           <Fieldset>
             <FieldsetLegend className="text-small font-medium tracking-[0.04em] text-note">
@@ -128,8 +128,16 @@ export function MoodPlinth({
             {/* Each mood is its own colour, so the picker is the palette of the whole site.
                 The chosen one is ink, with its own colour kept as a rule along the foot;
                 the swatch it replaces read as a stray dot at this size. */}
-            <div className="mt-3 grid grid-cols-3 gap-1.5">
-              {MOODS.map((code) => {
+            {/* A printer's colour index rather than six buttons: numbered
+                chips in the six mood inks, ruled together as one strip. The
+                chosen chip is inked and keeps its own colour as the rule along
+                its foot, so the selection is a proof mark, not a tab. */}
+            {/* A printer's colour index rather than six buttons: numbered
+                chips in the six mood inks, ruled together as one strip by the
+                gaps themselves. The chosen chip is inked and keeps its own
+                colour as the rule along its foot, so a pick is a proof mark. */}
+            <div className="mt-3 grid grid-cols-3 gap-px bg-ink/20 p-px sm:grid-cols-6">
+              {MOODS.map((code, index) => {
                 const selected = code === mood;
                 return (
                   <Toggle
@@ -142,15 +150,14 @@ export function MoodPlinth({
                       setTick(0);
                     }}
                     className={cn(
-                      "relative flex h-12 items-center justify-start overflow-hidden rounded-none px-4 text-left text-[0.9375rem] font-medium whitespace-nowrap transition-[background-color,color,scale] duration-[var(--dur-feedback)] ease-out hover:ring-1 hover:ring-ink/25 hover:ring-inset active:scale-[0.98] active:duration-[var(--dur-press)] data-pressed:bg-transparent data-pressed:text-bone sm:text-base lg:h-[3.25rem]",
+                      "relative flex h-[4.25rem] min-w-0 flex-col items-start justify-between overflow-hidden rounded-none border-0 px-2.5 pt-2 pb-3 text-left font-display text-[0.9375rem] font-semibold whitespace-nowrap transition-[background-color,color,scale] duration-[var(--dur-feedback)] ease-out hover:bg-transparent hover:brightness-[1.03] active:scale-[0.98] active:duration-[var(--dur-press)] sm:h-[4.5rem] data-pressed:bg-transparent data-pressed:text-bone",
                       selected && "text-bone",
                     )}
-                    style={{
-                      backgroundColor: selected
-                        ? "var(--color-ink)"
-                        : MOOD_COLORS[code],
-                    }}
+                    style={{ backgroundColor: selected ? "var(--color-ink)" : MOOD_COLORS[code] }}
                   >
+                    <span aria-hidden className="edge text-[0.625rem] opacity-65">
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
                     {dict.options.moods[code].label}
                     <span
                       aria-hidden
@@ -164,6 +171,9 @@ export function MoodPlinth({
                 );
               })}
             </div>
+            {/* The mood's own line, printed under its index like a caption on a
+                colour card. It changes on the same clock as the field. */}
+            <p className="mt-3 text-small text-ink/70">{dict.options.moods[mood].note}</p>
           </Fieldset>
           </motion.div>
           <motion.div {...enter(3)} className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
@@ -200,10 +210,14 @@ export function MoodPlinth({
       >
         <div
           className={cn(
-            "relative aspect-square w-full overflow-hidden transition-colors ease-out sm:aspect-[4/3] lg:aspect-auto lg:min-h-[560px] lg:flex-1",
+            "relative aspect-[5/4] w-full overflow-hidden transition-colors ease-out sm:aspect-[4/3] lg:aspect-auto lg:min-h-[max(560px,calc(100svh-13rem))] lg:flex-1",
             armed ? "duration-[var(--dur-field)]" : "duration-0",
           )}
-          style={{ backgroundColor: MOOD_COLORS[mood] }}
+          style={{
+            backgroundColor: MOOD_COLORS[mood],
+            backgroundImage:
+              "radial-gradient(58% 46% at 50% 38%, rgb(255 255 255 / 0.34), transparent 72%)",
+          }}
         >
           {/* At most three layers exist: the one leaving, the one showing, the one
               after it. Both sides of the change run on the same clock, so a mood
@@ -219,9 +233,9 @@ export function MoodPlinth({
                   animate={{ opacity: drink === active ? 1 : 0 }}
                   exit={{ opacity: 0, transition: { duration: fade, ease } }}
                   transition={{ duration: fade, ease }}
-                  // Blended here, where the opacity is: a fading layer is composited on its own,
-                  // and a photograph multiplied only inside it would cross the field as a white square.
-                  className="group absolute inset-[2%] mix-blend-multiply"
+                  // One layer for each photograph, and the field behind them all: each
+                  // drink is a cut-out, so a fading layer never shows as a white square.
+                  className="group absolute inset-0"
                   style={{ pointerEvents: drink === active ? "auto" : "none" }}
                   aria-hidden={drink !== active}
                 >
@@ -238,7 +252,7 @@ export function MoodPlinth({
                       fill
                       priority={drink === active}
                       sizes="(min-width: 1024px) 45vw, 100vw"
-                      className="specimen transition-[scale] duration-[var(--dur-turn)] ease-out group-hover:scale-[1.03]"
+                      className="specimen specimen-lifted transition-[scale] duration-[var(--dur-turn)] ease-out group-hover:scale-[1.03]"
                     />
                   </Link>
                 </motion.div>
@@ -255,16 +269,28 @@ export function MoodPlinth({
               animate={{ opacity: 1 }}
               exit={{ opacity: 0, transition: { duration: DUR.exit, ease: EASE_IN_OUT } }}
               transition={{ duration: DUR.feedback, ease: EASE_OUT }}
-              className="w-fit font-display text-[clamp(1.375rem,1.1rem+0.8vw,1.75rem)] underline-offset-[6px] group-hover/figure:underline"
+              className="w-fit font-display font-medium text-[clamp(1.375rem,1.1rem+0.8vw,1.75rem)] underline-offset-[6px] group-hover/figure:underline"
             >
               {active?.name ?? ""}
             </motion.span>
           </AnimatePresence>
-          <span className="text-note">
-            {active
-              ? format(dict.home.pouredFor, { mood: dict.options.moods[active.mood ?? mood].label })
-              : ""}
-          </span>
+          {/* The mood note changes with the name, not before it: a guest who
+              picks a new mood sees the photograph, the name and the reason
+              cross together. */}
+          <AnimatePresence initial={false} mode="popLayout">
+            <motion.span
+              key={active?.slug ?? "none"}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0, transition: { duration: DUR.exit, ease: EASE_IN_OUT } }}
+              transition={{ duration: DUR.feedback, ease: EASE_OUT }}
+              className="text-note"
+            >
+              {active
+                ? format(dict.home.pouredFor, { mood: dict.options.moods[active.mood ?? mood].label })
+                : ""}
+            </motion.span>
+          </AnimatePresence>
         </figcaption>
       </motion.figure>
     </div>

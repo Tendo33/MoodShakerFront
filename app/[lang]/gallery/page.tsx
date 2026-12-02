@@ -22,9 +22,47 @@ import { summarize } from "@/lib/summaries";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/coss/card";
 import { Specimen } from "@/components/Specimen";
 import { Button } from "@/components/action-button";
+import { LinkHint } from "@/components/LinkHint";
 
 // Other and none are bases too; without them those drinks could only be found under All.
 const FILTERS = [...STOCKABLE_SPIRITS, "other", "none"] as const satisfies readonly (typeof BASE_SPIRITS)[number][];
+
+/**
+ * One filter: a square chip of the paper, an ink fill when it is the one in
+ * force. The mood row carries its own field colour as a small swatch, so the
+ * palette of the home page is still legible here.
+ */
+function FilterLink({
+  href: to,
+  active,
+  all,
+  swatch,
+  children,
+}: {
+  href: string;
+  active: boolean;
+  /** "All" is the absence of a filter: underlined, never filled. */
+  all?: boolean;
+  swatch?: string;
+  children: React.ReactNode;
+}) {
+  const state = active
+    ? all
+      ? "text-ink underline decoration-2 underline-offset-8"
+      : "bg-ink text-bone"
+    : "text-note hover:bg-surface hover:text-ink";
+  return (
+    <Link
+      href={to}
+      aria-current={active ? "page" : undefined}
+      className={`relative inline-flex min-h-11 items-center gap-2 px-2 text-body sm:px-2.5 transition-[background-color,color] duration-[var(--dur-feedback)] ease-out ${state}`}
+    >
+      <LinkHint />
+      {swatch && <span aria-hidden className="size-2.5 shrink-0" style={{ backgroundColor: swatch }} />}
+      {children}
+    </Link>
+  );
+}
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/gallery">) {
   const { lang } = await params;
@@ -77,76 +115,68 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
       {/* Two axes, two rows, each named: without the labels both rows open with
           "全部" and the page asks the guest to guess which is which. */}
       <motion.div {...enter(2)} className="mt-14 grid gap-y-1">
-        <div className="flex items-baseline gap-x-5">
+        <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-x-5">
           <span aria-hidden className="edge w-20 shrink-0 text-note">{dict.recipe.mood}</span>
-          <nav aria-label={dict.recipe.mood} className="flex flex-wrap gap-x-5 text-body">
-            {[undefined, ...MOODS].map((code) => {
-              const active = code === mood;
-              return (
-                <Link
-                  key={code ?? "all"}
-                  href={href({ ...keep, mood: code })}
-                  aria-current={active ? "page" : undefined}
-                  className={`nav-link ${active ? "text-ink" : "text-note hover:text-ink"}`}
-                >
-                  {code ? dict.options.moods[code].label : dict.gallery.all}
-                </Link>
-              );
-            })}
+          <nav aria-label={dict.recipe.mood} className="flex flex-wrap gap-x-1 gap-y-0.5 sm:gap-x-1.5 sm:gap-y-1">
+            {[undefined, ...MOODS].map((code) => (
+              <FilterLink
+                key={code ?? "all"}
+                href={href({ ...keep, mood: code })}
+                all={code === undefined}
+                active={code === mood}
+                swatch={code ? MOOD_COLORS[code] : undefined}
+              >
+                {code ? dict.options.moods[code].label : dict.gallery.all}
+              </FilterLink>
+            ))}
           </nav>
         </div>
-        <div className="flex items-baseline gap-x-5">
+        <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-x-5">
           <span aria-hidden className="edge w-20 shrink-0 text-note">{dict.recipe.spirit}</span>
-          <nav aria-label={dict.recipe.spirit} className="flex flex-wrap gap-x-5 text-body">
-            {[undefined, ...FILTERS].map((code) => {
-              const active = code === spirit;
-              return (
-                <Link
-                  key={code ?? "all"}
-                  href={href({ ...keep, spirit: code })}
-                  aria-current={active ? "page" : undefined}
-                  className={`nav-link ${active ? "text-ink" : "text-note hover:text-ink"}`}
-                >
-                  {code ? dict.vocab.spirits[code] : dict.gallery.all}
-                </Link>
-              );
-            })}
+          <nav aria-label={dict.recipe.spirit} className="flex flex-wrap gap-x-1 gap-y-0.5 sm:gap-x-1.5 sm:gap-y-1">
+            {[undefined, ...FILTERS].map((code) => (
+              <FilterLink
+                key={code ?? "all"}
+                href={href({ ...keep, spirit: code })}
+                all={code === undefined}
+                active={code === spirit}
+                
+              >
+                {code ? dict.vocab.spirits[code] : dict.gallery.all}
+              </FilterLink>
+            ))}
           </nav>
         </div>
-        <div className="flex items-baseline gap-x-5">
+        <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-x-5">
           <span aria-hidden className="edge w-20 shrink-0 text-note">{dict.recipe.strength}</span>
-          <nav aria-label={dict.recipe.strength} className="flex flex-wrap gap-x-5 text-body">
-            {[undefined, ...ALCOHOL_LEVELS].map((code) => {
-              const active = code === alcohol;
-              return (
-                <Link
-                  key={code ?? "all"}
-                  href={href({ ...keep, alcohol: code })}
-                  aria-current={active ? "page" : undefined}
-                  className={`nav-link ${active ? "text-ink" : "text-note hover:text-ink"}`}
-                >
-                  {code ? dict.vocab.alcohol[code] : dict.gallery.all}
-                </Link>
-              );
-            })}
+          <nav aria-label={dict.recipe.strength} className="flex flex-wrap gap-x-1 gap-y-0.5 sm:gap-x-1.5 sm:gap-y-1">
+            {[undefined, ...ALCOHOL_LEVELS].map((code) => (
+              <FilterLink
+                key={code ?? "all"}
+                href={href({ ...keep, alcohol: code })}
+                all={code === undefined}
+                active={code === alcohol}
+                
+              >
+                {code ? dict.vocab.alcohol[code] : dict.gallery.all}
+              </FilterLink>
+            ))}
           </nav>
         </div>
-        <div className="flex items-baseline gap-x-5">
+        <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-x-5">
           <span aria-hidden className="edge w-20 shrink-0 text-note">{dict.recipe.flavor}</span>
-          <nav aria-label={dict.recipe.flavor} className="flex flex-wrap gap-x-5 text-body">
-            {[undefined, ...FLAVOR_PROFILES].map((code) => {
-              const active = code === flavor;
-              return (
-                <Link
-                  key={code ?? "all"}
-                  href={href({ ...keep, flavor: code })}
-                  aria-current={active ? "page" : undefined}
-                  className={`nav-link ${active ? "text-ink" : "text-note hover:text-ink"}`}
-                >
-                  {code ? dict.vocab.flavors[code] : dict.gallery.all}
-                </Link>
-              );
-            })}
+          <nav aria-label={dict.recipe.flavor} className="flex flex-wrap gap-x-1 gap-y-0.5 sm:gap-x-1.5 sm:gap-y-1">
+            {[undefined, ...FLAVOR_PROFILES].map((code) => (
+              <FilterLink
+                key={code ?? "all"}
+                href={href({ ...keep, flavor: code })}
+                all={code === undefined}
+                active={code === flavor}
+                
+              >
+                {code ? dict.vocab.flavors[code] : dict.gallery.all}
+              </FilterLink>
+            ))}
           </nav>
         </div>
       </motion.div>
@@ -194,22 +224,28 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
               .filter((part): part is string => Boolean(part))
               .join(" · ");
             return (
-              <motion.li key={drink.slug} {...card(index % 4)} className="min-w-0">
+              <motion.li
+                key={drink.slug}
+                {...card(index % 4)}
+                className={`min-w-0 ${index < 2 ? "md:col-span-2" : ""}`}
+              >
                 <Link href={localizePath(`/cocktail/${drink.slug}`, locale)} className="group block h-full">
                   <Card className="h-full gap-0 overflow-visible rounded-none border-0 bg-transparent shadow-none before:hidden">
                     <Specimen
                       src={drink.thumbnailUrl}
                       alt={drink.name}
                       mood={drink.mood}
-                      sizes="(min-width: 768px) 25vw, 50vw"
+                      lifted={index < 2}
+                      transitionName={`drink-${drink.slug}`}
+                      sizes={index < 2 ? "(min-width: 768px) 48vw, 50vw" : "(min-width: 768px) 25vw, 50vw"}
                       priority={index < 4}
-                      className="aspect-[4/5]"
+                      className={index < 2 ? "aspect-[4/3] md:aspect-[16/10]" : "aspect-[4/5]"}
                     />
                     <CardHeader className="flex flex-1 flex-col gap-1 px-0 pt-4 pb-0">
-                      <CardTitle className="w-fit text-balance text-[1.0625rem] leading-snug font-medium tracking-[-0.01em] underline-offset-4 group-hover:underline" render={<h2 />}>
+                      <CardTitle className="w-fit text-balance font-display text-[1.25rem] leading-snug font-semibold tracking-[-0.005em] underline-offset-4 group-hover:underline" render={<h2 />}>
                         {drink.name}
                       </CardTitle>
-                      <CardDescription className="mt-auto text-pretty text-small text-note">{meta}</CardDescription>
+                      <CardDescription className="edge mt-auto text-note">{meta}</CardDescription>
                     </CardHeader>
                   </Card>
                 </Link>
@@ -225,6 +261,7 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
             {page.prevCursor && (
               <Button variant="secondary" render={<Link href={href({ ...keep, cursor: page.prevCursor })} />}>
                 <span aria-hidden>←</span> {dict.gallery.prev}
+                <LinkHint />
               </Button>
             )}
             {cursor && (
@@ -236,6 +273,7 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
           {page.nextCursor && (
             <Button variant="secondary" render={<Link href={href({ ...keep, cursor: page.nextCursor })} />}>
               {dict.gallery.next} <span className="arrow" aria-hidden>→</span>
+              <LinkHint />
             </Button>
           )}
         </div>

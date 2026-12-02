@@ -120,10 +120,10 @@ export default async function CocktailPage({ params }: PageProps<"/[lang]/cockta
                           className="aspect-[4/5]"
                         />
                         <CardHeader className="flex flex-1 flex-col gap-1 px-0 pt-4 pb-0">
-                          <CardTitle className="w-fit text-balance text-[1.0625rem] leading-snug font-medium tracking-[-0.01em] underline-offset-4 group-hover:underline" render={<h3 />}>
+                          <CardTitle className="w-fit text-balance font-display text-[1.25rem] leading-snug font-semibold tracking-[-0.005em] underline-offset-4 group-hover:underline" render={<h3 />}>
                             {other.name}
                           </CardTitle>
-                          <CardDescription className="mt-auto text-pretty text-small text-note">{meta}</CardDescription>
+                          <CardDescription className="edge mt-auto text-note">{meta}</CardDescription>
                         </CardHeader>
                       </Card>
                     </Link>

@@ -42,7 +42,7 @@ export function PourProgress({
         <ProgressIndicator
           className={cn(
             "rounded-none bg-ink transition-[width]",
-            done ? "duration-[240ms] ease-out" : "duration-1000 ease-linear",
+            done ? "duration-[var(--dur-feedback)] ease-out" : "duration-1000 ease-linear",
           )}
         />
       </ProgressTrack>

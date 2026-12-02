@@ -34,7 +34,7 @@ export default async function QuestionsPage({ params, searchParams }: PageProps<
   return (
     <Questionnaire
       locale={locale}
-      dict={{ questions: dict.questions, options: dict.options, vocab: dict.vocab }}
+      dict={{ questions: dict.questions, options: dict.options, vocab: dict.vocab, home: dict.home }}
       moodImages={moodImages}
       initialMood={(MOODS as readonly unknown[]).includes(mood) ? (mood as Mood) : null}
       again={again === "1"}

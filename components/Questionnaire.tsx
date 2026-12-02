@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { DrinkView } from "@/lib/db/drinks";
 import type { Dictionary } from "@/lib/dictionaries";
 import { format } from "@/lib/dictionaries";
@@ -37,12 +37,17 @@ import {
   SHAKER,
   SHAKER_REST,
   SHAKER_TRANSITION,
+  BEAT,
+  NUDGE,
+  STEP_SHIFT,
   enter,
+  notice,
   stepEnter,
   swap,
+  ticketFeed,
 } from "@/lib/motion";
 
-type Labels = Pick<Dictionary, "questions" | "options" | "vocab">;
+type Labels = Pick<Dictionary, "questions" | "options" | "vocab" | "home">;
 type Draft = Partial<Omit<Order, "locale" | "spirits" | "notes">> & { spirits: StockableSpirit[]; notes: string };
 /** Photographs of drinks already poured for each mood, used as the mood tiles. */
 export type MoodImages = Partial<Record<Mood, string[]>>;
@@ -58,9 +63,9 @@ const LEAVE_MS = DUR.exit * 1000;
 /** The beat after a pointer picks an answer, so the choice is seen to take. */
 const ADVANCE_MS = 120;
 /** The finished wait is shown for a moment before the drink's page opens. */
-const POURED_MS = 1000;
-/** How full the drawn glass is for each strength. */
-const FILL: Record<Order["strength"], number> = { none: 0, light: 0.3, medium: 0.55, strong: 0.85 };
+const POURED_MS = 1800;
+/** The still lifes on the answers, shot by scripts/build-question-art.ts. */
+const art = (name: string) => `/questions/${name}.webp`;
 
 interface SavedDraft {
   step: number;
@@ -145,6 +150,8 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
   const [draft, setDraft] = useState<Draft>(initial?.draft ?? EMPTY_DRAFT);
   const [pouring, setPouring] = useState(false);
   const [poured, setPoured] = useState(false);
+  // The drink as it is first read off the bartender's pad, printed on the ticket while the page opens.
+  const [printed, setPrinted] = useState<Printed | null>(null);
   const [error, setError] = useState<string | null>(null);
   // Which way the guest is moving through the questions; the step leaves and arrives that way.
   const [direction, setDirection] = useState<Direction | null>(null);
@@ -317,6 +324,14 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
     } catch {
       // The drink is poured either way; a stale draft only pre-fills the next order.
     }
+    // The recipe is already in hand: print its name and first lines on the ticket
+    // for the beat before the drink's page opens. Read defensively, a partial recipe prints less.
+    setPrinted({
+      name: drink.recipe.name?.[locale] ?? "",
+      lines: (drink.recipe.ingredients ?? []).slice(0, 5).map((item) =>
+        [item.name[locale], item.amount?.[locale], item.unit?.[locale]].filter(Boolean).join(" "),
+      ),
+    });
     setPoured(true);
     pouredTimer.current = window.setTimeout(() => router.push(localizePath(`/drink/${drink.id}`, locale)), POURED_MS);
   }
@@ -334,24 +349,55 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
   ];
   const answered = answers.filter((entry): entry is [number, string] => entry[0] < step && entry[1] !== null);
 
+  // What the live ticket prints: every line of the order, filled or still blank.
+  const ticketRows: TicketRow[] = [
+    { step: 0, term: dict.home.ticket.mood, value: draft.mood ? dict.options.moods[draft.mood].label : null },
+    { step: 1, term: dict.home.ticket.strength, value: draft.strength ? dict.options.strengths[draft.strength].label : null },
+    {
+      step: 2,
+      term: dict.home.ticket.spirits,
+      value: draft.spirits.length
+        ? draft.spirits.map((spirit) => dict.vocab.spirits[spirit]).join(locale === "cn" ? "、" : ", ")
+        : null,
+    },
+    { step: 2, term: dict.home.ticket.skill, value: draft.skill ? dict.options.skills[draft.skill].label : null },
+    { step: 3, term: dict.home.ticket.style, value: draft.style ? dict.options.styles[draft.style].label : null },
+  ];
+
   // Once a mood is chosen the whole page takes its colour.
   const field = draft.mood ? MOOD_COLORS[draft.mood] : undefined;
 
   return (
     <div data-bleed-end className="transition-colors duration-[var(--dur-field)] ease-out" style={{ backgroundColor: field }}>
       {pouring && draft.mood ? (
-        <Shaking dict={t.shaking} done={poured} />
+        <Shaking dict={t.shaking} done={poured} printed={printed} order={{ title: t.order, rows: ticketRows, step, total: STEPS.length, progress: format(t.progress, { n: step + 1, total: STEPS.length }) }} />
       ) : (
         // A full screen for every question, with the bar and the controls at its foot:
         // they hold their place while the questions above them change length.
-        <div className="frame flex min-h-[calc(100svh-4.5rem)] flex-col pt-8 pb-10 sm:min-h-[calc(100svh-5rem)]">
+        <div className="frame grid min-h-[calc(100svh-4.5rem)] grid-cols-1 gap-x-10 pt-8 pb-10 sm:min-h-[calc(100svh-5rem)] lg:grid-cols-12">
+          {/* The order as it is taken: a receipt that prints beside the questions
+              on a wide screen. On a phone the chips at the foot carry it. */}
+          <aside className="hidden lg:col-span-4 lg:row-span-2 lg:block lg:pt-8">
+            <div className="sticky top-24">
+              <OrderTicket
+                title={t.order}
+                rows={ticketRows}
+                step={step}
+                total={STEPS.length}
+                progress={format(t.progress, { n: step + 1, total: STEPS.length })}
+                onJump={go}
+              />
+              <p className="mt-4 text-small text-ink/60">{t.liveHint}</p>
+            </div>
+          </aside>
+          <div className="flex min-h-0 flex-col lg:col-span-8 lg:min-h-[calc(100svh-9rem)]">
           <DirectionContext.Provider value={direction}>
           <motion.form
             key={current}
             id="questionnaire"
             className="mt-4 lg:mt-8"
             initial={false}
-            animate={leaving ? { opacity: 0, x: leaving === "forward" ? -12 : 12 } : { opacity: 1, x: 0 }}
+            animate={leaving ? { opacity: 0, x: leaving === "forward" ? -STEP_SHIFT : STEP_SHIFT } : { opacity: 1, x: 0 }}
             transition={{ duration: LEAVE_MS / 1000, ease: EASE_IN }}
             onSubmit={(event) => {
               event.preventDefault();
@@ -386,12 +432,13 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
                       >
                         {moodImages[mood]?.[0] && (
                           <span className="absolute inset-[2%]">
-                            <Image src={moodImages[mood][0]} alt="" fill sizes="(min-width: 1024px) 16vw, (min-width: 640px) 33vw, 50vw" className="specimen transition-[scale] duration-[var(--dur-turn)] ease-out group-hover:scale-[1.03]" />
+                            <Image src={moodImages[mood][0]} alt="" fill sizes="(min-width: 1024px) 16vw, (min-width: 640px) 33vw, 50vw" className="specimen transition-[scale] duration-[var(--dur-turn)] ease-out group-hover:scale-[1.04]" />
                           </span>
                         )}
+                        <Picked />
                       </span>
                       <span className="mt-3 flex flex-col gap-0.5">
-                        <span className="w-fit text-lead font-medium underline-offset-4 group-has-checked:underline group-has-checked:decoration-2">
+                        <span className="w-fit font-display text-[clamp(1.375rem,1.15rem+0.6vw,1.75rem)] leading-tight font-semibold underline-offset-[6px] group-has-checked:underline group-has-checked:decoration-2">
                           {dict.options.moods[mood].label}
                         </span>
                         <span className="block text-small text-ink/70">{dict.options.moods[mood].note}</span>
@@ -413,10 +460,9 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
                       checked={draft.strength === strength}
                       onChange={() => update({ strength })}
                       onClick={advanceOnPointer}
+                      image={art(`strength-${strength}`)}
                       {...dict.options.strengths[strength]}
-                    >
-                      <Glass fill={FILL[strength]} />
-                    </Choice>
+                    />
                   ))}
                 </div>
               </Question>
@@ -426,10 +472,13 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
               <Question title={t.bar.title} hint={t.bar.hint}>
                 <Fieldset>
                   <FieldsetLegend className="text-lead font-medium">{t.bar.spirits}</FieldsetLegend>
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    {STOCKABLE_SPIRITS.map((spirit) => (
-                      <Toggle
+                  <div className="mt-4 grid grid-cols-4 gap-2 sm:grid-cols-7">
+                    {STOCKABLE_SPIRITS.map((spirit, index) => (
+                      <SpiritToggle
                         key={spirit}
+                        index={index}
+                        image={art(`spirit-${spirit}`)}
+                        label={dict.vocab.spirits[spirit]}
                         pressed={draft.spirits.includes(spirit)}
                         onPressedChange={(pressed) =>
                           update({
@@ -438,16 +487,13 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
                               : draft.spirits.filter((item) => item !== spirit),
                           })
                         }
-                        className="h-auto rounded-none border border-ink/15 bg-bone/55 px-4 py-2.5 text-[0.9375rem] hover:bg-bone/85 data-pressed:border-ink data-pressed:bg-ink data-pressed:text-bone sm:text-[0.9375rem]"
-                      >
-                        {dict.vocab.spirits[spirit]}
-                      </Toggle>
+                      />
                     ))}
                   </div>
                 </Fieldset>
-                <Fieldset className="mt-14">
+                <Fieldset className="mt-12">
                   <FieldsetLegend className="text-lead font-medium">{t.bar.skill}</FieldsetLegend>
-                  <div className="mt-4 grid gap-2 sm:grid-cols-3">
+                  <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
                     {SKILL_LEVELS.map((skill, index) => (
                       <Choice
                         key={skill}
@@ -455,6 +501,8 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
                         index={index}
                         checked={draft.skill === skill}
                         onChange={() => update({ skill })}
+                        image={art(`skill-${skill}`)}
+                        wide="skill"
                         {...dict.options.skills[skill]}
                       />
                     ))}
@@ -473,6 +521,8 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
                       index={index}
                       checked={draft.style === style}
                       onChange={() => update({ style })}
+                      image={art(`style-${style}`)}
+                      wide="style"
                       {...dict.options.styles[style]}
                     />
                   ))}
@@ -499,11 +549,18 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
               </Question>
             )}
 
-            {error && (
-              <Alert ref={errorRef} tabIndex={-1} variant="error" className="mt-10 rounded-none bg-bone/80 focus:outline-none">
-                <AlertDescription className="text-ink">{error}</AlertDescription>
-              </Alert>
-            )}
+            {/* A refused order arrives like any other note: a small rise and a fade,
+                and it leaves the same way when the guest changes an answer. The
+                margin sits on the wrapper so the exit takes it along. */}
+            <AnimatePresence initial={false}>
+              {error && (
+                <motion.div key="error" {...notice()} className="mt-10">
+                  <Alert ref={errorRef} tabIndex={-1} variant="error" className="rounded-none bg-bone/80 focus:outline-none">
+                    <AlertDescription className="text-ink">{error}</AlertDescription>
+                  </Alert>
+                </motion.div>
+              )}
+            </AnimatePresence>
 
           </motion.form>
           </DirectionContext.Provider>
@@ -512,13 +569,13 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
           <div className="mt-auto pt-10">
             {/* The order so far. The slot keeps a chip row's height whether or not
                 there is one, so nothing above or below it moves when it appears. */}
-            <ul className="mb-5 flex min-h-9 flex-wrap items-center gap-x-2 gap-y-2" aria-label={t.order}>
+            <ul className="mb-5 flex min-h-9 flex-wrap items-center gap-x-2 gap-y-2 lg:hidden" aria-label={t.order}>
               <li className={`mr-1 text-ink/70 ${answered.length === 0 ? "invisible" : ""}`}>{t.order}</li>
               <AnimatePresence initial={false}>
                 {answered.map(([index, label]) => (
                   <motion.li
                     key={index}
-                    initial={{ opacity: 0, y: 6 }}
+                    initial={{ opacity: 0, y: NUDGE }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, transition: { duration: DUR.exit, ease: EASE_IN } }}
                     transition={{ duration: DUR.feedback, ease: EASE_OUT }}
@@ -544,7 +601,7 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
               </ProgressTrack>
             </Progress>
             <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-center gap-6">
+              <div className="flex items-center gap-4 sm:gap-6">
                 {/* Back and Restart keep their places from the first question on:
                     showing them would otherwise shift the counter sideways. */}
                 <Button
@@ -555,8 +612,14 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
                   ← {t.back}
                 </Button>
                 <AnimatePresence initial={false} mode="wait">
-                  <motion.p key={step} {...swap()} className="edge text-ink/70">
-                    {format(t.progress, { n: step + 1, total: STEPS.length })}
+                  <motion.p
+                    key={step}
+                    {...swap()}
+                    className="flex items-baseline gap-1 whitespace-nowrap text-ink/70"
+                  >
+                    <span className="sr-only">{format(t.progress, { n: step + 1, total: STEPS.length })}</span>
+                    <span aria-hidden className="flourish text-[2.25rem] leading-none font-semibold text-ink">{step + 1}</span>
+                    <span aria-hidden className="num">/ {STEPS.length}</span>
                   </motion.p>
                 </AnimatePresence>
                 <Button
@@ -602,9 +665,87 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
               </div>
             </div>
           </div>
+          </div>
         </div>
       )}
     </div>
+  );
+}
+
+interface TicketRow {
+  /** The question this line answers, so a passed line can lead back to it. */
+  step: number;
+  term: string;
+  value: string | null;
+}
+
+/** The finished drink's name and first ingredient lines, as printed under the order. */
+interface Printed {
+  name: string;
+  lines: string[];
+}
+
+/**
+ * The order as the guest gives it: one receipt, printing a line as each
+ * question is answered and leaving the rest as a blank rule. It is the same
+ * paper as the home page's ticket, so the funnel speaks the site's language
+ * instead of asking the guest to fill in a form.
+ */
+function OrderTicket({
+  title,
+  rows,
+  step,
+  total,
+  progress,
+  onJump,
+}: {
+  title: string;
+  rows: TicketRow[];
+  step: number;
+  total: number;
+  progress: string;
+  /** Leads back to the question a printed line answers. Absent on the wait screen. */
+  onJump?: (step: number) => void;
+}) {
+  return (
+    <motion.div {...ticketFeed()} className="ticket">
+      <div className="flex items-baseline justify-between gap-4 border-b border-ink/75 pb-2.5">
+        <span className="edge text-note">{title}</span>
+        <span className="edge num">No. 0001</span>
+      </div>
+      <dl className="mt-5 space-y-3.5">
+        {rows.map((row) => {
+          const printed = row.value !== null;
+          return (
+            <div key={row.term} className="flex items-baseline gap-2">
+              <dt className="edge shrink-0 text-note">{row.term}</dt>
+              <span aria-hidden className="leader" />
+              <dd
+                className={`shrink-0 text-end text-[0.9375rem] font-medium transition-[color,opacity] duration-[var(--dur-feedback)] ease-out ${
+                  printed ? "" : "text-ink/25"
+                }`}
+              >
+                {row.value !== null && onJump && row.step < step ? (
+                  <button type="button" onClick={() => onJump(row.step)} className="link">
+                    {row.value}
+                  </button>
+                ) : (
+                  (row.value ?? "—")
+                )}
+              </dd>
+            </div>
+          );
+        })}
+      </dl>
+      <div className="mt-8 flex items-baseline justify-between gap-4 border-t border-ink/15 pt-3">
+        <span className="sr-only">{progress}</span>
+        <span aria-hidden className="flex items-baseline gap-1 text-ink/70">
+          <span className="flourish text-[1.75rem] leading-none font-semibold text-ink">{step + 1}</span>
+          <span className="num">/ {total}</span>
+        </span>
+      </div>
+      <div className="ticket-tear -mb-px mt-6" aria-hidden="true" />
+    </motion.div>
   );
 }
 
@@ -628,6 +769,62 @@ function Question({ title, hint, children }: { title: string; hint: string; chil
   );
 }
 
+/**
+ * The mark on a chosen answer: an ink box with the check drawn into it, the
+ * same box the wait screen ticks off. CSS only, so it follows `:checked` and
+ * `data-pressed` without a render.
+ */
+function Picked() {
+  return (
+    <span
+      aria-hidden
+      className="pointer-events-none absolute top-2.5 right-2.5 grid size-6 place-items-center bg-ink text-bone opacity-0 transition-opacity duration-[var(--dur-feedback)] ease-out group-has-checked:opacity-100 group-data-pressed:opacity-100"
+    >
+      <svg viewBox="0 0 10 10" className="size-3">
+        <path
+          d="M1.8 5.2 L4.1 7.3 L8.2 2.8"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinecap="square"
+          className="[stroke-dasharray:10] [stroke-dashoffset:10] transition-[stroke-dashoffset] duration-[var(--dur-feedback)] ease-out group-has-checked:[stroke-dashoffset:0] group-data-pressed:[stroke-dashoffset:0]"
+        />
+      </svg>
+    </span>
+  );
+}
+
+/**
+ * An answer photographed: the still life sits on the paper of the card under
+ * multiply, the name is set in the list's serif and the note in the sans. The
+ * photograph settles in once as the question arrives and leans in on hover.
+ */
+function Answer({ image, wide, index }: { image: string; wide?: "skill" | "style"; index: number }) {
+  return (
+    <span
+      className={`relative block overflow-hidden ${
+        wide === "style"
+          ? "aspect-[16/9] lg:aspect-[2/1]"
+          : wide === "skill"
+            ? "aspect-[16/10] max-sm:aspect-square max-sm:w-[38%] max-sm:shrink-0"
+            : "aspect-[4/3]"
+      }`}
+    >
+      <MotionImage
+        src={image}
+        alt=""
+        fill
+        sizes={wide ? "(min-width: 640px) 33vw, 100vw" : "(min-width: 1024px) 25vw, 50vw"}
+        className="specimen transition-[scale] duration-[var(--dur-turn)] ease-out group-hover:scale-[1.04]"
+        data-motion=""
+        initial={{ opacity: 0, scale: 1.02 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: DUR.develop, delay: Math.min(index, 3) * 0.04 + 0.08, ease: EASE_OUT }}
+      />
+    </span>
+  );
+}
+
 function Choice({
   name,
   index,
@@ -636,7 +833,8 @@ function Choice({
   checked,
   onChange,
   onClick,
-  children,
+  image,
+  wide,
 }: {
   name: string;
   index: number;
@@ -645,69 +843,68 @@ function Choice({
   checked: boolean;
   onChange: () => void;
   onClick?: (event: React.MouseEvent) => void;
-  children?: React.ReactNode;
+  image: string;
+  wide?: "skill" | "style";
 }) {
   const direction = useContext(DirectionContext);
   return (
     <motion.label
       {...stepEnter(direction, index)}
       onClick={onClick}
-      className="group flex cursor-pointer flex-col justify-between gap-6 bg-bone/90 p-5 transition-[background-color,color,scale] duration-[var(--dur-feedback)] ease-out hover:bg-bone active:scale-[0.98] has-checked:bg-ink has-checked:text-bone has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
+      className={`group relative flex cursor-pointer flex-col ${wide === "skill" ? "max-sm:flex-row max-sm:items-center" : ""} bg-bone/85 transition-[background-color,box-shadow,scale] duration-[var(--dur-feedback)] ease-out hover:bg-bone active:scale-[0.98] active:duration-[var(--dur-press)] has-checked:bg-bone has-checked:ring-2 has-checked:ring-ink has-checked:ring-inset has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink`}
     >
       <input type="radio" name={name} className="sr-only" checked={checked} onChange={onChange} />
-      {children}
-      <span>
-        <span className="block text-lead font-medium">{label}</span>
-        <span className="mt-1 block text-ink/70 transition-colors duration-[var(--dur-feedback)] ease-out group-has-checked:text-bone/70">{note}</span>
+      <Answer image={image} wide={wide} index={index} />
+      <Picked />
+      <span className={`block px-5 pt-1 pb-5 ${wide === "skill" ? "max-sm:py-4 max-sm:pl-1" : ""}`}>
+        <span className="block font-display text-[clamp(1.375rem,1.15rem+0.6vw,1.75rem)] leading-tight font-semibold">
+          {label}
+        </span>
+        <span className="mt-1.5 block text-ink/70">{note}</span>
       </span>
     </motion.label>
   );
 }
 
-/**
- * A tumbler drawn in SVG, filled to the strength asked for: the number is a
- * picture of the pour, not a bar chart. The liquid rises once, when the step
- * arrives, and holds still afterwards.
- */
-function Glass({ fill }: { fill: number }) {
-  const id = useId();
-  const reduce = useReducedMotion();
-  const bottom = 108;
-  const inner = 102;
+/** A bottle on the shelf: pressed in when the guest has it at home. */
+function SpiritToggle({
+  index,
+  image,
+  label,
+  pressed,
+  onPressedChange,
+}: {
+  index: number;
+  image: string;
+  label: string;
+  pressed: boolean;
+  onPressedChange: (pressed: boolean) => void;
+}) {
+  const direction = useContext(DirectionContext);
   return (
-    <svg viewBox="0 0 72 116" aria-hidden className="block h-28 w-[4.5rem]">
-      <defs>
-        <clipPath id={id}>
-          <path d="M10 6 H62 L55 104 Q54.6 108 50.6 108 H21.4 Q17.4 108 17 104 Z" />
-        </clipPath>
-      </defs>
-      <g clipPath={`url(#${id})`}>
-        <rect x="0" y="0" width="72" height="116" className="fill-current opacity-[0.05]" />
-        {/* The liquid rises by scaleY on a fixed shape: the path's geometry never
-            changes, so the glass only ever composites. */}
-        <motion.rect
-          x="0"
-          y={bottom - inner}
-          width="72"
-          height={inner}
-          className="fill-brand"
-          style={{ transformBox: "fill-box", transformOrigin: "50% 100%" }}
-          initial={{ scaleY: 0 }}
-          animate={{ scaleY: fill }}
-          transition={{ duration: reduce ? 0 : 0.5, delay: reduce ? 0 : 0.12, ease: EASE_OUT }}
-        />
-        {/* One soft light down the left of the glass. */}
-        <rect x="16" y="12" width="3" height="92" className="fill-bone/45" />
-      </g>
-      <path
-        d="M10 6 H62 L55 104 Q54.6 108 50.6 108 H21.4 Q17.4 108 17 104 Z"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        opacity="0.4"
-      />
-      <line x1="8" y1="6" x2="64" y2="6" stroke="currentColor" strokeWidth="1.5" opacity="0.55" />
-    </svg>
+    <motion.div {...stepEnter(direction, index)}>
+      <Toggle
+        pressed={pressed}
+        onPressedChange={onPressedChange}
+        className="group h-auto min-w-0 w-full flex-col gap-0 whitespace-normal rounded-none border-0 bg-bone/85 p-0 pb-3 sm:h-auto sm:min-w-0 text-[0.9375rem] font-medium transition-[background-color,box-shadow] duration-[var(--dur-feedback)] ease-out hover:bg-bone data-pressed:bg-bone data-pressed:ring-2 data-pressed:ring-ink data-pressed:ring-inset sm:text-[0.9375rem]"
+      >
+        <span className="relative block aspect-[3/4] w-full overflow-hidden">
+          <MotionImage
+            src={image}
+            alt=""
+            fill
+            sizes="(min-width: 640px) 14vw, 25vw"
+            className="specimen object-cover transition-[scale] duration-[var(--dur-turn)] ease-out group-hover:scale-[1.04]"
+            data-motion=""
+            initial={{ opacity: 0, scale: 1.02 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: DUR.develop, delay: Math.min(index, 3) * 0.04 + 0.08, ease: EASE_OUT }}
+          />
+          <Picked />
+        </span>
+        {label}
+      </Toggle>
+    </motion.div>
   );
 }
 
@@ -721,7 +918,17 @@ const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds
  * line, and a bar and a clock show the wait is alive. The bar slows as it goes
  * and only closes when the drink is really there.
  */
-function Shaking({ dict, done }: { dict: Labels["questions"]["shaking"]; done: boolean }) {
+function Shaking({
+  dict,
+  done,
+  printed,
+  order,
+}: {
+  dict: Labels["questions"]["shaking"];
+  done: boolean;
+  printed: Printed | null;
+  order: { title: string; rows: TicketRow[]; step: number; total: number; progress: string };
+}) {
   const reduce = useReducedMotion();
   const [elapsed, setElapsed] = useState(0);
   useEffect(() => {
@@ -750,61 +957,84 @@ function Shaking({ dict, done }: { dict: Labels["questions"]["shaking"]; done: b
         >
           {done ? dict.done : dict.title}
         </motion.h1>
-        <motion.ul {...enter(1)} className="mt-10 space-y-3 text-lead">
-          {dict.lines.map((line, index) => {
-            const state = index < active ? "done" : index === active ? "active" : "waiting";
-            return (
-              <li
-                key={line}
-                className={`flex items-center gap-4 transition-opacity duration-[var(--dur-feedback)] ease-out ${
-                  state === "waiting" ? "opacity-35" : ""
-                }`}
-              >
-                {/* A printed checklist: an empty box not yet reached, an outlined
-                    box pulsing for the line being worked, a filled box with the
-                    check drawn in it once the line is done. */}
-                <span
-                  aria-hidden
-                  className={`relative grid size-2.5 shrink-0 place-items-center border-[1.5px] transition-[background-color,border-color] duration-[var(--dur-feedback)] ease-out ${
-                    state === "waiting"
-                      ? "border-ink/35 bg-transparent"
-                      : state === "done"
-                        ? "border-ink bg-ink"
-                        : "border-ink bg-transparent"
+        {/* Once the drink exists, the worked lines give way to the receipt: the
+            name and the first ingredient lines, printed in the slot the guest is
+            already reading. On a phone this is the only place the recipe shows. */}
+        {done && printed ? (
+          <div className="mt-10" role="group" aria-label={printed.name}>
+            <motion.p {...enter(0)} className="font-display text-[1.75rem] leading-snug font-semibold">
+              {printed.name}
+            </motion.p>
+            <ul className="mt-4 space-y-2">
+              {printed.lines.map((line, index) => (
+                <motion.li key={`${line}-${index}`} {...enter(index + 1)} className="edge text-note">
+                  {line}
+                </motion.li>
+              ))}
+            </ul>
+          </div>
+        ) : (
+          <motion.ul {...enter(1)} className="mt-10 space-y-3 text-lead">
+            {dict.lines.map((line, index) => {
+              const state = index < active ? "done" : index === active ? "active" : "waiting";
+              return (
+                <li
+                  key={line}
+                  className={`flex items-center gap-4 transition-opacity duration-[var(--dur-feedback)] ease-out ${
+                    state === "waiting" ? "opacity-35" : ""
                   }`}
                 >
-                  {state === "active" && !reduce && (
-                    <motion.span
-                      className="absolute -inset-px border-[1.5px] border-ink"
-                      animate={{ opacity: [1, 0.25, 1] }}
-                      transition={{ duration: DUR.ambient, ease: EASE_IN_OUT, repeat: Infinity }}
-                    />
-                  )}
-                  {state === "done" && (
-                    <svg viewBox="0 0 10 10" className="size-2.5 text-bone">
-                      <motion.path
-                        d="M1.8 5.2 L4.1 7.3 L8.2 2.8"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.6"
-                        strokeLinecap="square"
-                        initial={{ pathLength: 0 }}
-                        animate={{ pathLength: 1 }}
-                        transition={{ duration: reduce ? 0 : 0.2, delay: reduce ? 0 : index * 0.05, ease: EASE_OUT }}
+                  {/* A printed checklist: an empty box not yet reached, an outlined
+                      box pulsing for the line being worked, a filled box with the
+                      check drawn in it once the line is done. */}
+                  <span
+                    aria-hidden
+                    className={`relative grid size-2.5 shrink-0 place-items-center border-[1.5px] transition-[background-color,border-color] duration-[var(--dur-feedback)] ease-out ${
+                      state === "waiting"
+                        ? "border-ink/35 bg-transparent"
+                        : state === "done"
+                          ? "border-ink bg-ink"
+                          : "border-ink bg-transparent"
+                    }`}
+                  >
+                    {state === "active" && !reduce && (
+                      <motion.span
+                        className="absolute -inset-px border-[1.5px] border-ink"
+                        animate={{ opacity: [1, 0.25, 1] }}
+                        transition={{ duration: DUR.ambient, ease: EASE_IN_OUT, repeat: Infinity }}
                       />
-                    </svg>
-                  )}
-                </span>
-                <span>{line}</span>
-              </li>
-            );
-          })}
-        </motion.ul>
+                    )}
+                    {state === "done" && (
+                      <svg viewBox="0 0 10 10" className="size-2.5 text-bone">
+                        <motion.path
+                          d="M1.8 5.2 L4.1 7.3 L8.2 2.8"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.6"
+                          strokeLinecap="square"
+                          initial={{ pathLength: 0 }}
+                          animate={{ pathLength: 1 }}
+                          transition={{ duration: reduce ? 0 : DUR.feedback, delay: reduce ? 0 : index * BEAT, ease: EASE_OUT }}
+                        />
+                      </svg>
+                    )}
+                  </span>
+                  <span>{line}</span>
+                </li>
+              );
+            })}
+          </motion.ul>
+        )}
         <motion.div {...enter(2)} className="mt-10 flex items-center gap-4" aria-hidden>
           <PourProgress done={done} seconds={40} elapsed={elapsed} className="flex-1" />
           <span className="num w-10 text-right text-ink/70">{clock(elapsed)}</span>
         </motion.div>
-        <motion.p {...enter(3)} className="mt-6 text-ink/70">{dict.note}</motion.p>
+        {!done && <motion.p {...enter(3)} className="mt-6 text-ink/70">{dict.note}</motion.p>}
+        {/* The order stays on the bar beside the work: the guest can read back
+            exactly what was asked for while the bartender writes. */}
+        <motion.div {...enter(4)} className="mt-10 hidden max-w-[24rem] sm:block">
+          <OrderTicket {...order} />
+        </motion.div>
       </div>
       <div className="relative mx-auto aspect-square w-full max-w-[560px] max-lg:max-w-[240px] lg:col-span-6 lg:col-start-7">
         {/* The animation sits on the photograph itself: a moving wrapper would be

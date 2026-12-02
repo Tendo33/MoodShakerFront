@@ -1,6 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { swap } from "@/lib/motion";
 import { Button } from "@/components/action-button";
 import { exportDrinks, importDrinks } from "@/lib/client";
 import type { Dictionary } from "@/lib/dictionaries";
@@ -91,8 +93,18 @@ export function BackupPanel({
           }}
         />
       </div>
-      <p role="status" className={message?.error ? "text-ink" : "text-note"}>
-        {message?.text}
+      {/* The line keeps its place whether or not there is news, and the news
+          crosses in rather than replacing the last one in the same frame. */}
+      <p role="status" className="min-h-6">
+        <AnimatePresence initial={false} mode="wait">
+          <motion.span
+            key={message?.text ?? "quiet"}
+            {...swap()}
+            className={`inline-block ${message?.error ? "text-ink" : "text-note"}`}
+          >
+            {message?.text}
+          </motion.span>
+        </AnimatePresence>
       </p>
     </div>
   );

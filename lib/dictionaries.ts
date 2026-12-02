@@ -56,6 +56,7 @@ export interface Dictionary {
   questions: {
     progress: string;
     order: string;
+    liveHint: string;
     back: string;
     next: string;
     submit: string;
@@ -92,7 +93,11 @@ export interface Dictionary {
     | "why"
     | "substitute"
     | "tip"
-    | "alternative",
+    | "alternative"
+    | "measure"
+    | "measureAsWritten"
+    | "measureOz"
+    | "measureTbsp",
     string
   >;
   drink: Record<
@@ -121,6 +126,10 @@ export interface Dictionary {
     | "share"
     | "sharing"
     | "shared"
+    | "sharePreview"
+    | "shareHint"
+    | "shareSave"
+    | "shareClose"
     | "again"
     | "retry"
     | "fromMenu"

@@ -18,8 +18,11 @@ export function DevelopedImage({ className = "", alt, ...props }: ImageProps) {
       onLoad={() => setLoaded(true)}
       // A picture that fails must not stay invisible: show whatever the browser shows.
       onError={() => setLoaded(true)}
-      className={`${className} transition-[opacity,scale] duration-[var(--dur-develop)] ease-out motion-reduce:transition-none ${
-        loaded ? "scale-100 opacity-100" : "scale-[1.02] opacity-0"
+      // A print in the developer: it arrives soft, a little over-exposed and a
+      // touch large, and settles sharp. The filter is named in the transition
+      // list so blur and exposure ease on the develop clock with the fade.
+      className={`${className} transition-[opacity,scale,filter] duration-[var(--dur-develop)] ease-out motion-reduce:transition-none ${
+        loaded ? "scale-100 opacity-100 blur-0 brightness-100" : "scale-[1.03] opacity-0 blur-[10px] brightness-110"
       }`}
     />
   );

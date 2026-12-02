@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Hanken_Grotesk, JetBrains_Mono, Noto_Sans_SC } from "next/font/google";
+import { Bodoni_Moda, Hanken_Grotesk, JetBrains_Mono, Noto_Sans_SC, Noto_Serif_SC } from "next/font/google";
 import { headers } from "next/headers";
 import { DEFAULT_LOCALE, HTML_LANG, isLocale } from "@/lib/i18n";
 import { MotionRoot } from "@/components/MotionRoot";
@@ -22,6 +22,24 @@ const notoSansSC = Noto_Sans_SC({
   weight: ["400", "500", "600"],
   preload: false,
   variable: "--font-noto-sans-sc",
+});
+
+// The bar's voice: headlines are set like a cocktail list, a high-contrast
+// Didone in Latin with an optical-size axis, so it stays fine at 6rem and
+// sturdy at 1.5rem. The italic is the flourish — a number, a "No." — never a paragraph.
+const bodoni = Bodoni_Moda({
+  subsets: ["latin"],
+  style: ["normal", "italic"],
+  axes: ["opsz"],
+  variable: "--font-bodoni",
+});
+
+// Chinese headlines in Song, the Chinese counterpart of a Didone: the same
+// contrast between hairline and stem. Sliced by unicode-range like the sans.
+const notoSerifSC = Noto_Serif_SC({
+  weight: ["500", "600", "700"],
+  preload: false,
+  variable: "--font-noto-serif-sc",
 });
 
 // The ticket's own voice: every line a guest would read on the paper —
@@ -57,7 +75,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html
       lang={HTML_LANG[isLocale(locale) ? locale : DEFAULT_LOCALE]}
-      className={`${hanken.variable} ${notoSansSC.variable} ${jetbrainsMono.variable}`}
+      className={`${hanken.variable} ${notoSansSC.variable} ${bodoni.variable} ${notoSerifSC.variable} ${jetbrainsMono.variable}`}
     >
       <body>
         {/* Entrances start from a hidden state written into the HTML; without script nothing would show them. */}

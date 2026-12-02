@@ -33,3 +33,39 @@ test("each duration belongs to one class of change", () => {
   assert.ok(DUR.enter >= 0.5 && DUR.enter <= 0.62);
   assert.equal(DUR.ambient, 1.6);
 });
+
+test("the two CSS states added for leaving and waiting run on the clock", () => {
+  // The withdraw dialog is the one entrance CSS owns, and the pending hint is
+  // the one looping pulse CSS owns; both must name a token, not a one-off time.
+  assert.match(css, /dialog \{[^}]*var\(--dur-exit\)/, "the dialog should leave on --dur-exit");
+  assert.match(css, /dialog\[open\] \{[^}]*var\(--dur-feedback\)/, "the dialog should arrive on --dur-feedback");
+  assert.match(
+    css,
+    /\.link-hint\[data-pending\] \{[^}]*var\(--dur-ambient\)/,
+    "the pending hint should pulse on --dur-ambient",
+  );
+});
+
+test("neither CSS state moves when motion is reduced", () => {
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*dialog,/, "the dialog must not animate");
+  assert.match(
+    css,
+    /@media \(prefers-reduced-motion: reduce\) \{\s*dialog,[\s\S]*?\.link-hint\[data-pending\]/,
+    "the pending hint must not pulse",
+  );
+});
+
+test("every drawn check uses the feedback clock", () => {
+  // One tick, one clock: the wait screen, the answer photographs and the
+  // ingredient list draw the same path at the same speed, never on `turn` and
+  // never on a duration invented at the call site.
+  for (const file of ["Questionnaire.tsx", "IngredientChecklist.tsx", "DrinkClient.tsx"]) {
+    const source = readFileSync(new URL(`../../components/${file}`, import.meta.url), "utf8");
+    const lines = source.split("\n").filter((line) => line.includes("stroke-dashoffset") || line.includes("pathLength"));
+    assert.ok(lines.length > 0, `${file} should still draw a check`);
+    for (const line of lines) {
+      assert.ok(!line.includes("--dur-turn"), `${file} draws a check on the turn clock: ${line.trim()}`);
+      assert.ok(!/duration:\s*0\.2\b/.test(line), `${file} draws a check on a one-off duration: ${line.trim()}`);
+    }
+  }
+});
