@@ -7,11 +7,9 @@ import type { Mood } from "@/lib/domain/vocabulary";
 import { moodColor } from "@/lib/moods";
 
 /**
- * A drink cut out on a real alpha channel, standing on the colour of the mood
- * it was poured for. The field is the page; the glass keeps its own light, so
- * a clear highball no longer takes the green of its field. Inside a link
- * (`group`), the glass comes forward on hover while the field stays where it
- * is — the depth cue is the glass's, never the colour's.
+ * A drink photographed on white, standing on the colour of the mood it was
+ * poured for. `.specimen` multiplies the white away. Inside a link (`group`),
+ * the glass comes forward on hover while the field stays where it is.
  */
 export function Specimen({
   src,
@@ -20,7 +18,6 @@ export function Specimen({
   sizes,
   priority,
   develop,
-  lifted,
   className = "aspect-[4/5]",
   entrance,
   overlay,
@@ -34,7 +31,7 @@ export function Specimen({
   priority?: boolean;
   /** Fade the photograph in once it has loaded. Needs script, so only for pages rendered in the browser. */
   develop?: boolean;
-  /** A contact shadow under the glass, for the pictures that have to read as standing on the desk. */
+  /** Accepted from callers. A shadow on these photographs would trace the file's rectangle, so it is not drawn. */
   lifted?: boolean;
   className?: string;
   /** Entrance of the whole field. The glass sits inside it, so field and drink arrive as one. */
@@ -45,7 +42,7 @@ export function Specimen({
   transitionName?: string;
   children?: React.ReactNode;
 }) {
-  const picture = lifted ? "specimen specimen-lifted" : "specimen";
+  const picture = "specimen";
   const hover = "transition-[scale] duration-[var(--dur-turn)] ease-out group-hover:scale-[1.03]";
 
   const field = (

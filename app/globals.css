@@ -442,18 +442,27 @@
     translate: 2px 0;
   }
 
-  /* A drink cut out on a real alpha channel, standing on its mood's field.
-     Nothing is multiplied into the paper any more: the glass keeps its own
-     light, and the field shows through the transparency between its edges. */
+  /* A drink photographed on white, laid on its mood's field. Multiply drops
+     the white and leaves the glass alone, including a white head of foam.
+     Stage stills and question art are already cut out, so they opt out.
+     Match the file path. The bare word "shaker" also sits inside
+     img.moodshaker.de, and that match turns multiply off on every drink. */
   .specimen {
     object-fit: contain;
+    mix-blend-mode: multiply;
   }
-  /* The glass that has to read as standing on the desk rather than pasted on
-     it. Only a handful of pictures get this: a drop shadow on a transparent
-     photograph follows its silhouette, so it is the real thing, but it is not
-     free and the menu's twenty tiles do not need it. */
+  img.specimen[src*="stages%2Fshaker"],
+  img.specimen[src*="stages/shaker"],
+  img.specimen[src*="stages%2Fingredients"],
+  img.specimen[src*="stages/ingredients"],
+  img.specimen[src*="questions%2F"],
+  img.specimen[src*="questions/"] {
+    mix-blend-mode: normal;
+  }
+  /* A contact shadow on a white photograph traces the rectangle of the file.
+     Kept as a no-op so older markup that still names it does not draw that box. */
   .specimen-lifted {
-    filter: drop-shadow(0 0.5rem 0.9rem rgb(26 24 21 / 0.18));
+    filter: none;
   }
 
   .num {

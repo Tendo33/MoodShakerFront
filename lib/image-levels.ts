@@ -3,17 +3,62 @@ import sharp from "sharp";
 /**
  * Preparing a studio photograph of a drink for the site.
  *
- * The provider shoots every drink on seamless white. The old preparation kept
- * that white and leaned on `mix-blend-mode: multiply` to drop it into the mood
- * field, which also multiplied the drink itself: a clear gin & tonic took the
- * green of its field, and an amber toddy went grey on blue. This module now
- * cuts the subject out instead, so a glass sits on the colour as a real cut-out
- * with its own transparency, and the page draws a contact shadow beneath it.
+ * The provider shoots every drink on seamless white. A stored drink keeps that
+ * white. The page lays it on the mood field with `mix-blend-mode: multiply`,
+ * which drops the white and leaves the glass. Cutting the white out instead
+ * also deletes anything white on the drink: the head on an amaretto sour, a
+ * pale foam, a bright rim. `whitenBackground` is what gets stored.
  *
- * The cut is deliberately conservative. It floods only white that is reachable
- * from the border, so highlights inside the glass stay part of the subject, and
- * it keeps a matte a little wider than the ink so the rim is not a stamp's edge.
+ * `cutOut` is still here for still lifes that were already cut. It floods only
+ * white that is reachable from the border, so a highlight enclosed by the
+ * glass stays, and it keeps a matte a little wider than the ink.
  */
+
+/** How much of each side is faded out, as a share of that side. */
+const EDGE = 0.06;
+
+/**
+ * A white frame, opaque at the rim and clear a little way in. A cast shadow or
+ * a reflection that runs off the photograph would otherwise end in a straight
+ * line where the picture stops, visible once it is laid on a coloured field.
+ */
+function edgeFade(width: number, height: number): Buffer {
+  const side = (id: string, x1: number, y1: number, x2: number, y2: number, rect: string) =>
+    `<linearGradient id="${id}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}">` +
+    `<stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>` +
+    `<rect ${rect} fill="url(#${id})"/>`;
+  const w = Math.round(width * EDGE);
+  const h = Math.round(height * EDGE);
+
+  return Buffer.from(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">` +
+      side("l", 0, 0, 1, 0, `x="0" y="0" width="${w}" height="${height}"`) +
+      side("r", 1, 0, 0, 0, `x="${width - w}" y="0" width="${w}" height="${height}"`) +
+      side("t", 0, 0, 0, 1, `x="0" y="0" width="${width}" height="${h}"`) +
+      side("b", 0, 1, 0, 0, `x="0" y="${height - h}" width="${width}" height="${h}"`) +
+      `</svg>`,
+  );
+}
+
+/** Fades the rim of a photograph to white. */
+export async function fadeEdges(source: Buffer): Promise<Buffer> {
+  const { width, height } = await sharp(source).metadata();
+  if (!width || !height) return source;
+  return sharp(source)
+    .flatten({ background: "#ffffff" })
+    .composite([{ input: edgeFade(width, height) }])
+    .png()
+    .toBuffer();
+}
+
+/**
+ * What a new drink photograph is stored as. Lifts near-white to white, sets
+ * the glass at the house size, then fades the rim. The page multiplies the
+ * result onto its mood field.
+ */
+export async function whitenBackground(source: Buffer): Promise<Buffer> {
+  return fadeEdges(await frameSubject(await sharp(source).linear(1.12, 0).png().toBuffer()));
+}
 
 /** A pixel this light and this neutral belongs to the backdrop. */
 const BACKDROP = 242;

@@ -252,7 +252,7 @@ export function MoodPlinth({
                       fill
                       priority={drink === active}
                       sizes="(min-width: 1024px) 45vw, 100vw"
-                      className="specimen specimen-lifted transition-[scale] duration-[var(--dur-turn)] ease-out group-hover:scale-[1.03]"
+                      className="specimen transition-[scale] duration-[var(--dur-turn)] ease-out group-hover:scale-[1.03]"
                     />
                   </Link>
                 </motion.div>

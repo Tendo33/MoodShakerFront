@@ -25,10 +25,10 @@ Song, the faces of a printed drinks list, not a Fraunces.
 The six fields are calibrated in OKLCH (L 0.82-0.88, C 0.03-0.11) so side by
 side they read as one ink set: sage, saffron, smoke blue, dried rose, lime leaf,
 flax. `lib/moods.ts` holds the hex and its oklch twin, and `tests/lib/moods.test.ts`
-fails when the stylesheet drifts from it. A drink stands on its field as a cut-out
-on a real alpha channel (`.specimen`); nothing is multiplied, so a clear glass
-keeps its own colour. `.specimen-lifted` adds a contact shadow that follows the
-silhouette, for the few large plates only.
+fails when the stylesheet drifts from it. A drink is a white-backdrop photograph
+laid on its field with `mix-blend-mode: multiply` (`.specimen`). Cutting
+the white out also removes white that belongs to the drink, such as a head of
+foam. Stage stills and question art stay cut out and do not multiply.
 
 ## Type
 
@@ -246,11 +246,10 @@ colours includes `color`, or the label flips a frame before the fill.
 ## Pictures
 
 - Generated drinks are shot by `buildImagePrompt` as studio specimens on pure
-  white, then prepared by `preparePhotograph` in `lib/image-levels.ts`: lifted,
-  framed at the house size, and cut out on a real alpha channel. The cut floods
-  from the border, so highlights inside the glass stay, and the white it removed
-  is subtracted from the edge pixels. The shoot stays on white because the cut
-  needs a clean backdrop; WebP is written with `alphaQuality`.
+  white, then prepared by `whitenBackground` in `lib/image-levels.ts`: lifted,
+  framed at the house size, and faded at the rim. The page multiplies that white
+  away. A cut would also take the white head off a sour. WebP is written with
+  `alphaQuality` so a still life that does have a matte keeps it.
 - Seed drinks live in `public/drinks/`, named by slug and a hash of the picture.
 - The provider's "AI 生成" mark is left in place; the footer says the photographs
   are AI-generated.

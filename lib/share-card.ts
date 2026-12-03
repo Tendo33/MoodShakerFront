@@ -88,12 +88,14 @@ export async function renderShareCard(
   const box = address ? 620 : 700;
   const pictureTop = address ? 24 : 40;
 
-  // The drink is a cut-out on alpha, so it draws straight onto the field.
+  // The drink, with its white backdrop multiplied away into the field.
   if (image) {
     const scale = Math.min(box / image.width, box / image.height);
     const w = image.width * scale;
     const h = image.height * scale;
+    ctx.globalCompositeOperation = "multiply";
     ctx.drawImage(image, (WIDTH - w) / 2, pictureTop + (box - h) / 2, w, h);
+    ctx.globalCompositeOperation = "source-over";
   }
 
   ctx.fillStyle = INK;

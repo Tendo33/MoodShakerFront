@@ -3,8 +3,8 @@ import type { Mood } from "@/lib/domain/vocabulary";
 /**
  * The six mood fields, as printing spot inks.
  *
- * Every drink is shown as a cut-out specimen on the colour of the mood it was
- * poured for, so the palette is a piece of the product, not decoration. The six
+ * Every drink is a white-backdrop photograph laid on the colour of the mood it
+ * was poured for, so the palette is a piece of the product, not decoration. The six
  * are calibrated in OKLCH on one lightness plane (L 0.82–0.88) with low chroma
  * (C 0.03–0.11): side by side they read as one ink set rather than a colour
  * swatch fan. The hex values are those OKLCH coordinates converted to sRGB, and

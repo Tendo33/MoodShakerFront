@@ -3,7 +3,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { AwsClient } from "aws4fetch";
 import sharp from "sharp";
-import { preparePhotograph } from "@/lib/image-levels";
+import { whitenBackground } from "@/lib/image-levels";
 
 /**
  * Generated images are transcoded to WebP and stored in R2. SiliconFlow hands
@@ -149,7 +149,7 @@ export function assertStorageConfigured(): void {
 
 /** Downloads, transcodes and uploads both sizes. Rejects rather than returning a temporary URL. */
 export async function storeImage(drinkId: string, sourceUrl: string) {
-  const source = await preparePhotograph(await download(sourceUrl));
+  const source = await whitenBackground(await download(sourceUrl));
 
   let full: Buffer;
   let thumb: Buffer;
