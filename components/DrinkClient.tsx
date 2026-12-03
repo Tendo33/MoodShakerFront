@@ -227,19 +227,23 @@ export function DrinkClient({
       // colour when this browser poured the drink: arriving from the questionnaire,
       // the colour never changes and the recipe settles into the outline.
       <motion.div key="loading" exit={screenExit} role="status" aria-live="polite">
-        <div className="frame grid gap-x-8 gap-y-6 py-8 opacity-100 motion-safe:opacity-0 motion-safe:[animation:skeleton-in_var(--dur-feedback)_var(--ease-out)_200ms_forwards] lg:grid-cols-12 lg:py-12">
-          <div className="order-2 aspect-square md:max-lg:aspect-[16/10] lg:order-none lg:col-span-6 lg:aspect-[4/5]" />
-          <div className="order-1 flex flex-col gap-4 lg:order-none lg:col-span-6 lg:col-start-7 lg:self-end lg:pl-6 lg:pb-24">
+        <div className="bg-bone">
+        <div className="sheet grid gap-x-12 gap-y-6 py-8 opacity-100 motion-safe:opacity-0 motion-safe:[animation:skeleton-in_var(--dur-feedback)_var(--ease-out)_200ms_forwards] lg:grid-cols-[22rem_minmax(0,1fr)] lg:py-12">
+          <div
+            className="order-2 aspect-[4/3] w-full lg:order-none lg:aspect-[4/5]"
+            style={{ backgroundColor: fieldColor }}
+          />
+          <div className="order-1 flex flex-col gap-4 lg:order-none">
             <Skeleton className="h-12 w-2/3 rounded-none" />
             <Skeleton className="h-4 w-1/4 rounded-none [animation-delay:80ms]" />
             <Skeleton className="mt-5 h-5 w-full rounded-none [animation-delay:160ms]" />
             <Skeleton className="h-5 w-5/6 rounded-none [animation-delay:240ms]" />
             {/* The ticket's outline, so the recipe settles into it instead of shifting the page. */}
-            <div className="mt-8 border border-ink/12 bg-bone/45">
-              <div className="border-b border-ink/15 px-4 py-4">
+            <div className="ticket mt-5 pb-6">
+              <div className="border-b border-ink/15 pb-2">
                 <Skeleton className="h-5 w-1/4 rounded-none bg-bone/70" />
               </div>
-              <div className="space-y-4 px-4 py-4">
+              <div className="mt-3 space-y-2">
                 {[0, 1, 2, 3].map((row) => (
                   <div key={row} className="flex items-baseline justify-between gap-6">
                     <Skeleton className="h-3 w-1/4 rounded-none bg-bone/70" />
@@ -249,6 +253,7 @@ export function DrinkClient({
               </div>
             </div>
           </div>
+        </div>
         </div>
         <span className="sr-only">{t.loading}</span>
       </motion.div>
@@ -351,7 +356,7 @@ export function DrinkClient({
           The labels never change while work runs — a fixed slot beside the label
           carries the spinner, then the check — so the row never reflows and the
           guest keeps the button they pressed. */}
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-3">
         <Button
           type="button"
           variant={!drink.published && canPublish ? "secondary" : undefined}

@@ -374,7 +374,7 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
       ) : (
         // A full screen for every question, with the bar and the controls at its foot:
         // they hold their place while the questions above them change length.
-        <div className="frame grid min-h-[calc(100svh-4.5rem)] grid-cols-1 gap-x-10 pt-8 pb-10 sm:min-h-[calc(100svh-5rem)] lg:grid-cols-12">
+        <div className="frame grid grid-cols-1 gap-x-10 pt-8 pb-16 lg:grid-cols-12">
           {/* The order as it is taken: a receipt that prints beside the questions
               on a wide screen. On a phone the chips at the foot carry it. */}
           <aside className="hidden lg:col-span-4 lg:row-span-2 lg:block lg:pt-8">
@@ -390,7 +390,7 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
               <p className="mt-4 text-small text-ink/60">{t.liveHint}</p>
             </div>
           </aside>
-          <div className="flex min-h-0 flex-col lg:col-span-8 lg:min-h-[calc(100svh-9rem)]">
+          <div className="flex flex-col lg:col-span-8">
           <DirectionContext.Provider value={direction}>
           <motion.form
             key={current}
@@ -408,7 +408,7 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
           >
             {current === "mood" && (
               <Question title={t.mood.title} hint={t.mood.hint}>
-                <div role="radiogroup" aria-labelledby="question-title" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+                <div role="radiogroup" aria-labelledby="question-title" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                   {MOODS.map((mood, index) => (
                     <motion.label
                       key={mood}
@@ -427,7 +427,7 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
                           takes an ink edge, and its name is underlined — three quiet
                           signals instead of a moving dot. */}
                       <span
-                        className="relative block aspect-[5/4] overflow-hidden transition-[scale,box-shadow] duration-[var(--dur-feedback)] ease-out group-has-checked:scale-[0.97] group-has-checked:ring-2 group-has-checked:ring-ink group-has-checked:ring-inset lg:aspect-[3/4]"
+                        className="relative block aspect-square overflow-hidden transition-[scale,box-shadow] duration-[var(--dur-feedback)] ease-out group-has-checked:scale-[0.97] group-has-checked:ring-2 group-has-checked:ring-ink group-has-checked:ring-inset"
                         style={{ backgroundColor: MOOD_COLORS[mood] }}
                       >
                         {moodImages[mood]?.[0] && (
@@ -438,7 +438,7 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
                         <Picked />
                       </span>
                       <span className="mt-3 flex flex-col gap-0.5">
-                        <span className="w-fit font-display text-[clamp(1.375rem,1.15rem+0.6vw,1.75rem)] leading-tight font-semibold underline-offset-[6px] group-has-checked:underline group-has-checked:decoration-2">
+                        <span className="w-fit font-display text-[clamp(1.125rem,1.05rem+0.25vw,1.375rem)] leading-snug font-semibold underline-offset-[6px] group-has-checked:underline group-has-checked:decoration-2">
                           {dict.options.moods[mood].label}
                         </span>
                         <span className="block text-small text-ink/70">{dict.options.moods[mood].note}</span>
@@ -566,7 +566,7 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
           </DirectionContext.Provider>
 
           {/* Outside the keyed form, so the bar and the controls stay put while the question turns. */}
-          <div className="mt-auto pt-10">
+          <div className="pt-12">
             {/* The order so far. The slot keeps a chip row's height whether or not
                 there is one, so nothing above or below it moves when it appears. */}
             <ul className="mb-5 flex min-h-9 flex-wrap items-center gap-x-2 gap-y-2 lg:hidden" aria-label={t.order}>
@@ -803,11 +803,9 @@ function Answer({ image, wide, index }: { image: string; wide?: "skill" | "style
   return (
     <span
       className={`relative block overflow-hidden ${
-        wide === "style"
-          ? "aspect-[16/9] lg:aspect-[2/1]"
-          : wide === "skill"
-            ? "aspect-[16/10] max-sm:aspect-square max-sm:w-[38%] max-sm:shrink-0"
-            : "aspect-[4/3]"
+        wide === "skill"
+          ? "aspect-[4/3] max-sm:aspect-square max-sm:w-[38%] max-sm:shrink-0"
+          : "aspect-[4/3]"
       }`}
     >
       <MotionImage
@@ -857,7 +855,7 @@ function Choice({
       <Answer image={image} wide={wide} index={index} />
       <Picked />
       <span className={`block px-5 pt-1 pb-5 ${wide === "skill" ? "max-sm:py-4 max-sm:pl-1" : ""}`}>
-        <span className="block font-display text-[clamp(1.375rem,1.15rem+0.6vw,1.75rem)] leading-tight font-semibold">
+        <span className="block font-display text-[clamp(1.125rem,1.05rem+0.25vw,1.375rem)] leading-snug font-semibold">
           {label}
         </span>
         <span className="mt-1.5 block text-ink/70">{note}</span>
@@ -1036,7 +1034,7 @@ function Shaking({
           <OrderTicket {...order} />
         </motion.div>
       </div>
-      <div className="relative mx-auto aspect-square w-full max-w-[560px] max-lg:max-w-[240px] lg:col-span-6 lg:col-start-7">
+      <div className="relative mx-auto aspect-square w-full max-w-[32rem] max-lg:max-w-[240px] lg:col-span-6 lg:col-start-7">
         {/* The animation sits on the photograph itself: a moving wrapper would be
             composited on its own, and the white backdrop would cross the field as a square. */}
         <MotionImage

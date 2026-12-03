@@ -88,18 +88,18 @@ export default async function CocktailPage({ params }: PageProps<"/[lang]/cockta
           </div>
         }
         more={
-          <section className="frame mt-[clamp(120px,18vh,220px)]" aria-labelledby="more-heading">
+          <section className="sheet section-gap" aria-labelledby="more-heading">
             <div className="flex flex-wrap items-baseline justify-between gap-4">
               <motion.h2 {...reveal(0)} id="more-heading" className="text-section">
                 {mood && onlySameMood
                   ? format(dict.detail.moreForMood, { mood: dict.options.moods[mood].label })
                   : dict.detail.more}
               </motion.h2>
-              <Link href={localizePath("/gallery", locale)} className="link py-2 text-lead">
+              <Link href={localizePath("/gallery", locale)} className="link py-2">
                 {dict.detail.back} →
               </Link>
             </div>
-            <ul className="mt-12 grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-4 lg:gap-x-6">
+            <ul className="mt-8 grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-4 lg:gap-x-5">
               {others.map((other, index) => {
                 const meta = [
                   dict.vocab.spirits[other.baseSpirit],
@@ -119,8 +119,8 @@ export default async function CocktailPage({ params }: PageProps<"/[lang]/cockta
                           sizes="(min-width: 1024px) 25vw, 50vw"
                           className="aspect-[4/5]"
                         />
-                        <CardHeader className="flex flex-1 flex-col gap-1 px-0 pt-4 pb-0">
-                          <CardTitle className="w-fit text-balance font-display text-[1.25rem] leading-snug font-semibold tracking-[-0.005em] underline-offset-4 group-hover:underline" render={<h3 />}>
+                        <CardHeader className="flex flex-1 flex-col gap-1 px-0 pt-3 pb-0">
+                          <CardTitle className="caption w-fit text-balance underline-offset-4 group-hover:underline" render={<h3 />}>
                             {other.name}
                           </CardTitle>
                           <CardDescription className="edge mt-auto text-note">{meta}</CardDescription>

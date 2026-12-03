@@ -40,7 +40,7 @@ export function RecentDrinks({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: DUR.feedback, ease: EASE_OUT }}
-      className="frame mt-[clamp(120px,18vh,240px)]"
+      className="frame section-gap"
       aria-labelledby="yours-heading"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-4">
@@ -72,7 +72,7 @@ export function RecentDrinks({
               className="group flex min-h-11 items-center gap-3 border border-ink/20 px-4 py-2 transition-[border-color,background-color] duration-[var(--dur-feedback)] ease-out hover:border-ink hover:bg-surface"
             >
               <span aria-hidden className="edge num text-note">{String(index + 1).padStart(2, "0")}</span>
-              <span className="text-[1.0625rem] leading-snug font-medium underline-offset-4 group-hover:underline">
+              <span className="caption underline-offset-4 group-hover:underline">
                 {drink.name?.[locale] ?? drink.id}
               </span>
             </Link>
