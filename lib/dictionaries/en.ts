@@ -154,7 +154,6 @@ export const en: Dictionary = {
     strength: "Strength",
     flavor: "Flavour",
     mood: "Mood",
-    why: "Why this one",
     substitute: "or use",
     tip: "Tip",
     alternative: "or",

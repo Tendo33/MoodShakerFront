@@ -105,7 +105,7 @@ export function MoodPlinth({
     <div className="grid gap-6 lg:grid-cols-12 lg:gap-x-8 lg:gap-y-12">
       {/* One column that spans both rows and centres itself against the plinth:
           `contents` on small screens keeps the mobile order lede, drink, picker. */}
-      <div className="max-lg:contents lg:col-span-5 lg:row-span-2 lg:flex lg:flex-col lg:justify-center">
+      <div className="max-lg:contents lg:col-span-6 lg:row-span-2 lg:flex lg:flex-col lg:justify-center">
         <div className="@container order-1">
           <motion.h1 {...enter(0)}
             id="home-title"
@@ -202,7 +202,7 @@ export function MoodPlinth({
       <motion.figure
         ref={figure as React.Ref<HTMLElement>}
         {...enter(1)}
-        className="group/figure order-2 lg:order-none lg:col-span-7 lg:col-start-6 lg:row-span-2 lg:row-start-1 lg:flex lg:flex-col"
+        className="group/figure order-2 lg:order-none lg:col-span-5 lg:col-start-8 lg:row-span-2 lg:row-start-1 lg:flex lg:w-full lg:flex-col lg:self-center"
         onPointerEnter={() => setHeld(true)}
         onPointerLeave={() => setHeld(false)}
         onFocusCapture={() => setHeld(true)}
@@ -210,14 +210,10 @@ export function MoodPlinth({
       >
         <div
           className={cn(
-            "relative aspect-[5/4] w-full overflow-hidden transition-colors ease-out sm:aspect-[4/3] lg:aspect-auto lg:min-h-[max(560px,calc(100svh-13rem))] lg:flex-1",
+            "relative aspect-[5/4] w-full overflow-hidden transition-colors ease-out sm:aspect-[4/3] lg:aspect-square",
             armed ? "duration-[var(--dur-field)]" : "duration-0",
           )}
-          style={{
-            backgroundColor: MOOD_COLORS[mood],
-            backgroundImage:
-              "radial-gradient(58% 46% at 50% 38%, rgb(255 255 255 / 0.34), transparent 72%)",
-          }}
+          style={{ backgroundColor: MOOD_COLORS[mood] }}
         >
           {/* At most three layers exist: the one leaving, the one showing, the one
               after it. Both sides of the change run on the same clock, so a mood
@@ -251,7 +247,7 @@ export function MoodPlinth({
                       alt={drink.name}
                       fill
                       priority={drink === active}
-                      sizes="(min-width: 1024px) 45vw, 100vw"
+                      sizes="(min-width: 1024px) 38vw, 100vw"
                       className="specimen transition-[scale] duration-[var(--dur-turn)] ease-out group-hover:scale-[1.03]"
                     />
                   </Link>
@@ -261,7 +257,7 @@ export function MoodPlinth({
         </div>
         {/* The name changes with the photograph, on a beat rather than a cut. The
             line keeps its height so a longer name never moves the picker below. */}
-        <figcaption className="mt-4 flex min-h-[1.75rem] flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+        <figcaption className="mt-3 flex min-h-[1.75rem] flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
           <AnimatePresence initial={false} mode="popLayout">
             <motion.span
               key={active?.slug ?? "none"}
@@ -269,7 +265,7 @@ export function MoodPlinth({
               animate={{ opacity: 1 }}
               exit={{ opacity: 0, transition: { duration: DUR.exit, ease: EASE_IN_OUT } }}
               transition={{ duration: DUR.feedback, ease: EASE_OUT }}
-              className="w-fit font-display font-medium text-[clamp(1.375rem,1.1rem+0.8vw,1.75rem)] underline-offset-[6px] group-hover/figure:underline"
+              className="caption w-fit underline-offset-[6px] group-hover/figure:underline"
             >
               {active?.name ?? ""}
             </motion.span>

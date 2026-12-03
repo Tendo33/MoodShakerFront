@@ -161,8 +161,11 @@ export function CardTitle({
   render,
   ...props
 }: useRender.ComponentProps<"div">): React.ReactElement {
+  // `.caption` lives in the components layer. The default utilities would beat
+  // it, and the name would fall back to the component face at text-lg.
+  const usesCaption = typeof className === "string" && className.split(/\s+/).includes("caption");
   const defaultProps = {
-    className: cn("font-heading font-semibold text-lg leading-none", className),
+    className: cn(usesCaption ? null : "font-heading font-semibold text-lg leading-none", className),
     "data-slot": "card-title",
   };
 

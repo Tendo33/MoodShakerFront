@@ -20,7 +20,7 @@ export function MethodSteps({ steps }: { steps: Step[] }) {
   const [active, setActive] = useState<number | null>(null);
 
   return (
-    <ol className="mt-8 space-y-9" onPointerLeave={() => setActive(null)}>
+    <ol className="mt-8 space-y-6" onPointerLeave={() => setActive(null)}>
       {steps.map((step) => {
         const dim = active !== null && active !== step.stepNumber;
         return (
@@ -32,16 +32,16 @@ export function MethodSteps({ steps }: { steps: Step[] }) {
             className="transition-opacity duration-[var(--dur-feedback)] ease-out"
             style={{ opacity: dim ? 0.38 : 1 }}
           >
-            <div className="grid grid-cols-[3rem_1fr] gap-x-4 sm:grid-cols-[4.5rem_1fr]">
+            <div className="grid grid-cols-[1.75rem_1fr] gap-x-3">
               <span
                 aria-hidden
-                className="flourish num text-[clamp(1.75rem,1.3rem+1vw,2.5rem)] leading-none text-ink/40 transition-colors duration-[var(--dur-feedback)] ease-out"
+                className="flourish num text-[1.25rem] leading-none text-ink/40 transition-colors duration-[var(--dur-feedback)] ease-out"
                 style={{ color: active === step.stepNumber ? "var(--color-ink)" : undefined }}
               >
                 {step.stepNumber}
               </span>
               <div>
-                <p className="text-pretty text-lead">{step.description}</p>
+                <p className="text-pretty">{step.description}</p>
                 {step.tips ? <p className="mt-2 text-pretty text-note">{step.tips}</p> : null}
               </div>
             </div>

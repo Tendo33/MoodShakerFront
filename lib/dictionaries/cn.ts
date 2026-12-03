@@ -154,7 +154,6 @@ export const cn: Dictionary = {
     strength: "酒精度",
     flavor: "风味",
     mood: "心情",
-    why: "为什么是这一杯",
     substitute: "可替换为",
     tip: "小贴士",
     alternative: "没有就用",

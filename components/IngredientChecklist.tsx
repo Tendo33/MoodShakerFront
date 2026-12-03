@@ -72,7 +72,7 @@ export function IngredientChecklist({
   return (
     <>
       {convertible && (
-        <div role="group" aria-label={measures.label} className="mt-6 flex items-center gap-3">
+        <div role="group" aria-label={measures.label} className="mt-8 flex items-center gap-3">
           <span aria-hidden className="edge text-note">{measures.label}</span>
           <div className="flex border border-ink/20">
             {MEASURE_KEYS.map((key) => {
@@ -94,7 +94,7 @@ export function IngredientChecklist({
           </div>
         </div>
       )}
-    <Table className="mt-6 text-base">
+    <Table className={convertible ? "mt-5 text-base" : "mt-8 text-base"}>
       <TableBody>
         {items.map((item, index) => {
           const checked = done.has(index);
@@ -146,7 +146,7 @@ export function IngredientChecklist({
                   </span>
                 </label>
               </TableCell>
-              <TableCell className={`num py-3.5 text-end font-medium leading-snug whitespace-normal ${strike}`}>
+              <TableCell className={`num py-3.5 pe-0 text-end font-medium leading-snug whitespace-normal ${strike}`}>
                 {(() => {
                   const shown = convert(item.amount, item.unit, measure);
                   return shown.unit ? `${shown.amount} ${shown.unit}` : shown.amount;

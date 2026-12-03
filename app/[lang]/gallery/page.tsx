@@ -109,12 +109,12 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
     <div className="frame">
       <header className="grid gap-6 pt-6 lg:grid-cols-12 lg:items-end">
         <motion.h1 {...enter(0)} className="title lg:col-span-7">{dict.gallery.title}</motion.h1>
-        <motion.p {...enter(1)} className="max-w-[36ch] text-lead lg:col-span-5 lg:justify-self-end lg:pb-3">{dict.gallery.lede}</motion.p>
+        <motion.p {...enter(1)} className="max-w-[36ch] text-lead lg:col-span-5 lg:col-start-8 lg:pb-1">{dict.gallery.lede}</motion.p>
       </header>
 
       {/* Two axes, two rows, each named: without the labels both rows open with
           "全部" and the page asks the guest to guess which is which. */}
-      <motion.div {...enter(2)} className="mt-14 grid gap-y-1">
+      <motion.div {...enter(2)} className="mt-8 grid gap-y-1">
         <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-x-5">
           <span aria-hidden className="edge w-20 shrink-0 text-note">{dict.recipe.mood}</span>
           <nav aria-label={dict.recipe.mood} className="flex flex-wrap gap-x-1 gap-y-0.5 sm:gap-x-1.5 sm:gap-y-1">
@@ -186,7 +186,7 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
         // colour and the shaker stands on it, empty. The way out is beside it.
         <motion.div
           {...enter(0)}
-          className="mt-12 grid gap-10 border-t border-ink/12 pt-12 lg:grid-cols-12 lg:items-center lg:gap-8"
+          className="section-gap grid gap-10 lg:grid-cols-12 lg:items-center lg:gap-8"
         >
           <div className="lg:col-span-6">
             <p aria-hidden className="edge num text-note">No. — — — —</p>
@@ -203,7 +203,7 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
             </motion.div>
           </div>
           <motion.div {...enter(1)}
-            className="relative aspect-[16/10] transition-colors duration-[var(--dur-field)] ease-out lg:col-span-6 lg:aspect-[5/4]"
+            className="relative aspect-square w-full max-w-[22rem] justify-self-end transition-colors duration-[var(--dur-field)] ease-out lg:col-span-5 lg:col-start-8"
             style={{ backgroundColor: mood ? MOOD_COLORS[mood] : undefined }}
           >
             <div className="absolute inset-[6%] opacity-60">
@@ -214,7 +214,7 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
       ) : (
         // No frame around the card: the specimen's own field is the boundary.
         // The name and the facts sit under it, on the paper, like a label.
-        <ul className="mt-12 grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-4 md:gap-x-6">
+        <ul className="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-4 md:gap-x-6">
           {drinks.map((drink, index) => {
             const meta = [
               dict.vocab.spirits[drink.baseSpirit],
@@ -227,7 +227,7 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
               <motion.li
                 key={drink.slug}
                 {...card(index % 4)}
-                className={`min-w-0 ${index < 2 ? "md:col-span-2" : ""}`}
+                className="min-w-0"
               >
                 <Link href={localizePath(`/cocktail/${drink.slug}`, locale)} className="group block h-full">
                   <Card className="h-full gap-0 overflow-visible rounded-none border-0 bg-transparent shadow-none before:hidden">
@@ -235,14 +235,13 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
                       src={drink.thumbnailUrl}
                       alt={drink.name}
                       mood={drink.mood}
-                      lifted={index < 2}
                       transitionName={`drink-${drink.slug}`}
-                      sizes={index < 2 ? "(min-width: 768px) 48vw, 50vw" : "(min-width: 768px) 25vw, 50vw"}
+                      sizes="(min-width: 768px) 25vw, 50vw"
                       priority={index < 4}
-                      className={index < 2 ? "aspect-[4/3] md:aspect-[16/10]" : "aspect-[4/5]"}
+                      className="aspect-[4/5]"
                     />
-                    <CardHeader className="flex flex-1 flex-col gap-1 px-0 pt-4 pb-0">
-                      <CardTitle className="w-fit text-balance font-display text-[1.25rem] leading-snug font-semibold tracking-[-0.005em] underline-offset-4 group-hover:underline" render={<h2 />}>
+                    <CardHeader className="flex flex-1 flex-col gap-1 px-0 pt-3 pb-0">
+                      <CardTitle className="caption w-fit text-balance underline-offset-4 group-hover:underline" render={<h2 />}>
                         {drink.name}
                       </CardTitle>
                       <CardDescription className="edge mt-auto text-note">{meta}</CardDescription>
@@ -256,7 +255,7 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
       )}
 
       {(page.nextCursor || page.prevCursor || cursor) && (
-        <div className="mt-20 flex items-center justify-between gap-4">
+        <div className="section-gap flex items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
             {page.prevCursor && (
               <Button variant="secondary" render={<Link href={href({ ...keep, cursor: page.prevCursor })} />}>

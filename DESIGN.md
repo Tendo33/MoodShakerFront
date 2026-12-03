@@ -42,19 +42,21 @@ Three voices. The list, the conversation, the ticket.
   decorative figure or word — a step number, a "No." — never running text.
 - **Grotesk** (`--font-sans`): Hanken Grotesk with Noto Sans SC. Body,
   controls, answer labels, and `.label` headings that are labels, not titles.
-- The guest's why (`.match-reason`) keeps the Didone on Latin and takes a Kai
-  hand on Chinese — Kaiti SC, STKaiti or KaiTi where the system has one, the
-  Song stack by default. A bartender's note, not a printed manual; punctuation
-  hangs into the margin where the browser supports it.
 - **Mono** (`--font-mono`, `--font-ticket`): JetBrains Mono, Latin only. The
   ticket's terms and numbers, the stamp. Chinese `.edge` labels switch to the
   sans at 13px: mono has no Chinese glyphs, and a fallback sans stretched by
   mono tracking was the stiffest thing on the page.
 
-Four token sizes — `small`, `body`, `lead`, `head` — plus the two utilities that
-carry a page: `.title` (the page title) and `.text-section` (the step below it,
-used for the recipe's 原料 / 做法 and the row of other drinks, so a long page
-has one title and section heads that answer to it).
+Four token sizes — `small`, `body`, `lead`, `head` — plus the utilities that
+carry a page. The order is `.headline` (the home promise, the largest line),
+then `.title` (a page such as the menu or a question), then `.drink-name`,
+then `.text-head`, then `.text-section` (原料 / 做法 and the row of other
+drinks), then `.caption` (the name under a plate, and the three step headings:
+18px up to 1.2rem, display face, optical size 24, strictly under the
+1.25rem floor of `.text-section`). The fact under that name is `.edge`. None of them is a poster. The
+description under a drink's name is body. Sections step apart with
+`.section-gap` (3.5–6rem). A title uses `mt-8` before what it introduces. The
+footer keeps `mt-32`: that gap is the page becoming night.
 
 **Every weight is a real file.** `font-synthesis-weight: none` on `body` makes
 the browser use the nearest real face rather than smearing bold. Noto Serif SC
@@ -80,9 +82,20 @@ Utilities in `app/globals.css`:
   12px with `0.11em` tracking.
 
 A row on the home ticket is `term · · · value`: `.edge` label, `.leader`, value
-at `0.94rem`. That example header reads `No. 0001`. The menu and the drink
-sheet do not rebuild this paper: they use coss `Card` and `Table`.
-The drink sheet still prints a stable four-digit slip number from the slug.
+at `0.94rem`. That example header reads `No. 0001`. When the spirit code is
+`other`, the drink sheet prints the first ingredient in that row. `其他` is a
+gallery filter, not a thing to pour. The drink sheet still prints a stable
+four-digit slip number from the slug. The reason this drink was poured is a
+line on that ticket, under the rows and above the stamp, a step quieter than
+the values. It has no label. On that sheet the glass is a plate on the
+paper, and the name, one sentence and the ticket sit beside it in the width
+of a slip. On a wide screen the plate is four by five and stops at its own foot.
+The home page opens and closes on the same five-column square: the opener sits
+in columns 8–12 beside a six-column promise, and the last glass fills the first
+five columns with the close beside it. A dead end stands the shaker on a
+square, at most 26rem. The menu, at home and in the gallery, is one grid of
+four-by-five plates. The first gallery tiles are not posters. None of these
+plates paints the width of the page.
 
 ## Rules
 
@@ -105,7 +118,8 @@ The drink sheet still prints a stable four-digit slip number from the slug.
 - A link that is the title of a drink underlines on hover; the accent red stays
   with the stamp, the liquid and the primary action.
 - Every page closes with the blind-debossed wordmark in `SiteChrome.tsx` (no ink, two hairline
-  shadows on the night) over a numbered index of the six mood inks. "你调过的"
+  shadows on the night), capped at 5.5rem so it signs the page without outshouting
+  the promise, over a numbered index of the six mood inks. "你调过的"
   lists this browser's drinks as numbered slips, not grey chips.
 - The browser chrome takes the paper colour (`themeColor` and the manifest are
   bone); the footer is the only dark surface, and its focus ring and selection
@@ -142,9 +156,9 @@ The drink sheet still prints a stable four-digit slip number from the slug.
   line done, an empty one for a line not reached.
 - Every question ends on one coss `Progress` rule that fills across the four
   questions; the step counter beside it is an italic Didone figure (`.flourish`).
-- The drink sheet's ticket is the home ticket in coss clothes: a named header
-  row, `.edge` terms, values, and the stamp in the footer. Cards elsewhere
-  (menu, related drinks) have no frame: the specimen's field is the boundary.
+- The drink sheet's ticket is the home ticket: a named header row, `.edge`
+  terms, dotted leaders, values, and the stamp. Cards elsewhere (menu, related
+  drinks) have no frame: the specimen's field is the boundary.
 - Buttons, the note field and the multi-select spirits list come from the
   registry. The **single-choice groups** (mood, strength, style) are a native
   `type="radio"` inside a styled `<label>`: coss `Radio` is a fixed-size dot and
@@ -256,15 +270,17 @@ colours includes `color`, or the label flips a frame before the fill.
 
 ## The order desk and make mode
 
-- On a wide screen the questionnaire is a split desk. The live order ticket
+- On a wide screen the questionnaire is a split desk, as tall as the question
+  on it. Mood answers are squares, three across. The live order ticket
   (`OrderTicket`, sticky, left) prints a line as each question is answered and
   leaves the rest as a dash; a passed line leads back to its question. On a
   phone the answered chips at the foot carry the order. The wait screen shows
   the same ticket.
 - The home mood picker is a printer colour index: six numbered chips ruled by 1px
   gaps, the chosen one inked with its own colour as a rule along its foot, and
-  the one-line note for the mood under the strip. A soft lamp wash sits behind
-  the plinth glass.
+  the one-line note for the mood under the strip. The plinth glass sits on a
+  square of its mood colour, in the five columns at the right of the promise.
+  The field is flat colour.
 - The header is sticky. A hairline fades in once the page has moved
   (`ScrollRule` sets `data-scrolled` on the root), and `scroll-padding-top`
   keeps anchors and question titles clear of it.

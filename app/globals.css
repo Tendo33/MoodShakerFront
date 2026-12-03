@@ -48,7 +48,7 @@
   --text-small: clamp(0.875rem, 0.85rem + 0.1vw, 0.9375rem);
   --text-body: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
   --text-lead: clamp(1.25rem, 1.1rem + 0.7vw, 1.625rem);
-  --text-head: clamp(2rem, 1.3rem + 3.2vw, 4rem);
+  --text-head: clamp(1.625rem, 1.35rem + 1.1vw, 2.25rem);
 
   /* Two scales of paper: a fine tooth, and a slow mottle like the cloud in a
      cold-pressed sheet. One tile, two turbulence layers, so the page reads as a
@@ -287,33 +287,37 @@
     padding-inline: clamp(20px, 3.5vw, 56px);
   }
 
+  /* The drink sheet. A plate and a slip, then the recipe, narrower than the
+     site frame so the glass is the picture and the ticket is the order. */
+  .sheet {
+    width: min(100%, 54rem);
+    margin-inline: auto;
+    padding-inline: clamp(20px, 3.5vw, 40px);
+  }
+
   /* The page title of a question or a dead end: tight in Latin, looser in Chinese, whose glyphs fill the line. */
   .title {
-    font-size: clamp(2.5rem, 1rem + 5vw, 6rem);
-    line-height: 0.98;
+    font-size: clamp(2rem, 1.5rem + 1.8vw, 3rem);
+    line-height: 1.05;
     letter-spacing: -0.02em;
   }
   :lang(zh-CN) .title {
     line-height: 1.14;
     letter-spacing: 0;
   }
-  /* The promise on the home page. Chinese is set smaller: its two lines are
-     five characters and a mark each, and must fit the column without the mark
-     falling onto a line of its own. */
+  /* The promise on the home page, the largest line on the site, and still a
+     headline rather than a poster. Chinese is two short lines; nowrap keeps
+     the mark on its own line. */
   .headline {
-    font-size: clamp(2.75rem, 1.2rem + 5.6vw, 6.25rem);
+    font-size: clamp(2.5rem, 1.5rem + 3vw, 4.25rem);
   }
-  /* English carries three times the characters of the Chinese line, so it takes
-     a size set from the width of its own column instead of the viewport: two
-     lines at every width, never a four-line stack. */
+  /* English carries three times the characters, so the size comes from the
+     column. 8.6cqw keeps both lines inside it; the cap stays under the poster. */
   :lang(en) .headline {
-    /* Measured: at 58.8px the second line ("We'll pour the drink.") needs
-       577px in a 539px column, so it broke onto a third line. The longest line
-       is 9.82× the font size, and 9.4cqw leaves a little air below that. */
-    font-size: clamp(2rem, 9.4cqw, 4.5rem);
+    font-size: clamp(2rem, 8.6cqw, 3.75rem);
   }
   :lang(zh-CN) .headline {
-    font-size: clamp(2.5rem, 1rem + 4.2vw, 5rem);
+    font-size: clamp(2.375rem, 1.4rem + 2.4vw, 3.75rem);
     white-space: nowrap;
   }
 
@@ -365,13 +369,13 @@
   /* The footer wordmark: pressed into the night rather than printed on it.
      No ink, only the two shadows of an impression — a hair of light along the
      top edge, a hair of dark below — so the name reads as a blind deboss on a
-     bar label. */
+     bar label. Capped at 5.5rem so it signs the page and stays under the promise. */
   .wordmark {
     font-family: var(--font-display);
     font-weight: 600;
     /* Low optical size: the deboss needs a sturdy stem, not a hairline. */
     font-variation-settings: "opsz" 18;
-    font-size: clamp(3rem, 12.6vw, 11rem);
+    font-size: clamp(2.5rem, 6.5vw, 5.5rem);
     line-height: 0.82;
     letter-spacing: -0.03em;
     color: color-mix(in srgb, var(--color-night) 82%, var(--color-bone));
@@ -469,30 +473,43 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* A section of a long page: below the page's own title, above the body. */
+  /* A step below the drink's name: 原料, 做法, and the row of other drinks.
+     Small enough that the name stays the only display line on the sheet. */
   .text-section {
-    font-size: clamp(2rem, 1.5rem + 1.4vw, 2.75rem);
-    letter-spacing: -0.02em;
-    line-height: 1.1;
+    font-size: clamp(1.25rem, 1.15rem + 0.25vw, 1.5rem);
+    letter-spacing: -0.01em;
+    line-height: 1.2;
   }
   :lang(zh-CN) .text-section {
     letter-spacing: 0;
-    line-height: 1.2;
+    line-height: 1.3;
   }
-}
 
-/* The guest's why, at the size of a spoken sentence. Chinese takes a Kai hand
-   where the system has one: a bartender's note, not a printed manual. The
-   Didone/Song stack stands in where Kai is missing. Unlayered on purpose: the
-   element also carries `font-display`, and the utilities layer would win. */
-:lang(zh-CN) .match-reason {
-  font-family: "Kaiti SC", "STKaiti", "KaiTi", var(--font-display);
-  font-weight: 400;
-  letter-spacing: 0.01em;
-}
-/* Punctuation hangs into the margin instead of indenting the line. */
-.match-reason {
-  hanging-punctuation: first allow-end;
+  /* The name under a plate. One size for every list, under .text-section. */
+  .caption {
+    font-family: var(--font-display);
+    font-size: clamp(1.125rem, 1.05rem + 0.2vw, 1.2rem);
+    font-weight: 600;
+    font-variation-settings: "opsz" 24;
+    line-height: 1.3;
+    letter-spacing: -0.005em;
+  }
+  :lang(zh-CN) .caption {
+    font-weight: 700;
+    letter-spacing: 0;
+    line-height: 1.4;
+  }
+
+  /* One step between sections. A title uses mt-8 before what it introduces. */
+  .section-gap {
+    margin-top: clamp(3.5rem, 8vh, 6rem);
+  }
+
+  /* The drink's name. One display line, and it does not grow with the window:
+     the column it sits in is a slip, not a spread. */
+  .drink-name {
+    font-size: clamp(2rem, 1.7rem + 0.55vw, 2.5rem);
+  }
 }
 
 /* A phone held sideways has about 390px of height. At the normal type scale the

@@ -90,7 +90,6 @@ export interface Dictionary {
     | "strength"
     | "flavor"
     | "mood"
-    | "why"
     | "substitute"
     | "tip"
     | "alternative"

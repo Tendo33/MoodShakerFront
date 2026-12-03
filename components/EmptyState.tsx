@@ -39,7 +39,7 @@ export function EmptyState({
           <motion.div {...enter(2)} className="mt-10 flex flex-wrap gap-2">{children}</motion.div>
         </div>
         <motion.div {...enter(1)}
-          className="relative aspect-square lg:col-span-6 lg:aspect-[5/4]"
+          className="relative aspect-square w-full max-w-[26rem] justify-self-end lg:col-span-5 lg:col-start-8"
           style={{ backgroundColor: MOOD_COLORS.blue }}
         >
           <div className="absolute inset-[4%]">
@@ -48,15 +48,15 @@ export function EmptyState({
         </motion.div>
       </div>
       {suggestions.length > 0 && (
-        <section className="mt-[clamp(96px,14vh,180px)]" aria-labelledby="suggestions-heading">
+        <section className="section-gap" aria-labelledby="suggestions-heading">
           <motion.h2
             {...reveal(0)}
             id="suggestions-heading"
-            className="text-[clamp(1.5rem,1.2rem+1vw,2.125rem)] leading-tight"
+            className="text-head"
           >
             {suggestionsTitle}
           </motion.h2>
-          <ul className="mt-10 grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-4">
+          <ul className="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-4">
             {suggestions.map((drink, index) => (
               <motion.li {...reveal(index)} key={drink.href}>
                 <Link href={drink.href} className="group block">
@@ -67,7 +67,7 @@ export function EmptyState({
                     sizes="(min-width: 1024px) 25vw, 50vw"
                     className="aspect-[4/5]"
                   />
-                  <p className="mt-3 w-fit font-display text-[1.25rem] leading-snug font-semibold tracking-[-0.005em] underline-offset-4 group-hover:underline">{drink.name}</p>
+                  <p className="caption mt-3 w-fit underline-offset-4 group-hover:underline">{drink.name}</p>
                 </Link>
               </motion.li>
             ))}
