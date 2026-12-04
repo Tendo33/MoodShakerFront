@@ -247,6 +247,15 @@
     text-indent: 0.22em;
     transform: rotate(-8deg);
     opacity: 0.88;
+    /* Subtle uneven rubber-stamp ink mottle without losing legibility. */
+    -webkit-mask-image:
+      radial-gradient(circle at 18% 28%, rgb(0 0 0 / 0.72) 0 18%, #000 45%),
+      radial-gradient(circle at 82% 74%, rgb(0 0 0 / 0.76) 0 22%, #000 50%);
+    -webkit-mask-composite: source-in;
+    mask-image:
+      radial-gradient(circle at 18% 28%, rgb(0 0 0 / 0.72) 0 18%, #000 45%),
+      radial-gradient(circle at 82% 74%, rgb(0 0 0 / 0.76) 0 22%, #000 50%);
+    mask-composite: intersect;
   }
   .edge {
     font-family: var(--font-mono);

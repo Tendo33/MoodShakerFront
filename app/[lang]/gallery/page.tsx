@@ -91,7 +91,8 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
   const drinks = page.drinks.map((row) => summarize(row, locale));
 
   const keep = { mood, spirit, alcohol, flavor };
-  const filtered = Boolean(mood || spirit || alcohol || flavor);
+  const activeCount = [mood, spirit, alcohol, flavor].filter(Boolean).length;
+  const filtered = activeCount > 0;
 
   // A link keeps every filter that is on except the one it changes, and a changed filter starts again from the first page.
   const href = (params: { mood?: string; spirit?: string; alcohol?: string; flavor?: string; cursor?: string }) => {
@@ -105,6 +106,72 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
     return localizePath("/gallery", locale) + (qs ? `?${qs}` : "");
   };
 
+  const filterRows = (
+    <div className="grid gap-y-2 sm:gap-y-1">
+      <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-x-5">
+        <span aria-hidden className="edge w-20 shrink-0 text-note">{dict.recipe.mood}</span>
+        <nav aria-label={dict.recipe.mood} className="flex flex-wrap gap-x-1 gap-y-0.5 sm:gap-x-1.5 sm:gap-y-1">
+          {[undefined, ...MOODS].map((code) => (
+            <FilterLink
+              key={code ?? "all"}
+              href={href({ ...keep, mood: code })}
+              all={code === undefined}
+              active={code === mood}
+              swatch={code ? MOOD_COLORS[code] : undefined}
+            >
+              {code ? dict.options.moods[code].label : dict.gallery.all}
+            </FilterLink>
+          ))}
+        </nav>
+      </div>
+      <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-x-5">
+        <span aria-hidden className="edge w-20 shrink-0 text-note">{dict.recipe.spirit}</span>
+        <nav aria-label={dict.recipe.spirit} className="flex flex-wrap gap-x-1 gap-y-0.5 sm:gap-x-1.5 sm:gap-y-1">
+          {[undefined, ...FILTERS].map((code) => (
+            <FilterLink
+              key={code ?? "all"}
+              href={href({ ...keep, spirit: code })}
+              all={code === undefined}
+              active={code === spirit}
+            >
+              {code ? dict.vocab.spirits[code] : dict.gallery.all}
+            </FilterLink>
+          ))}
+        </nav>
+      </div>
+      <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-x-5">
+        <span aria-hidden className="edge w-20 shrink-0 text-note">{dict.recipe.strength}</span>
+        <nav aria-label={dict.recipe.strength} className="flex flex-wrap gap-x-1 gap-y-0.5 sm:gap-x-1.5 sm:gap-y-1">
+          {[undefined, ...ALCOHOL_LEVELS].map((code) => (
+            <FilterLink
+              key={code ?? "all"}
+              href={href({ ...keep, alcohol: code })}
+              all={code === undefined}
+              active={code === alcohol}
+            >
+              {code ? dict.vocab.alcohol[code] : dict.gallery.all}
+            </FilterLink>
+          ))}
+        </nav>
+      </div>
+      <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-x-5">
+        <span aria-hidden className="edge w-20 shrink-0 text-note">{dict.recipe.flavor}</span>
+        <nav aria-label={dict.recipe.flavor} className="flex flex-wrap gap-x-1 gap-y-0.5 sm:gap-x-1.5 sm:gap-y-1">
+          {[undefined, ...FLAVOR_PROFILES].map((code) => (
+            <FilterLink
+              key={code ?? "all"}
+              href={href({ ...keep, flavor: code })}
+              all={code === undefined}
+              active={code === flavor}
+            >
+              {code ? dict.vocab.flavors[code] : dict.gallery.all}
+            </FilterLink>
+          ))}
+        </nav>
+      </div>
+    </div>
+  );
+
   return (
     <div className="frame">
       <header className="grid gap-6 pt-6 lg:grid-cols-12 lg:items-end">
@@ -112,72 +179,46 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
         <motion.p {...enter(1)} className="max-w-[36ch] text-lead lg:col-span-5 lg:col-start-8 lg:pb-1">{dict.gallery.lede}</motion.p>
       </header>
 
-      {/* Two axes, two rows, each named: without the labels both rows open with
-          "全部" and the page asks the guest to guess which is which. */}
-      <motion.div {...enter(2)} className="mt-8 grid gap-y-1">
-        <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-x-5">
-          <span aria-hidden className="edge w-20 shrink-0 text-note">{dict.recipe.mood}</span>
-          <nav aria-label={dict.recipe.mood} className="flex flex-wrap gap-x-1 gap-y-0.5 sm:gap-x-1.5 sm:gap-y-1">
-            {[undefined, ...MOODS].map((code) => (
-              <FilterLink
-                key={code ?? "all"}
-                href={href({ ...keep, mood: code })}
-                all={code === undefined}
-                active={code === mood}
-                swatch={code ? MOOD_COLORS[code] : undefined}
-              >
-                {code ? dict.options.moods[code].label : dict.gallery.all}
-              </FilterLink>
-            ))}
-          </nav>
+      {/* Four axes, each named: collapsed behind one tonal bar on phones so the
+          first row of drinks stays above the fold even after picking a filter. */}
+      <motion.div {...enter(2)} className="mt-8">
+        <div className="sm:hidden">
+          <div className="flex items-start justify-between gap-3">
+            <details className="group flex-1 bg-surface">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between px-3.5 text-body font-medium text-ink [&::-webkit-details-marker]:hidden">
+                <span className="inline-flex items-center gap-2">
+                  <span>{dict.gallery.filter}</span>
+                  {activeCount > 0 && (
+                    <span className="edge num bg-ink px-1.5 py-0.5 text-bone">{activeCount}</span>
+                  )}
+                </span>
+                <span aria-hidden className="edge text-note group-open:hidden">+</span>
+                <span aria-hidden className="edge hidden text-note group-open:inline">−</span>
+              </summary>
+              <div className="px-3.5 pt-1 pb-3.5">
+                {filterRows}
+              </div>
+            </details>
+            {filtered && (
+              <Link href={href({})} className="link inline-flex min-h-11 shrink-0 items-center px-2 text-note hover:text-ink">
+                {dict.gallery.reset}
+              </Link>
+            )}
+          </div>
         </div>
-        <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-x-5">
-          <span aria-hidden className="edge w-20 shrink-0 text-note">{dict.recipe.spirit}</span>
-          <nav aria-label={dict.recipe.spirit} className="flex flex-wrap gap-x-1 gap-y-0.5 sm:gap-x-1.5 sm:gap-y-1">
-            {[undefined, ...FILTERS].map((code) => (
-              <FilterLink
-                key={code ?? "all"}
-                href={href({ ...keep, spirit: code })}
-                all={code === undefined}
-                active={code === spirit}
-                
-              >
-                {code ? dict.vocab.spirits[code] : dict.gallery.all}
-              </FilterLink>
-            ))}
-          </nav>
-        </div>
-        <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-x-5">
-          <span aria-hidden className="edge w-20 shrink-0 text-note">{dict.recipe.strength}</span>
-          <nav aria-label={dict.recipe.strength} className="flex flex-wrap gap-x-1 gap-y-0.5 sm:gap-x-1.5 sm:gap-y-1">
-            {[undefined, ...ALCOHOL_LEVELS].map((code) => (
-              <FilterLink
-                key={code ?? "all"}
-                href={href({ ...keep, alcohol: code })}
-                all={code === undefined}
-                active={code === alcohol}
-                
-              >
-                {code ? dict.vocab.alcohol[code] : dict.gallery.all}
-              </FilterLink>
-            ))}
-          </nav>
-        </div>
-        <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-x-5">
-          <span aria-hidden className="edge w-20 shrink-0 text-note">{dict.recipe.flavor}</span>
-          <nav aria-label={dict.recipe.flavor} className="flex flex-wrap gap-x-1 gap-y-0.5 sm:gap-x-1.5 sm:gap-y-1">
-            {[undefined, ...FLAVOR_PROFILES].map((code) => (
-              <FilterLink
-                key={code ?? "all"}
-                href={href({ ...keep, flavor: code })}
-                all={code === undefined}
-                active={code === flavor}
-                
-              >
-                {code ? dict.vocab.flavors[code] : dict.gallery.all}
-              </FilterLink>
-            ))}
-          </nav>
+
+        <div className="hidden sm:block">
+          {filterRows}
+          {filtered && (
+            <div className="mt-3 flex items-center gap-3 pt-1">
+              <span className="edge num text-note">
+                {dict.gallery.filter} · {activeCount}
+              </span>
+              <Link href={href({})} className="link inline-flex min-h-11 items-center text-note hover:text-ink">
+                {dict.gallery.reset}
+              </Link>
+            </div>
+          )}
         </div>
       </motion.div>
 

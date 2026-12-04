@@ -27,8 +27,9 @@ export function MethodSteps({ steps }: { steps: Step[] }) {
           <motion.li
             {...reveal(step.stepNumber - 1)}
             key={step.stepNumber}
-            onPointerEnter={() => setActive(step.stepNumber)}
-            onFocus={() => setActive(step.stepNumber)}
+            onPointerEnter={(event) => {
+              if (event.pointerType === "mouse") setActive(step.stepNumber);
+            }}
             className="transition-opacity duration-[var(--dur-feedback)] ease-out"
             style={{ opacity: dim ? 0.38 : 1 }}
           >

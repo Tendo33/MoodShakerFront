@@ -292,17 +292,20 @@ colours includes `color`, or the label flips a frame before the fill.
 - A `Specimen` given `transitionName` is wrapped in React `ViewTransition`
   (`share=morph`, `default=none`), so a glass morphs from its menu tile to its page.
 - The menu card is shown before it is sent: "Save menu card" renders the canvas
-  card into a dialog, and the guest saves or shares it from there instead of
-  receiving a download they never saw.
+  card (bone-paper order slip on the mood field, display title, dotted leaders,
+  vermilion stamp) into a dialog on both private and public drink pages.
+- On phones the gallery collapses its four filter axes behind one tonal bar so
+  the first row of drinks stays above the fold, keeping an active-filter count
+  and reset link alongside it.
 - The header is solid bone rather than translucent: the hairline marks the edge
   once the page moves, and text scrolling under a blurred bar read as a smudge.
 - Signature motion lives in `lib/motion.ts`: `ticketFeed` prints a ticket down
   from its head, `stampPress` brings the stamp down from 1.35 and -14deg to 1 and
-  -8deg. `DevelopedImage` develops from blur 10px, brightness 1.1 and scale 1.03.
+  -8deg (with an ink-mottled mask on `.stamp`). `DevelopedImage` develops from
+  blur 10px, brightness 1.1 and scale 1.03.
 
 ## Still to do
 
-- The menu tiles could take a small parallax on hover, and the stamp an
-  ink-mottled mask, so the press reads as ink rather than a printed outline.
+- The menu tiles could take a small parallax on hover.
 
 The next look at the site should start from the rendered pages, not this document.

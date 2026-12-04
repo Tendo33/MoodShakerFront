@@ -181,8 +181,10 @@ export function CardDescription({
   render,
   ...props
 }: useRender.ComponentProps<"div">): React.ReactElement {
+  // `.edge` lives in the components layer; `text-sm` would override its printed size.
+  const usesEdge = typeof className === "string" && className.split(/\s+/).includes("edge");
   const defaultProps = {
-    className: cn("text-muted-foreground text-sm", className),
+    className: cn(usesEdge ? "text-muted-foreground" : "text-muted-foreground text-sm", className),
     "data-slot": "card-description",
   };
 

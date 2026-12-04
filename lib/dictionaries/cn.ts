@@ -69,6 +69,7 @@ export const cn: Dictionary = {
     bar: {
       title: "家里的吧台",
       hint: "勾上手边有的基酒，没有就跳过；再说说你的手艺。",
+      hintNoAlcohol: "无酒精特调不需要基酒，选好你的手艺就好。",
       spirits: "手边的基酒",
       skill: "你的手艺",
       choose: "选好手艺再继续。",
@@ -215,6 +216,7 @@ export const cn: Dictionary = {
     title: "酒单",
     lede: "客人们调出来、又愿意分享的每一杯。",
     all: "全部",
+    filter: "筛选酒单",
     reset: "看全部",
     empty: "这个筛选下还没有酒。来调第一杯。",
     next: "下一页",

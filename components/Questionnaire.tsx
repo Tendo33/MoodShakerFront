@@ -60,8 +60,8 @@ type Direction = "forward" | "back";
 const DirectionContext = createContext<Direction | null>(null);
 /** How long a step takes to leave: the form's exit animation runs for this long. */
 const LEAVE_MS = DUR.exit * 1000;
-/** The beat after a pointer picks an answer, so the choice is seen to take. */
-const ADVANCE_MS = 120;
+/** The beat after a pointer picks an answer, so the choice and ticket print visibly. */
+const ADVANCE_MS = 260;
 /** The finished wait is shown for a moment before the drink's page opens. */
 const POURED_MS = 1800;
 /** The still lifes on the answers, shot by scripts/build-question-art.ts. */
@@ -278,7 +278,7 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
       locale,
       mood: draft.mood,
       strength: draft.strength,
-      spirits: draft.spirits,
+      spirits: draft.strength === "none" ? [] : draft.spirits,
       skill: draft.skill,
       style: draft.style,
       notes: draft.notes,
@@ -314,7 +314,7 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
     saveLastOrder({
       mood: draft.mood,
       strength: draft.strength,
-      spirits: draft.spirits,
+      spirits: draft.strength === "none" ? [] : draft.spirits,
       skill: draft.skill,
       style: draft.style,
       notes: draft.notes,
@@ -343,7 +343,10 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
     [
       2,
       draft.skill
-        ? [...draft.spirits.map((spirit) => dict.vocab.spirits[spirit]), dict.options.skills[draft.skill].label].join(" · ")
+        ? [
+            ...(draft.strength === "none" ? [] : draft.spirits.map((spirit) => dict.vocab.spirits[spirit])),
+            dict.options.skills[draft.skill].label,
+          ].join(" · ")
         : null,
     ],
   ];
@@ -356,9 +359,12 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
     {
       step: 2,
       term: dict.home.ticket.spirits,
-      value: draft.spirits.length
-        ? draft.spirits.map((spirit) => dict.vocab.spirits[spirit]).join(locale === "cn" ? "、" : ", ")
-        : null,
+      value:
+        draft.strength === "none"
+          ? dict.vocab.spirits.none
+          : draft.spirits.length
+            ? draft.spirits.map((spirit) => dict.vocab.spirits[spirit]).join(locale === "cn" ? "、" : ", ")
+            : null,
     },
     { step: 2, term: dict.home.ticket.skill, value: draft.skill ? dict.options.skills[draft.skill].label : null },
     { step: 3, term: dict.home.ticket.style, value: draft.style ? dict.options.styles[draft.style].label : null },
@@ -469,29 +475,34 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
             )}
 
             {current === "bar" && (
-              <Question title={t.bar.title} hint={t.bar.hint}>
-                <Fieldset>
-                  <FieldsetLegend className="text-lead font-medium">{t.bar.spirits}</FieldsetLegend>
-                  <div className="mt-4 grid grid-cols-4 gap-2 sm:grid-cols-7">
-                    {STOCKABLE_SPIRITS.map((spirit, index) => (
-                      <SpiritToggle
-                        key={spirit}
-                        index={index}
-                        image={art(`spirit-${spirit}`)}
-                        label={dict.vocab.spirits[spirit]}
-                        pressed={draft.spirits.includes(spirit)}
-                        onPressedChange={(pressed) =>
-                          update({
-                            spirits: pressed
-                              ? [...draft.spirits, spirit]
-                              : draft.spirits.filter((item) => item !== spirit),
-                          })
-                        }
-                      />
-                    ))}
-                  </div>
-                </Fieldset>
-                <Fieldset className="mt-12">
+              <Question
+                title={t.bar.title}
+                hint={draft.strength === "none" ? t.bar.hintNoAlcohol : t.bar.hint}
+              >
+                {draft.strength !== "none" && (
+                  <Fieldset>
+                    <FieldsetLegend className="text-lead font-medium">{t.bar.spirits}</FieldsetLegend>
+                    <div className="mt-4 grid grid-cols-4 gap-2 sm:grid-cols-7">
+                      {STOCKABLE_SPIRITS.map((spirit, index) => (
+                        <SpiritToggle
+                          key={spirit}
+                          index={index}
+                          image={art(`spirit-${spirit}`)}
+                          label={dict.vocab.spirits[spirit]}
+                          pressed={draft.spirits.includes(spirit)}
+                          onPressedChange={(pressed) =>
+                            update({
+                              spirits: pressed
+                                ? [...draft.spirits, spirit]
+                                : draft.spirits.filter((item) => item !== spirit),
+                            })
+                          }
+                        />
+                      ))}
+                    </div>
+                  </Fieldset>
+                )}
+                <Fieldset className={draft.strength === "none" ? "" : "mt-12"}>
                   <FieldsetLegend className="text-lead font-medium">{t.bar.skill}</FieldsetLegend>
                   <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
                     {SKILL_LEVELS.map((skill, index) => (
@@ -611,13 +622,13 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
                 >
                   ← {t.back}
                 </Button>
+                <span className="sr-only">{format(t.progress, { n: step + 1, total: STEPS.length })}</span>
                 <AnimatePresence initial={false} mode="wait">
                   <motion.p
                     key={step}
                     {...swap()}
-                    className="flex items-baseline gap-1 whitespace-nowrap text-ink/70"
+                    className="flex items-baseline gap-1 whitespace-nowrap text-ink/70 lg:hidden"
                   >
-                    <span className="sr-only">{format(t.progress, { n: step + 1, total: STEPS.length })}</span>
                     <span aria-hidden className="flourish text-[2.25rem] leading-none font-semibold text-ink">{step + 1}</span>
                     <span aria-hidden className="num">/ {STEPS.length}</span>
                   </motion.p>
@@ -1028,9 +1039,9 @@ function Shaking({
           <span className="num w-10 text-right text-ink/70">{clock(elapsed)}</span>
         </motion.div>
         {!done && <motion.p {...enter(3)} className="mt-6 text-ink/70">{dict.note}</motion.p>}
-        {/* The order stays on the bar beside the work: the guest can read back
-            exactly what was asked for while the bartender writes. */}
-        <motion.div {...enter(4)} className="mt-10 hidden max-w-[24rem] sm:block">
+        {/* The order stays on the bar beside the work: full ticket on wider screens,
+            compact slip on phones so the printed order motif carries all the way through. */}
+        <motion.div {...enter(4)} className="mt-10 max-w-[24rem]">
           <OrderTicket {...order} />
         </motion.div>
       </div>

@@ -64,7 +64,7 @@ export interface Dictionary {
     choose: string;
     mood: { title: string; hint: string };
     strength: { title: string; hint: string };
-    bar: { title: string; hint: string; spirits: string; skill: string; choose: string };
+    bar: { title: string; hint: string; hintNoAlcohol: string; spirits: string; skill: string; choose: string };
     style: { title: string; hint: string; notes: string; notesPlaceholder: string; notesCount: string };
     shaking: { title: string; done: string; lines: string[]; note: string };
     errors: Record<"generic" | "rateLimited" | "unavailable", string>;
@@ -150,7 +150,7 @@ export interface Dictionary {
     | "importHint",
     string
   >;
-  gallery: Record<"title" | "lede" | "all" | "reset" | "empty" | "next" | "prev" | "first" | "stamp", string>;
+  gallery: Record<"title" | "lede" | "all" | "filter" | "reset" | "empty" | "next" | "prev" | "first" | "stamp", string>;
   detail: Record<"back" | "pouredFor" | "shakeYours" | "more" | "moreForMood" | "stamp" | "copyLink" | "copied", string>;
   footer: { disclaimer: string; credit: string };
   notFound: Record<"title" | "body" | "home", string>;

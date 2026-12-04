@@ -69,6 +69,7 @@ export const en: Dictionary = {
     bar: {
       title: "Your home bar",
       hint: "Tick the spirits you have, or none at all. Then tell us how handy you are.",
+      hintNoAlcohol: "No spirits needed for a mocktail — just tell us how handy you are.",
       spirits: "Spirits on hand",
       skill: "Your skill",
       choose: "Pick your skill to continue.",
@@ -215,6 +216,7 @@ export const en: Dictionary = {
     title: "The Menu",
     lede: "Every drink our guests poured and chose to share.",
     all: "All",
+    filter: "Filter menu",
     reset: "See all",
     empty: "No drinks like this yet. Pour the first one.",
     next: "Next page",

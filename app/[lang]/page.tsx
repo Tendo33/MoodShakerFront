@@ -116,7 +116,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
                   <div className="mt-auto pt-8">
                     {exampleDrink ? (
                       <div className="flex justify-end">
-                        <motion.span {...stampPress(0.35)} className="stamp">{locale === "cn" ? "已调好" : "POURED"}</motion.span>
+                        <motion.span {...stampPress(0.35)} className="stamp">{dict.detail.stamp}</motion.span>
                       </div>
                     ) : null}
                   </div>

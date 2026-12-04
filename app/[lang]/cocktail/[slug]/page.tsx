@@ -6,6 +6,7 @@ import { cache } from "react";
 import { DrinkSheet } from "@/components/DrinkSheet";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/coss/card";
 import { CopyLink } from "@/components/CopyLink";
+import { ShareCardButton } from "@/components/ShareCardButton";
 import { Specimen } from "@/components/Specimen";
 import { getPublishedDrink, listPublishedDrinks } from "@/lib/db/drinks";
 import type { DrinkRow } from "@/lib/db/schema";
@@ -79,12 +80,21 @@ export default async function CocktailPage({ params }: PageProps<"/[lang]/cockta
         ticketKey={slug}
         note={closestStrongGlass(row.order) ? dict.drink.closestStrong : undefined}
         actions={
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
-            <Button render={<Link href={`${localizePath("/questions", locale)}${mood ? `?mood=${mood}` : ""}`} />}>
-              {dict.detail.shakeYours} <span aria-hidden>→</span>
-            </Button>
-            <CopyLink label={dict.detail.copyLink} done={dict.detail.copied} />
-            {mood && <p>{format(dict.detail.pouredFor, { mood: dict.options.moods[mood].label })}</p>}
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-3">
+              <Button render={<Link href={`${localizePath("/questions", locale)}${mood ? `?mood=${mood}` : ""}`} />}>
+                {dict.detail.shakeYours} <span aria-hidden>→</span>
+              </Button>
+              <ShareCardButton
+                recipe={recipe}
+                imageUrl={row.imageUrl}
+                mood={mood ?? null}
+                slug={slug}
+                dict={{ vocab: dict.vocab, detail: dict.detail, drink: dict.drink }}
+              />
+              <CopyLink label={dict.detail.copyLink} done={dict.detail.copied} />
+            </div>
+            {mood && <p className="text-note">{format(dict.detail.pouredFor, { mood: dict.options.moods[mood].label })}</p>}
           </div>
         }
         more={
