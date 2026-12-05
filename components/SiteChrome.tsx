@@ -1,102 +1,122 @@
-import * as motion from "motion/react-client";
-import { reveal } from "@/lib/motion";
 import { ScrollRule } from "@/components/ScrollRule";
 import Link from "next/link";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { MenuLink } from "@/components/MenuLink";
+import { MyBarDrawer } from "@/components/MyBarDrawer";
 import type { Dictionary } from "@/lib/dictionaries";
 import { localizePath, type Locale } from "@/lib/i18n";
 import { MOOD_COLORS } from "@/lib/moods";
 import { MOODS } from "@/lib/domain/vocabulary";
 import { Button } from "@/components/action-button";
 
+/**
+ * Obsidian Bar Header: melts seamlessly into the Nocturnal Hero on Home and
+ * frames the warm travertine editorial canvas across every inner route.
+ */
 export function SiteHeader({ locale, dict }: { locale: Locale; dict: Dictionary }) {
   return (
-    <header className="sticky top-0 z-30 bg-bone">
+    <header className="sticky top-0 z-40 border-b border-ivory/10 bg-night/94 text-ivory backdrop-blur-xl supports-[backdrop-filter]:bg-night/86">
       <ScrollRule />
-      {/* Only once the page has moved: a hairline of thermal paper, so the first
-          screen has no chrome and the rest has a quiet edge. */}
-      <span
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-ink/15 opacity-0 transition-opacity duration-[var(--dur-feedback)] ease-out [html[data-scrolled]_&]:opacity-100"
-      />
-      <div className="frame flex h-[4.5rem] items-center justify-between gap-3 sm:h-20 sm:gap-6">
-      <a href="#main" className="skip-link bg-ink px-4 py-2 text-bone">
-        {dict.nav.skip}
-      </a>
-      <Link
-        href={localizePath("/", locale)}
-        aria-label={dict.nav.home}
-        className="group flex items-baseline gap-2.5 py-2 text-[1.0625rem] font-medium tracking-[-0.035em] sm:gap-3 sm:text-lead"
-      >
-        {/* The footer's block wordmark, in three blocks: the shortest under the
-            baseline, the tallest over it, so the mark sits on the same line as the name. */}
-        <span aria-hidden className="flex translate-y-[-1px] items-end gap-[3px] self-center max-[419px]:hidden">
-          <span className="h-[0.8125rem] w-[5px] origin-bottom transition-[scale] duration-[var(--dur-feedback)] ease-out group-hover:scale-y-110" style={{ backgroundColor: MOOD_COLORS.unwind }} />
-          <span className="h-[1.0625rem] w-[5px] origin-bottom transition-[scale] duration-[var(--dur-feedback)] ease-out group-hover:scale-y-90" style={{ backgroundColor: MOOD_COLORS.celebrate }} />
-          <span className="h-[0.6875rem] w-[5px] origin-bottom transition-[scale] duration-[var(--dur-feedback)] ease-out group-hover:scale-y-125" style={{ backgroundColor: MOOD_COLORS.romantic }} />
-        </span>
-        <span className="font-display text-[1.375rem] font-semibold tracking-[-0.01em] sm:text-[1.5rem]">MoodShaker</span>
-      </Link>
-      <nav className="flex items-center gap-3 whitespace-nowrap sm:gap-7">
-        <MenuLink href={localizePath("/gallery", locale)}>{dict.nav.menu}</MenuLink>
-        <LanguageSwitch locale={locale} label={dict.nav.switchTo} ariaLabel={dict.nav.switchLabel} />
-        <Button render={<Link href={localizePath("/questions", locale)} />} className="h-10 px-3 text-[0.9375rem] sm:h-11 sm:px-4 sm:text-base">
-          {dict.nav.shake}
-        </Button>
-      </nav>
+      <div className="mx-auto flex h-[3.875rem] w-full max-w-[1380px] items-center justify-between gap-1.5 px-3 sm:h-[4.75rem] sm:gap-5 sm:px-[clamp(18px,3.8vw,52px)]">
+        <a
+          href="#main"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-4 focus:z-50 focus:rounded-full focus:bg-ivory focus:px-4 focus:py-2 focus:text-small focus:font-medium focus:text-night focus:shadow-lg"
+        >
+          {dict.nav.skip}
+        </a>
+
+        <Link
+          href={localizePath("/", locale)}
+          aria-label={dict.nav.home}
+          className="group flex shrink-0 items-center gap-2 py-1.5 whitespace-nowrap sm:gap-2.5"
+        >
+          <span
+            aria-hidden
+            className="relative grid size-6 shrink-0 place-items-center rounded-full border border-ivory/25 bg-ivory/[0.04] transition-transform duration-[var(--dur-feedback)] ease-out group-hover:scale-105 max-[359px]:hidden sm:size-7"
+          >
+            <span
+              className="size-2 rounded-full transition-transform duration-[var(--dur-feedback)] ease-out group-hover:scale-110 sm:size-2.5"
+              style={{
+                background: `conic-gradient(from 40deg, ${MOOD_COLORS.unwind}, ${MOOD_COLORS.celebrate}, ${MOOD_COLORS.romantic}, ${MOOD_COLORS.blue}, ${MOOD_COLORS.unwind})`,
+              }}
+            />
+          </span>
+          <span className="font-display text-[1.125rem] font-medium tracking-[0.01em] text-ivory sm:text-[1.4375rem]">
+            MoodShaker
+          </span>
+        </Link>
+
+        <nav className="flex shrink-0 items-center gap-0.5 whitespace-nowrap sm:gap-2">
+          <MenuLink href={localizePath("/gallery", locale)}>{dict.nav.menu}</MenuLink>
+          <LanguageSwitch locale={locale} label={dict.nav.switchTo} ariaLabel={dict.nav.switchLabel} />
+          <MyBarDrawer locale={locale} dict={{ bar: dict.bar, vocab: dict.vocab, backup: dict.backup }} />
+          <Button
+            render={<Link href={localizePath("/questions", locale)} />}
+            size="default"
+            className="ml-0.5 h-8 shrink-0 border-ivory bg-ivory px-2.5 text-[0.75rem] font-semibold text-night shadow-none hover:border-surface hover:bg-surface hover:text-night sm:ml-1 sm:h-10 sm:px-5 sm:text-[0.875rem]"
+          >
+            {dict.nav.shake}
+          </Button>
+        </nav>
       </div>
     </header>
   );
 }
 
 /**
- * The name closes every page, pressed into the night like a blind deboss on a
- * bar label: no ink, only the shadow of the impression. Beneath it, the six
- * mood inks as a printer's colour index — numbered ticks, the field's own chip,
- * and its name. The palette is the mark.
+ * Architectural Obsidian Footer with botanical mood index and high-contrast colophon.
  */
-function Wordmark({ dict }: { dict: Dictionary }) {
-  return (
-    <div>
-      <h2 className="wordmark">MoodShaker</h2>
-      <ol className="mt-7 flex flex-wrap items-center gap-x-7 gap-y-3 border-t border-bone/15 pt-4 sm:mt-9">
-        {MOODS.map((mood, index) => (
-          <li key={mood} className="flex items-center gap-2">
-            <span aria-hidden className="h-2.5 w-6" style={{ backgroundColor: MOOD_COLORS[mood] }} />
-            <span className="edge text-bone/55">
-              {String(index + 1).padStart(2, "0")} {dict.options.moods[mood].label}
-            </span>
-          </li>
-        ))}
-      </ol>
-    </div>
-  );
-}
-
-/** The name closes every page, built from blocks in the six mood colours. */
 export function SiteFooter({ locale, dict }: { locale: Locale; dict: Dictionary }) {
   return (
-    <footer className="mt-32 bg-night text-bone">
-      <div className="frame pt-16 pb-10">
-        <motion.div {...reveal(0)}>
-          <Wordmark dict={dict} />
-        </motion.div>
-        <div className="mt-14 grid gap-10 sm:grid-cols-12">
-          <motion.nav {...reveal(0)} className="flex flex-col sm:col-span-4">
-            <Link href={localizePath("/questions", locale)} className="link flex min-h-11 w-fit items-center">
+    <footer className="mt-24 bg-night text-ivory sm:mt-32">
+      <div className="frame pt-16 pb-12 sm:pt-20">
+        <div className="flex flex-col gap-8 border-b border-ivory/12 pb-12 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <h2 className="wordmark">MoodShaker</h2>
+            <p className="mt-4 max-w-[36ch] text-small text-ivory/70">{dict.meta.homeDescription}</p>
+          </div>
+
+          <ol className="flex flex-wrap items-center gap-x-3 gap-y-2.5">
+            {MOODS.map((mood) => (
+              <li key={mood}>
+                <Link
+                  href={`${localizePath("/gallery", locale)}?mood=${mood}`}
+                  className="inline-flex items-center gap-2 rounded-full border border-ivory/14 bg-ivory/[0.04] px-3.5 py-1.5 text-small text-ivory/80 transition-[background-color,color,border-color] duration-[var(--dur-feedback)] ease-out hover:border-ivory/30 hover:bg-ivory/[0.09] hover:text-ivory"
+                >
+                  <span aria-hidden className="size-2 rounded-full" style={{ backgroundColor: MOOD_COLORS[mood] }} />
+                  <span>{dict.options.moods[mood].label}</span>
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </div>
+
+        <div className="mt-10 grid gap-8 sm:grid-cols-12">
+          <nav className="flex flex-wrap items-center gap-x-6 gap-y-2 sm:col-span-5">
+            <Link href={localizePath("/questions", locale)} className="link inline-flex min-h-11 items-center text-ivory">
               {dict.nav.shake}
             </Link>
-            <Link href={localizePath("/gallery", locale)} className="link flex min-h-11 w-fit items-center">
+            <Link href={localizePath("/gallery", locale)} className="link inline-flex min-h-11 items-center text-ivory">
               {dict.nav.menu}
             </Link>
-          </motion.nav>
-          <motion.div {...reveal(1)} className="space-y-3 text-bone/75 sm:col-span-6 sm:col-start-7">
+            <Link
+              href={localizePath("/", locale === "cn" ? "en" : "cn")}
+              className="link inline-flex min-h-11 items-center text-ivory/75 hover:text-ivory"
+            >
+              {dict.nav.switchTo}
+            </Link>
+          </nav>
+
+          <div className="space-y-1.5 text-small text-ivory/72 sm:col-span-7 sm:text-right">
             <p>{dict.footer.credit}</p>
             <p>{dict.footer.disclaimer}</p>
-          </motion.div>
+          </div>
         </div>
-        <motion.p {...reveal(2)} className="mt-14 text-small text-bone/60">© {new Date().getFullYear()} MoodShaker</motion.p>
+
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-ivory/12 pt-6 text-small text-ivory/65">
+          <p>© {new Date().getFullYear()} MoodShaker</p>
+          <p className="font-mono text-xs tracking-[0.14em] uppercase">Nocturnal AI Mixology Studio</p>
+        </div>
       </div>
     </footer>
   );

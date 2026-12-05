@@ -1,0 +1,260 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
+import { STOCKABLE_SPIRITS, type AlcoholLevel, type BaseSpirit, type Mood, type StockableSpirit } from "@/lib/domain/vocabulary";
+
+const FAVORITES_KEY = "moodshaker:favorites";
+const PANTRY_KEY = "moodshaker:pantry";
+const LOG_KEY = "moodshaker:tasting-log";
+const BAR_EVENT = "moodshaker:bar-change";
+export const OPEN_BAR_EVENT = "moodshaker:open-bar";
+const MAX_FAVORITES = 60;
+
+export type BarTab = "favorites" | "poured" | "pantry";
+
+export interface FavoriteDrink {
+  slug: string;
+  name: string;
+  altName?: string;
+  mood: Mood | null;
+  baseSpirit: BaseSpirit;
+  alcoholLevel: AlcoholLevel;
+  imageUrl: string | null;
+  savedAt: string;
+}
+
+export interface TastingEntry {
+  madeCount: number;
+  lastMadeAt?: string;
+  note?: string;
+}
+
+export type TastingLog = Record<string, TastingEntry>;
+
+const VALID_SPIRITS = new Set<string>(STOCKABLE_SPIRITS);
+
+const EMPTY_FAVS: FavoriteDrink[] = [];
+const EMPTY_PANTRY: StockableSpirit[] = [];
+const EMPTY_LOG: TastingLog = {};
+
+let cachedFavRaw: string | null = null;
+let cachedFavList: FavoriteDrink[] = EMPTY_FAVS;
+
+let cachedPantryRaw: string | null = null;
+let cachedPantryList: StockableSpirit[] = EMPTY_PANTRY;
+
+let cachedLogRaw: string | null = null;
+let cachedLogMap: TastingLog = EMPTY_LOG;
+
+function subscribe(callback: () => void) {
+  const onStorage = (event: StorageEvent) => {
+    if (!event.key || event.key === FAVORITES_KEY || event.key === PANTRY_KEY || event.key === LOG_KEY) {
+      callback();
+    }
+  };
+  window.addEventListener(BAR_EVENT, callback);
+  window.addEventListener("storage", onStorage);
+  return () => {
+    window.removeEventListener(BAR_EVENT, callback);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
+function readFavoritesSnapshot(): FavoriteDrink[] {
+  try {
+    const raw = localStorage.getItem(FAVORITES_KEY);
+    if (raw === cachedFavRaw) return cachedFavList;
+    cachedFavRaw = raw;
+    if (!raw) {
+      cachedFavList = EMPTY_FAVS;
+      return cachedFavList;
+    }
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) {
+      cachedFavList = EMPTY_FAVS;
+      return cachedFavList;
+    }
+    cachedFavList = parsed
+      .filter((item): item is FavoriteDrink => Boolean(item && typeof item.slug === "string" && typeof item.name === "string"))
+      .slice(0, MAX_FAVORITES);
+    return cachedFavList;
+  } catch {
+    return EMPTY_FAVS;
+  }
+}
+
+function readPantrySnapshot(): StockableSpirit[] {
+  try {
+    const raw = localStorage.getItem(PANTRY_KEY);
+    if (raw === cachedPantryRaw) return cachedPantryList;
+    cachedPantryRaw = raw;
+    if (!raw) {
+      cachedPantryList = EMPTY_PANTRY;
+      return cachedPantryList;
+    }
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) {
+      cachedPantryList = EMPTY_PANTRY;
+      return cachedPantryList;
+    }
+    cachedPantryList = parsed.filter(
+      (item): item is StockableSpirit => typeof item === "string" && VALID_SPIRITS.has(item),
+    );
+    return cachedPantryList;
+  } catch {
+    return EMPTY_PANTRY;
+  }
+}
+
+function readTastingLogSnapshot(): TastingLog {
+  try {
+    const raw = localStorage.getItem(LOG_KEY);
+    if (raw === cachedLogRaw) return cachedLogMap;
+    cachedLogRaw = raw;
+    if (!raw) {
+      cachedLogMap = EMPTY_LOG;
+      return cachedLogMap;
+    }
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      cachedLogMap = EMPTY_LOG;
+      return cachedLogMap;
+    }
+    cachedLogMap = parsed as TastingLog;
+    return cachedLogMap;
+  } catch {
+    return EMPTY_LOG;
+  }
+}
+
+function emitChange() {
+  window.dispatchEvent(new Event(BAR_EVENT));
+}
+
+export function openMyBarDrawer(tab?: BarTab): void {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent<BarTab | undefined>(OPEN_BAR_EVENT, { detail: tab }));
+}
+
+export function useFavorites(): FavoriteDrink[] {
+  return useSyncExternalStore(subscribe, readFavoritesSnapshot, () => EMPTY_FAVS);
+}
+
+export function usePantry(): StockableSpirit[] {
+  return useSyncExternalStore(subscribe, readPantrySnapshot, () => EMPTY_PANTRY);
+}
+
+export function useTastingLog(): TastingLog {
+  return useSyncExternalStore(subscribe, readTastingLogSnapshot, () => EMPTY_LOG);
+}
+
+export function toggleFavorite(drink: Omit<FavoriteDrink, "savedAt">): boolean {
+  const current = readFavoritesSnapshot();
+  const exists = current.some((item) => item.slug === drink.slug);
+  const next = exists
+    ? current.filter((item) => item.slug !== drink.slug)
+    : [{ ...drink, savedAt: new Date().toISOString() }, ...current].slice(0, MAX_FAVORITES);
+  try {
+    const raw = JSON.stringify(next);
+    localStorage.setItem(FAVORITES_KEY, raw);
+    cachedFavRaw = raw;
+    cachedFavList = next;
+    emitChange();
+  } catch {
+    // Storage may be full or blocked.
+  }
+  return !exists;
+}
+
+export function removeFavorite(slug: string): void {
+  const current = readFavoritesSnapshot();
+  const next = current.filter((item) => item.slug !== slug);
+  try {
+    const raw = JSON.stringify(next);
+    localStorage.setItem(FAVORITES_KEY, raw);
+    cachedFavRaw = raw;
+    cachedFavList = next;
+    emitChange();
+  } catch {
+    // Safe to ignore.
+  }
+}
+
+export function togglePantrySpirit(spirit: StockableSpirit): void {
+  const current = readPantrySnapshot();
+  const next = current.includes(spirit)
+    ? current.filter((item) => item !== spirit)
+    : [...current, spirit];
+  try {
+    const raw = JSON.stringify(next);
+    localStorage.setItem(PANTRY_KEY, raw);
+    cachedPantryRaw = raw;
+    cachedPantryList = next;
+    emitChange();
+  } catch {
+    // Safe to ignore.
+  }
+}
+
+export function clearPantry(): void {
+  try {
+    localStorage.removeItem(PANTRY_KEY);
+    cachedPantryRaw = null;
+    cachedPantryList = EMPTY_PANTRY;
+    emitChange();
+  } catch {
+    // Safe to ignore.
+  }
+}
+
+export function recordDrinkMade(key: string): number {
+  const current = readTastingLogSnapshot();
+  const prev = current[key];
+  const nextCount = (prev?.madeCount ?? 0) + 1;
+  const next: TastingLog = {
+    ...current,
+    [key]: {
+      ...prev,
+      madeCount: nextCount,
+      lastMadeAt: new Date().toISOString(),
+    },
+  };
+  try {
+    const raw = JSON.stringify(next);
+    localStorage.setItem(LOG_KEY, raw);
+    cachedLogRaw = raw;
+    cachedLogMap = next;
+    emitChange();
+  } catch {
+    // Safe to ignore.
+  }
+  return nextCount;
+}
+
+export function saveTastingNote(key: string, note: string): void {
+  const current = readTastingLogSnapshot();
+  const prev = current[key] ?? { madeCount: 0 };
+  const trimmed = note.trim();
+  const next: TastingLog = { ...current };
+  if (!trimmed && prev.madeCount === 0) {
+    delete next[key];
+  } else {
+    next[key] = { ...prev, note: trimmed || undefined };
+  }
+  try {
+    const raw = JSON.stringify(next);
+    localStorage.setItem(LOG_KEY, raw);
+    cachedLogRaw = raw;
+    cachedLogMap = next;
+    emitChange();
+  } catch {
+    // Safe to ignore.
+  }
+}
+
+/** Whether a cocktail can be made with the user's stocked spirits (mocktails always qualify). */
+export function canMakeWithPantry(baseSpirit: BaseSpirit, pantry: readonly StockableSpirit[]): boolean {
+  if (pantry.length === 0) return false;
+  if (baseSpirit === "none") return true;
+  return (pantry as readonly string[]).includes(baseSpirit);
+}

@@ -1,38 +1,34 @@
 import type { Mood } from "@/lib/domain/vocabulary";
 
 /**
- * The six mood fields, as printing spot inks.
+ * The six botanical & mineral mood inks.
  *
- * Every drink is a white-backdrop photograph laid on the colour of the mood it
- * was poured for, so the palette is a piece of the product, not decoration. The six
- * are calibrated in OKLCH on one lightness plane (L 0.82–0.88) with low chroma
- * (C 0.03–0.11): side by side they read as one ink set rather than a colour
- * swatch fan. The hex values are those OKLCH coordinates converted to sRGB, and
- * `app/globals.css` mirrors them; `tests/lib/moods.test.ts` fails if they drift.
- *
- * The canvas share card reads these hex strings directly, which is why the
- * source of truth here is hex and not a CSS colour function.
+ * Calibrated on one OKLCH lightness plane (L 0.78–0.85) with restrained chroma
+ * (C 0.025–0.088). Instead of loud flat colour blocks behind glassware, the UI
+ * uses these hues as luminous radial studio washes on warm alabaster plinths and
+ * as crisp indicator swatches. `app/globals.css` mirrors these hex values;
+ * `tests/lib/moods.test.ts` fails if they drift.
  */
 export const MOOD_COLORS: Record<Mood, string> = {
-  unwind: "#b5d6bb", // sage — a shaded garden seat
-  celebrate: "#f2d07a", // saffron — a filled champagne coupe
-  blue: "#b0c7e2", // smoke blue — the hour after the last guest
-  romantic: "#f3bdbe", // dried rose
-  spark: "#cee38e", // lime leaf, not a highlighter
-  reflect: "#d4c8b3", // flax and oolong
+  unwind: "#a9c5b4", // celadon eucalyptus
+  celebrate: "#e6c987", // champagne amber
+  blue: "#a7bdd4", // twilight slate
+  romantic: "#dfb3b6", // velvet blush
+  spark: "#c5d597", // yuzu botanical
+  reflect: "#ccc0b0", // smoked oak
 };
 
-/** The oklch() writings of the same six, for readers who can take them. */
+/** The oklch() coordinates of the same six inks. */
 export const MOOD_OKLCH: Record<Mood, string> = {
-  unwind: "oklch(0.845 0.052 150)",
-  celebrate: "oklch(0.868 0.112 88)",
-  blue: "oklch(0.822 0.045 252)",
-  romantic: "oklch(0.848 0.062 18)",
-  spark: "oklch(0.882 0.112 120)",
-  reflect: "oklch(0.838 0.032 82)",
+  unwind: "oklch(0.802 0.036 155)",
+  celebrate: "oklch(0.842 0.088 86)",
+  blue: "oklch(0.785 0.044 248)",
+  romantic: "oklch(0.794 0.048 14)",
+  spark: "oklch(0.845 0.078 122)",
+  reflect: "oklch(0.805 0.025 78)",
 };
 
-/** Seed and legacy drinks without an order still need a field. */
+/** Seed and legacy drinks without an order still receive a calm studio wash. */
 export function moodColor(mood: Mood | null | undefined): string {
   return mood ? MOOD_COLORS[mood] : MOOD_COLORS.reflect;
 }

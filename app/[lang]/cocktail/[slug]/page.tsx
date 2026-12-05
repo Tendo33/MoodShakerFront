@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { DrinkSheet } from "@/components/DrinkSheet";
+import { FavoriteButton } from "@/components/FavoriteButton";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/coss/card";
 import { CopyLink } from "@/components/CopyLink";
 import { ShareCardButton } from "@/components/ShareCardButton";
@@ -15,10 +16,11 @@ import { format, getDictionary } from "@/lib/dictionaries";
 import { closestStrongGlass } from "@/lib/domain/order";
 import { localize } from "@/lib/domain/recipe";
 import { isLocale, localizePath, type Locale } from "@/lib/i18n";
+import { spiritAndStrengthLabels } from "@/lib/measures";
+import { MOOD_COLORS } from "@/lib/moods";
 import { pageMetadata, recipeJsonLd, serializeJsonLd } from "@/lib/seo";
 import { Button } from "@/components/action-button";
 
-// Metadata and the page both need the row; one query per request.
 const loadDrink = cache((slug: string) => getPublishedDrink(slug));
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/cocktail/[slug]">) {
@@ -46,10 +48,6 @@ export default async function CocktailPage({ params }: PageProps<"/[lang]/cockta
   const recipe = localize(row.recipe, locale);
   const mood = row.order?.mood;
 
-  // The closing row is always full. With enough drinks poured for the same mood it
-  // shows only those and says so; otherwise it is a mixed row under a plain title,
-  // never drinks from other moods under this mood's name. The same-mood drinks are
-  // asked for by mood, so an old one is found however many have been poured since.
   const summaries = (rows: DrinkRow[]) =>
     rows.filter((other) => other.id !== row.id).map((other) => summarize(other, locale));
   const sameMood = mood
@@ -71,6 +69,7 @@ export default async function CocktailPage({ params }: PageProps<"/[lang]/cockta
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(recipeJsonLd(recipe, slug, locale, row.imageUrl)) }}
       />
       <DrinkSheet
+        locale={locale}
         recipe={recipe}
         mood={mood ?? null}
         imageUrl={row.imageUrl}
@@ -79,10 +78,55 @@ export default async function CocktailPage({ params }: PageProps<"/[lang]/cockta
         moodLabel={mood ? dict.options.moods[mood].label : null}
         ticketKey={slug}
         note={closestStrongGlass(row.order) ? dict.drink.closestStrong : undefined}
+        breadcrumb={
+          <nav aria-label={dict.nav.menu} className="flex flex-wrap items-center gap-2 text-xs text-note">
+            <Link
+              href={localizePath("/gallery", locale)}
+              className="inline-flex items-center gap-1.5 font-medium text-note transition-colors hover:text-ink"
+            >
+              <span aria-hidden>←</span>
+              <span>{dict.nav.menu}</span>
+            </Link>
+            {mood && (
+              <>
+                <span aria-hidden className="text-ink/25">/</span>
+                <Link
+                  href={`${localizePath("/gallery", locale)}?mood=${mood}`}
+                  className="inline-flex items-center gap-1.5 font-medium text-note transition-colors hover:text-ink"
+                >
+                  <span
+                    aria-hidden
+                    className="size-1.5 rounded-full"
+                    style={{ backgroundColor: MOOD_COLORS[mood] }}
+                  />
+                  <span>{dict.options.moods[mood].label}</span>
+                </Link>
+              </>
+            )}
+          </nav>
+        }
+        cornerAction={
+          <FavoriteButton
+            drink={{
+              slug,
+              name: recipe.name,
+              altName: recipe.altName,
+              mood: mood ?? null,
+              baseSpirit: recipe.baseSpirit,
+              alcoholLevel: recipe.alcoholLevel,
+              imageUrl: row.thumbnailUrl ?? row.imageUrl,
+            }}
+            saveLabel={dict.bar.saveDrink}
+            savedLabel={dict.bar.savedDrink}
+          />
+        }
         actions={
           <div className="flex flex-col gap-3">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-3">
-              <Button render={<Link href={`${localizePath("/questions", locale)}${mood ? `?mood=${mood}` : ""}`} />}>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                render={<Link href={`${localizePath("/questions", locale)}${mood ? `?mood=${mood}` : ""}`} />}
+                className="px-5 text-[0.9375rem]"
+              >
                 {dict.detail.shakeYours} <span aria-hidden>→</span>
               </Button>
               <ShareCardButton
@@ -94,46 +138,82 @@ export default async function CocktailPage({ params }: PageProps<"/[lang]/cockta
               />
               <CopyLink label={dict.detail.copyLink} done={dict.detail.copied} />
             </div>
-            {mood && <p className="text-note">{format(dict.detail.pouredFor, { mood: dict.options.moods[mood].label })}</p>}
+            {mood && (
+              <p className="text-small text-note">
+                <Link
+                  href={`${localizePath("/gallery", locale)}?mood=${mood}`}
+                  className="link text-note hover:text-ink"
+                >
+                  {format(dict.detail.pouredFor, { mood: dict.options.moods[mood].label })}
+                </Link>
+              </p>
+            )}
           </div>
         }
         more={
-          <section className="sheet section-gap" aria-labelledby="more-heading">
-            <div className="flex flex-wrap items-baseline justify-between gap-4">
+          <section className="sheet mt-16 border-t border-ink/10 pt-12 sm:mt-20 sm:pt-16" aria-labelledby="more-heading">
+            <div className="flex flex-wrap items-baseline justify-between gap-4 border-b border-ink/10 pb-5">
               <motion.h2 {...reveal(0)} id="more-heading" className="text-section">
                 {mood && onlySameMood
                   ? format(dict.detail.moreForMood, { mood: dict.options.moods[mood].label })
                   : dict.detail.more}
               </motion.h2>
-              <Link href={localizePath("/gallery", locale)} className="link py-2">
+              <Link href={localizePath("/gallery", locale)} className="link py-2 text-small font-medium">
                 {dict.detail.back} →
               </Link>
             </div>
-            <ul className="mt-8 grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-4 lg:gap-x-5">
+            <ul className="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-4 lg:gap-x-6">
               {others.map((other, index) => {
-                const meta = [
-                  dict.vocab.spirits[other.baseSpirit],
-                  dict.vocab.alcohol[other.alcoholLevel],
-                  other.mood ? dict.options.moods[other.mood].label : null,
-                ]
-                  .filter((part): part is string => Boolean(part))
-                  .join(" · ");
+                const meta = spiritAndStrengthLabels(
+                  other.baseSpirit,
+                  other.alcoholLevel,
+                  dict.vocab.spirits,
+                  dict.vocab.alcohol,
+                ).join(" · ");
                 return (
-                  <motion.li {...reveal(index)} key={other.slug} className="min-w-0">
+                  <motion.li key={other.slug} {...reveal(index)} className="min-w-0">
                     <Link href={localizePath(`/cocktail/${other.slug}`, locale)} className="group block h-full">
                       <Card className="h-full gap-0 overflow-visible rounded-none border-0 bg-transparent shadow-none before:hidden">
                         <Specimen
                           src={other.thumbnailUrl}
                           alt={other.name}
                           mood={other.mood}
-                          sizes="(min-width: 1024px) 25vw, 50vw"
+                          sizes="(min-width: 1024px) 22vw, 48vw"
                           className="aspect-[4/5]"
+                          action={
+                            <FavoriteButton
+                              drink={{
+                                slug: other.slug,
+                                name: other.name,
+                                altName: other.altName,
+                                mood: other.mood,
+                                baseSpirit: other.baseSpirit,
+                                alcoholLevel: other.alcoholLevel,
+                                imageUrl: other.thumbnailUrl,
+                              }}
+                              saveLabel={dict.bar.saveDrink}
+                              savedLabel={dict.bar.savedDrink}
+                              quiet
+                            />
+                          }
                         />
-                        <CardHeader className="flex flex-1 flex-col gap-1 px-0 pt-3 pb-0">
-                          <CardTitle className="caption w-fit text-balance underline-offset-4 group-hover:underline" render={<h3 />}>
-                            {other.name}
-                          </CardTitle>
-                          <CardDescription className="edge mt-auto text-note">{meta}</CardDescription>
+                        <CardHeader className="mt-3.5 flex flex-1 flex-col gap-1 border-t border-ink/10 px-0 pt-3 pb-0">
+                          <div className="flex items-start justify-between gap-2">
+                            <CardTitle
+                              className="caption w-fit text-balance text-ink underline-offset-4 group-hover:underline"
+                              render={<h3 />}
+                            >
+                              {other.name}
+                            </CardTitle>
+                            {other.mood && (
+                              <span
+                                aria-hidden
+                                className="mt-1.5 size-2 shrink-0 rounded-full"
+                                style={{ backgroundColor: MOOD_COLORS[other.mood] }}
+                              />
+                            )}
+                          </div>
+                          <CardDescription className="mt-auto text-xs text-note">{meta}</CardDescription>
                         </CardHeader>
                       </Card>
                     </Link>

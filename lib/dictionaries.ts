@@ -31,9 +31,12 @@ export interface Dictionary {
   >;
   nav: Record<"shake" | "menu" | "switchTo" | "switchLabel" | "home" | "skip", string>;
   home: {
+    eyebrow: string;
     headline: [string, string];
     lede: string;
     ctaNote: string;
+    heroStrip: readonly [string, string, string];
+    heroMenuCount: string;
     ticket: Record<"title" | "mood" | "strength" | "spirits" | "skill" | "style" | "anySpirit" | "read", string>;
     moodPrompt: string;
     ctaForMood: string;
@@ -44,14 +47,23 @@ export interface Dictionary {
     menuTitle: string;
     menuStatement: string;
     viewMenu: string;
+    closeEyebrow: string;
     closeTitle: string;
     closeBody: string;
     closeFact: string;
+    closeSecondary: string;
     cta: string;
     yoursTitle: string;
     yoursHint: string;
     yoursMore: string;
     yoursLess: string;
+    prevDrink: string;
+    nextDrink: string;
+    pauseRotation: string;
+    playRotation: string;
+    allMoods: string;
+    viewRecipe: string;
+    exploreMood: string;
   };
   questions: {
     progress: string;
@@ -64,8 +76,25 @@ export interface Dictionary {
     choose: string;
     mood: { title: string; hint: string };
     strength: { title: string; hint: string };
-    bar: { title: string; hint: string; hintNoAlcohol: string; spirits: string; skill: string; choose: string };
-    style: { title: string; hint: string; notes: string; notesPlaceholder: string; notesCount: string };
+    bar: {
+      title: string;
+      hint: string;
+      hintNoAlcohol: string;
+      spirits: string;
+      skill: string;
+      choose: string;
+      clearSpirits: string;
+    };
+    style: {
+      title: string;
+      hint: string;
+      notes: string;
+      notesPlaceholder: string;
+      notesCount: string;
+      quickNotesLabel: string;
+      quickNotes: string[];
+    };
+    keyboardHint: string;
     shaking: { title: string; done: string; lines: string[]; note: string };
     errors: Record<"generic" | "rateLimited" | "unavailable", string>;
   };
@@ -96,7 +125,21 @@ export interface Dictionary {
     | "measure"
     | "measureAsWritten"
     | "measureOz"
-    | "measureTbsp",
+    | "measureTbsp"
+    | "servings"
+    | "servingOption"
+    | "checkedProgress"
+    | "resetChecklist"
+    | "timerStart"
+    | "timerPause"
+    | "timerReset"
+    | "timerDone"
+    | "stepDone"
+    | "stepsProgress"
+    | "copyIngredients"
+    | "ingredientsCopied"
+    | "keepAwake"
+    | "awakeOn",
     string
   >;
   drink: Record<
@@ -150,9 +193,81 @@ export interface Dictionary {
     | "importHint",
     string
   >;
-  gallery: Record<"title" | "lede" | "all" | "filter" | "reset" | "empty" | "next" | "prev" | "first" | "stamp", string>;
+  gallery: Record<
+    | "title"
+    | "lede"
+    | "all"
+    | "filter"
+    | "reset"
+    | "empty"
+    | "next"
+    | "prev"
+    | "first"
+    | "stamp"
+    | "searchPlaceholder"
+    | "resultCount"
+    | "clearSearch"
+    | "noSearchMatch"
+    | "sortLabel"
+    | "sortDefault"
+    | "sortLightFirst"
+    | "sortStrongFirst"
+    | "myBarCount",
+    string
+  >;
   detail: Record<"back" | "pouredFor" | "shakeYours" | "more" | "moreForMood" | "stamp" | "copyLink" | "copied", string>;
   footer: { disclaimer: string; credit: string };
+  bar: {
+    button: string;
+    title: string;
+    close: string;
+    favoritesTab: string;
+    pouredTab: string;
+    pantryTab: string;
+    emptyFavorites: string;
+    emptyPoured: string;
+    browseMenu: string;
+    shakeOne: string;
+    pantryHint: string;
+    pantryClear: string;
+    pantryExplore: string;
+    saveDrink: string;
+    savedDrink: string;
+    makeWithBar: string;
+    inYourBar: string;
+    loadPantry: string;
+    pantryLoaded: string;
+    stockPantry: string;
+    madeIt: string;
+    madeCount: string;
+    logMade: string;
+    loggedMade: string;
+    tastingNoteLabel: string;
+    tastingNotePlaceholder: string;
+    noteSaved: string;
+    drawerStats: string;
+  };
+  surprise: {
+    button: string;
+    title: string;
+    shuffling: string;
+    again: string;
+    open: string;
+    close: string;
+  };
+  guided: {
+    start: string;
+    exit: string;
+    stepOf: string;
+    prev: string;
+    next: string;
+    finish: string;
+    cheersTitle: string;
+    cheersBody: string;
+    ingredientsShow: string;
+    ingredientsHide: string;
+    keyboardHint: string;
+  };
   notFound: Record<"title" | "body" | "home", string>;
   error: Record<"title" | "body" | "retry", string>;
 }

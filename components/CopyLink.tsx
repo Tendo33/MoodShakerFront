@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Check, Link2 } from "lucide-react";
 import { Button } from "@/components/action-button";
 import { cn } from "@/lib/utils";
 
@@ -8,7 +9,6 @@ import { cn } from "@/lib/utils";
 export function CopyLink({ label, done }: { label: string; done: string }) {
   const [copied, setCopied] = useState(false);
 
-  // The confirmation holds long enough to be read, then the button returns to its label.
   useEffect(() => {
     if (!copied) return;
     const timer = window.setTimeout(() => setCopied(false), 1600);
@@ -26,13 +26,10 @@ export function CopyLink({ label, done }: { label: string; done: string }) {
 
   return (
     <>
-      {/* Both labels share one cell: the button is as wide as the longer one and
-          the swap is a crossfade, so the row never reflows. The spans are hidden
-          from the accessibility tree and the name is said once on the button;
-          the live region below is the one announcement of the change. */}
       <Button
         type="button"
         variant="secondary"
+        className="px-4 text-[0.9375rem]"
         aria-label={copied ? done : label}
         onClick={() => void copy()}
       >
@@ -40,19 +37,21 @@ export function CopyLink({ label, done }: { label: string; done: string }) {
           <span
             aria-hidden
             className={cn(
-              "col-start-1 row-start-1 transition-opacity duration-[var(--dur-feedback)]",
+              "col-start-1 row-start-1 inline-flex items-center gap-2 transition-opacity duration-[var(--dur-feedback)]",
               copied ? "opacity-0 ease-in" : "opacity-100 ease-out",
             )}
           >
+            <Link2 className="size-4" strokeWidth={1.75} />
             {label}
           </span>
           <span
             aria-hidden
             className={cn(
-              "col-start-1 row-start-1 transition-opacity duration-[var(--dur-feedback)]",
+              "col-start-1 row-start-1 inline-flex items-center gap-2 transition-opacity duration-[var(--dur-feedback)]",
               copied ? "opacity-100 ease-out" : "opacity-0 ease-in",
             )}
           >
+            <Check className="size-4 text-success" strokeWidth={2} />
             {done}
           </span>
         </span>

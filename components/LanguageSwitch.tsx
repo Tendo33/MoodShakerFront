@@ -16,12 +16,14 @@ export function LanguageSwitch({ locale, label, ariaLabel }: { locale: Locale; l
       aria-label={ariaLabel}
       onClick={(event) => {
         document.cookie = `${LOCALE_COOKIE}=${target}; path=/; max-age=31536000; samesite=lax`;
-        // Keep filters such as ?spirit= across the switch.
         event.currentTarget.href = localizePath(pathname, target) + window.location.search;
       }}
-      className="nav-link"
+      className="nav-link min-h-8 px-2 text-[0.75rem] sm:min-h-[2.375rem] sm:px-3.5 sm:text-[0.9375rem]"
     >
-      {label}
+      <span className="max-[419px]:hidden">{label}</span>
+      <span aria-hidden className="min-[420px]:hidden">
+        {target === "en" ? "EN" : "中"}
+      </span>
     </a>
   );
 }

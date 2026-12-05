@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
 const css = readFileSync(new URL("../../app/globals.css", import.meta.url), "utf8");
-const gallery = readFileSync(new URL("../../app/[lang]/gallery/page.tsx", import.meta.url), "utf8");
+const galleryGrid = readFileSync(new URL("../../components/GalleryGrid.tsx", import.meta.url), "utf8");
 const drinkClient = readFileSync(new URL("../../components/DrinkClient.tsx", import.meta.url), "utf8");
 const drinkSheet = readFileSync(new URL("../../components/DrinkSheet.tsx", import.meta.url), "utf8");
 
@@ -20,7 +20,7 @@ function fontClamp(selector: string): { min: number; max: number } {
   return { min: rem(parts[0]), max: rem(parts[parts.length - 1]) };
 }
 
-describe("the printed scale", () => {
+describe("the architectural type and layout scale", () => {
   it("keeps the caption strictly under the section heading", () => {
     const caption = fontClamp("\\.caption");
     const section = fontClamp("\\.text-section");
@@ -36,21 +36,14 @@ describe("the printed scale", () => {
   });
 
   it("keeps the gallery one four-by-five grid", () => {
-    assert.match(gallery, /aspect-\[4\/5\]/);
-    assert.doesNotMatch(gallery, /md:col-span-2/);
-    assert.doesNotMatch(gallery, /md:aspect-\[3\/2\]/);
+    assert.match(galleryGrid, /aspect-\[4\/5\]/);
+    assert.doesNotMatch(galleryGrid, /md:col-span-2/);
+    assert.doesNotMatch(galleryGrid, /md:aspect-\[3\/2\]/);
   });
 
-  it("loads the private slip on the ticket's own inset", () => {
-    const padding = /\.ticket\s*\{[^}]*padding:\s*([^;]+);/.exec(css);
-    assert.ok(padding, ".ticket has no padding");
-    assert.match(padding[1], /1\.625rem 1\.375rem 0/);
-    const loading = /className="ticket mt-5 pb-6">([\s\S]*?)<\/div>\s*<\/div>/.exec(drinkClient);
-    assert.ok(loading, "the loading slip is not a ticket");
-    assert.match(loading[1], /border-b/);
-    assert.doesNotMatch(loading[1], /px-4|py-4/);
-    const printed = /className="ticket">([\s\S]*?)<\/motion\.div>/.exec(drinkSheet);
-    assert.ok(printed, "the printed slip is missing");
-    assert.doesNotMatch(printed[1].split("<dl")[0], /px-4|py-4/);
+  it("aligns the private loading skeleton with the cocktail sheet grid", () => {
+    assert.match(drinkClient, /studio-plinth[\s\S]*lg:col-span-5/);
+    assert.match(drinkClient, /grid-cols-2 gap-3/);
+    assert.match(drinkSheet, /lg:col-span-5[\s\S]*lg:col-span-7/);
   });
 });

@@ -3,18 +3,9 @@
 import { Button as BaseButton, type ButtonProps } from "@/components/coss/button";
 
 /**
- * The ticket's action: coss Button, defaulted to its `xl` size so a primary
- * and a quiet action carry the same weight on the paper.
- *
- * Do not add `text-*` or height utilities here. The registry variant already
- * sets `text-primary-foreground`; tailwind-merge treats a second `text-*` as
- * the same group, drops the colour, and the label disappears into the fill.
- * Local size differences belong at the call site.
- *
- * The accent is spent here and on the stamp: the fill is ink at rest and turns
- * brand under the pointer, so the page keeps one red and only on the thing
- * being pressed. The arrow steps right with it. Secondary and link actions keep
- * the registry's quiet look and are left alone.
+ * Architectural pill action built on coss Button.
+ * Primary actions are deep obsidian pills that step softly on hover; secondary
+ * actions sit on elevated porcelain with a fine tactile hairline.
  */
 export function Button({ size = "xl", variant, className, ...props }: ButtonProps) {
   const primary = variant === undefined || variant === "default";
@@ -25,12 +16,11 @@ export function Button({ size = "xl", variant, className, ...props }: ButtonProp
       size={size}
       variant={variant}
       className={[
+        "rounded-full before:rounded-full",
         primary &&
-          "group/action border-ink bg-ink text-bone shadow-none transition-[background-color,border-color,color,scale] duration-[var(--dur-feedback)] ease-out hover:border-brand hover:bg-brand hover:text-bone data-pressed:border-brand data-pressed:bg-brand active:scale-[0.98] active:duration-[var(--dur-press)] motion-reduce:transition-none [&_[aria-hidden]]:inline-block [&_[aria-hidden]]:transition-[translate] [&_[aria-hidden]]:duration-[var(--dur-feedback)] [&_[aria-hidden]]:ease-out group-hover/action:[&_[aria-hidden]]:translate-x-0.5",
-        // The registry's secondary relies on its own grey; on bone it is invisible.
-        // A hairline is the ticket's own way of drawing a quiet control.
+          "group/action border-ink bg-ink px-6 text-bone shadow-[0_1px_2px_rgba(17,17,16,0.08),0_8px_20px_-10px_rgba(17,17,16,0.35)] transition-[background-color,border-color,color,scale,box-shadow] duration-[var(--dur-feedback)] ease-out hover:border-[#262522] hover:bg-[#262522] hover:text-bone hover:shadow-[0_2px_4px_rgba(17,17,16,0.1),0_12px_26px_-12px_rgba(17,17,16,0.42)] data-pressed:bg-[#262522] active:scale-[0.98] active:duration-[var(--dur-press)] motion-reduce:transition-none [&_[aria-hidden]]:inline-block [&_[aria-hidden]]:transition-[translate] [&_[aria-hidden]]:duration-[var(--dur-feedback)] [&_[aria-hidden]]:ease-out group-hover/action:[&_[aria-hidden]]:translate-x-0.5",
         secondary &&
-          "border-ink/30 bg-transparent text-ink transition-[background-color,border-color,color,scale] duration-[var(--dur-feedback)] ease-out hover:border-ink/60 hover:bg-surface data-pressed:bg-surface active:scale-[0.98] active:duration-[var(--dur-press)] motion-reduce:transition-none disabled:border-ink/12 disabled:text-ink/40 disabled:opacity-100",
+          "border-ink/15 bg-elevated px-5 text-ink shadow-[0_1px_2px_rgba(17,17,16,0.04)] transition-[background-color,border-color,color,scale] duration-[var(--dur-feedback)] ease-out hover:border-ink/32 hover:bg-surface data-pressed:bg-surface active:scale-[0.98] active:duration-[var(--dur-press)] motion-reduce:transition-none disabled:border-ink/10 disabled:bg-surface/60 disabled:text-ink/40 disabled:opacity-100",
         className,
       ]
         .filter(Boolean)

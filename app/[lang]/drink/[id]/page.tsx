@@ -27,7 +27,7 @@ export default async function DrinkPage({ params }: PageProps<"/[lang]/drink/[id
     <DrinkClient
       id={id}
       locale={locale}
-      dict={{ drink: dict.drink, recipe: dict.recipe, vocab: dict.vocab, backup: dict.backup }}
+      dict={{ drink: dict.drink, recipe: dict.recipe, vocab: dict.vocab, backup: dict.backup, guided: dict.guided, bar: dict.bar }}
       stamp={dict.detail.stamp}
       moodLabels={Object.fromEntries(MOODS.map((mood) => [mood, dict.options.moods[mood].label])) as Record<Mood, string>}
       suggestions={await menuSuggestions(locale)}

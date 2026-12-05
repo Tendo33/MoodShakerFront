@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import { Download, Upload } from "lucide-react";
 import { swap } from "@/lib/motion";
 import { Button } from "@/components/action-button";
 import { exportDrinks, importDrinks } from "@/lib/client";
@@ -14,8 +15,7 @@ type Message = { text: string; error: boolean };
 
 /**
  * Carries the private drinks of this browser to another one. Everything happens
- * here: the file is built and read in the browser, and the edit tokens inside it
- * never go to the server. `import` mode is for a browser that holds nothing yet.
+ * in the browser; edit tokens never leave the device in a URL.
  */
 export function BackupPanel({
   labels,
@@ -68,16 +68,31 @@ export function BackupPanel({
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      {mode === "full" && <h3 className="label text-lead">{labels.title}</h3>}
-      <p className="measure text-note">{mode === "full" ? labels.note : labels.importHint}</p>
-      <div className="flex flex-wrap items-center gap-2">
+    <div
+      className={
+        mode === "import"
+          ? "flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
+          : "flex flex-col gap-3"
+      }
+    >
+      <div className="space-y-1.5">
+        {mode === "full" && <h3 className="label text-base text-ink">{labels.title}</h3>}
+        <p className="measure text-small text-note">{mode === "full" ? labels.note : labels.importHint}</p>
+        {mode === "import" && message && (
+          <p role="status" className={`pt-1 text-small ${message.error ? "font-medium text-brand" : "text-note"}`}>
+            {message.text}
+          </p>
+        )}
+      </div>
+      <div className="flex shrink-0 flex-wrap items-center gap-2.5">
         {mode === "full" && (
-          <Button type="button" variant="secondary" onClick={exportFile}>
+          <Button type="button" variant="secondary" size="lg" onClick={exportFile}>
+            <Download className="size-4" strokeWidth={1.75} aria-hidden />
             {labels.export}
           </Button>
         )}
-        <Button type="button" variant="secondary" onClick={() => input.current?.click()}>
+        <Button type="button" variant="secondary" size="lg" onClick={() => input.current?.click()}>
+          <Upload className="size-4" strokeWidth={1.75} aria-hidden />
           {labels.import}
         </Button>
         <input
@@ -87,25 +102,24 @@ export function BackupPanel({
           className="hidden"
           onChange={(event) => {
             const file = event.target.files?.[0];
-            // Cleared so the same file can be chosen again after a failed import.
             event.target.value = "";
             void importFile(file);
           }}
         />
       </div>
-      {/* The line keeps its place whether or not there is news, and the news
-          crosses in rather than replacing the last one in the same frame. */}
-      <p role="status" className="min-h-6">
-        <AnimatePresence initial={false} mode="wait">
-          <motion.span
-            key={message?.text ?? "quiet"}
-            {...swap()}
-            className={`inline-block ${message?.error ? "text-ink" : "text-note"}`}
-          >
-            {message?.text}
-          </motion.span>
-        </AnimatePresence>
-      </p>
+      {mode === "full" && (
+        <p role="status" className="min-h-6 text-small">
+          <AnimatePresence initial={false} mode="wait">
+            <motion.span
+              key={message?.text ?? "quiet"}
+              {...swap()}
+              className={`inline-block ${message?.error ? "font-medium text-brand" : "text-note"}`}
+            >
+              {message?.text}
+            </motion.span>
+          </AnimatePresence>
+        </p>
+      )}
     </div>
   );
 }

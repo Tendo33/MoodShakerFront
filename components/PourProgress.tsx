@@ -5,23 +5,20 @@ import { Progress, ProgressIndicator, ProgressTrack } from "@/components/coss/pr
 import { cn } from "@/lib/utils";
 
 /**
- * The wait, as a coss Progress: it runs fast, then slows, and never quite
- * arrives. Only `done` closes it, because the real end is the answer.
- * `seconds` is the time constant: after that long the bar is about 60% full.
- *
- * Pass `elapsed` to share the wait screen's clock; left out, the bar keeps its
- * own, one second at a time.
+ * The wait progress rail: advances briskly then eases asymptotically, closing
+ * to 100% only when the real response arrives.
  */
 export function PourProgress({
   done = false,
   seconds = 30,
   elapsed: shared,
+  inverted = false,
   className,
 }: {
   done?: boolean;
   seconds?: number;
-  /** Seconds waited, owned by the screen when it shows a clock of its own. */
   elapsed?: number;
+  inverted?: boolean;
   className?: string;
 }) {
   const [own, setOwn] = useState(0);
@@ -37,11 +34,16 @@ export function PourProgress({
 
   return (
     <Progress value={value} aria-hidden className={cn("gap-0", className)}>
-      <ProgressTrack className="h-[3px] rounded-none bg-ink/15">
-        {/* Creeping is linear; closing is a short, eased arrival. */}
+      <ProgressTrack
+        className={cn(
+          "h-1.5 rounded-full",
+          inverted ? "bg-bone/15" : "bg-ink/10",
+        )}
+      >
         <ProgressIndicator
           className={cn(
-            "rounded-none bg-ink transition-[width]",
+            "rounded-full transition-[width]",
+            inverted ? "bg-bone" : "bg-ink",
             done ? "duration-[var(--dur-feedback)] ease-out" : "duration-1000 ease-linear",
           )}
         />
