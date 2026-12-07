@@ -1,73 +1,44 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="docs/assets/hero-light.svg">
-  <img alt="MoodShaker" src="docs/assets/hero-light.svg" width="100%">
-</picture>
+<img src="docs/assets/hero.webp" alt="MoodShaker" width="100%" />
 
-<br/>
+<br />
 
-<p><strong>Answer four questions, get a drink for tonight — a bilingual AI bartender producing a verified recipe, a photograph, and a shareable menu card.</strong></p>
+<h3>Answer four questions, get a drink for tonight — a bilingual AI bartender producing a verified recipe, a photograph, and a shareable menu card.</h3>
 
 <p>
-  <a href="package.json"><img src="https://img.shields.io/badge/Version-2.0.0-D97706?style=flat-square&labelColor=18181B" alt="Version 2.0.0" /></a>
-  <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-16-27272A?style=flat-square&labelColor=18181B&logo=nextdotjs&logoColor=E4E4E7" alt="Next.js 16" /></a>
-  <a href="https://www.postgresql.org/"><img src="https://img.shields.io/badge/PostgreSQL-Drizzle-27272A?style=flat-square&labelColor=18181B&logo=postgresql&logoColor=E4E4E7" alt="PostgreSQL + Drizzle" /></a>
-  <a href="package.json"><img src="https://img.shields.io/badge/Node.js-%E2%89%A522-3F3F46?style=flat-square&labelColor=18181B&logo=nodedotjs&logoColor=E4E4E7" alt="Node.js >= 22" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-3F3F46?style=flat-square&labelColor=18181B" alt="MIT License" /></a>
+  <a href="package.json"><img src="https://img.shields.io/badge/Version-2.0.0-F59E0B?style=flat&labelColor=0D1117" alt="Version 2.0.0" /></a>
+  <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-16-1F2937?style=flat&labelColor=0D1117&logo=nextdotjs&logoColor=E5E7EB" alt="Next.js 16" /></a>
+  <a href="https://www.postgresql.org/"><img src="https://img.shields.io/badge/PostgreSQL-Drizzle-1F2937?style=flat&labelColor=0D1117&logo=postgresql&logoColor=E5E7EB" alt="PostgreSQL + Drizzle" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-1F2937?style=flat&labelColor=0D1117" alt="MIT License" /></a>
 </p>
 
 <p>
-  <a href="#capabilities">Capabilities</a> &nbsp;&middot;&nbsp;
-  <a href="#preview">Preview</a> &nbsp;&middot;&nbsp;
-  <a href="#quick-start">Quick Start</a> &nbsp;&middot;&nbsp;
-  <a href="#architecture">Architecture</a> &nbsp;&middot;&nbsp;
+  <a href="#quick-start">Quick Start</a> &nbsp;·&nbsp;
+  <a href="#highlights">Highlights</a> &nbsp;·&nbsp;
+  <a href="#preview">Preview</a> &nbsp;·&nbsp;
+  <a href="#architecture">Architecture</a> &nbsp;·&nbsp;
   <a href="#reference">Reference</a>
 </p>
 
-<sub><a href="README.md">简体中文</a> &nbsp;·&nbsp; <strong>English</strong></sub>
+<sub><a href="README.md">简体中文</a> &nbsp;/&nbsp; <strong>English</strong></sub>
+
+<br />
+
+<img src="docs/assets/showcase.webp" alt="MoodShaker Showcase" width="100%" />
 
 </div>
 
----
-
-## Capabilities
+## Highlights
 
 MoodShaker is neither a cocktail search engine nor an open-ended chat box. Every step from order intake to public menu is enforced by typed contracts:
 
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <h3>01 · Four-Question Closed Order</h3>
-      Mood, strength, shelf spirits, and style are closed vocabularies defined in <code>lib/domain/vocabulary.ts</code> and validated via Zod on the server — no brittle free-text parsing.
-    </td>
-    <td width="50%" valign="top">
-      <h3>02 · Single-Source Bilingual Recipes</h3>
-      The recipe shape lives once in <code>lib/domain/recipe.ts</code>. The model drafts Chinese and English versions separately; the server checks alignment, Chinese text purity, spirit ownership, and mocktail compliance with at most one repair turn.
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <h3>03 · Photo-First Public Menu</h3>
-      Image prompts are assembled server-side from the stored recipe, never accepted from the client. Generated images are converted to WebP and stored in Cloudflare R2; publishing without a photo returns <code>IMAGE_REQUIRED</code> (409).
-    </td>
-    <td width="50%" valign="top">
-      <h3>04 · Private by Default</h3>
-      New drinks are reachable only with their one-time <code>editToken</code>. The server stores only its SHA-256 hash; the browser keeps it in <code>localStorage</code> and transmits it exclusively in POST bodies, never in URLs.
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <h3>05 · Shared Postgres Rate Limits</h3>
-      Pours (4 per IP per 5 minutes), image generation (per-drink and per-IP), and publishing (10 per IP per hour) are counted in Postgres fixed windows so every instance shares one budget without silent in-memory fallback.
-    </td>
-    <td width="50%" valign="top">
-      <h3>06 · Bilingual Routing &amp; Per-Request CSP</h3>
-      <code>proxy.ts</code> resolves <code>/cn</code> and <code>/en</code> from cookie preference and <code>Accept-Language</code>, injecting a fresh Content Security Policy nonce on every localized request.
-    </td>
-  </tr>
-</table>
+- **Four-Question Closed Order** — Mood, strength, shelf spirits, and style are closed vocabularies defined in `lib/domain/vocabulary.ts` and validated via Zod on the server — no brittle free-text parsing.
+- **Single-Source Bilingual Recipes** — The recipe shape lives once in `lib/domain/recipe.ts`. The model drafts Chinese and English versions separately; the server verifies alignment, Chinese text purity, spirit ownership, and mocktail compliance with at most one repair turn.
+- **Photo-First Public Menu** — Image prompts are assembled server-side from the stored recipe, never accepted from the client. Generated images are converted to WebP and stored in Cloudflare R2; publishing without a photo returns `IMAGE_REQUIRED` (409).
+- **Private by Default** — New drinks are reachable only with their one-time `editToken`. The server stores only its SHA-256 hash; the browser keeps it in `localStorage` and transmits it exclusively in POST bodies, never in URLs.
+- **Shared Postgres Rate Limits** — Pours (4 per IP per 5 minutes), image generation (per-drink and per-IP), and publishing (10 per IP per hour) are counted in Postgres fixed windows so every instance shares one budget without silent in-memory fallback.
+- **Bilingual Routing & Per-Request CSP** — `proxy.ts` resolves `/cn` and `/en` from cookie preference and `Accept-Language`, injecting a fresh Content Security Policy nonce on every localized request.
 
 ### Questionnaire Dimensions
 
@@ -77,46 +48,6 @@ MoodShaker is neither a cocktail search engine nor an open-ended chat box. Every
 | How strong | `none` · `light` · `medium` · `strong` |
 | What's on your shelf | `gin` · `vodka` · `rum` · `tequila` · `whiskey` · `brandy` · `sparkling` (or none) |
 | Classic or creative | `classic` · `creative` |
-
----
-
-## Preview
-
-Light paper, generous typography, and every drink presented as a numbered order ticket. The home page starts with mood selection and advances all four questions inside one screen:
-
-<div align="center">
-  <img src="docs/screenshots/home.webp" alt="The MoodShaker home page: six mood swatches on the left, a Dusk Berries cocktail on the right" width="900">
-</div>
-
-<br/>
-
-<table>
-  <tr>
-    <td width="50%" align="center" valign="top">
-      <img src="docs/screenshots/questions.webp" alt="The first question: six moods, each paired with a drink photo and a one-line explanation" width="100%">
-      <br/><sub><strong>Questionnaire</strong> · Six moods paired with photography and flavor cues</sub>
-    </td>
-    <td width="50%" align="center" valign="top">
-      <img src="docs/screenshots/drink.webp" alt="The Gin & Tonic page: photo, name in both languages, tasting note, and an order ticket listing base spirit, strength, glass, time and flavour" width="100%">
-      <br/><sub><strong>Drink Detail</strong> · Photo, bilingual title, and numbered order ticket</sub>
-    </td>
-  </tr>
-</table>
-
-The public menu filters across two rows — by mood and by base spirit — with one photo card per drink:
-
-<div align="center">
-  <img src="docs/screenshots/gallery.webp" alt="The menu: one row filters by mood, the next by base spirit, with a photo card for each drink" width="900">
-</div>
-
-<br/>
-
-<div align="center">
-  <img src="docs/screenshots/home-mobile.webp" alt="The home page on a phone: the title, one drink standing on its mood's colour, and the six mood swatches below" width="300">
-  <br/><sub><strong>Mobile Home</strong> · The drink leads on narrow viewports, followed by mood swatches</sub>
-</div>
-
----
 
 ## Quick Start
 
@@ -134,7 +65,7 @@ pnpm dev
 
 Fill in at least `OPENAI_API_KEY` and `DATABASE_URL` in `.env`, plus `IMAGE_API_KEY` and R2 credentials if you want generated photographs. `pnpm db:init` applies SQL migrations and seeds the classic drinks.
 
-Open `http://localhost:3000`; locale routing redirects you to `/cn` or `/en`. Completing the four questions lands on a private drink page at `/en/drink/<id>`.
+Open `http://localhost:3000`; locale routing redirects you to `/cn` or `/en`. Completing the four questions lands on a private drink page at `/en/drink/<id>`. After modifying `lib/ai/prompts.ts` or switching chat models, run `pnpm eval:recipes` to pour eight contrasting orders side by side with latency and repair-turn stats.
 
 ### Production Deployment (Docker Compose)
 
@@ -151,17 +82,46 @@ Pin or roll back with `IMAGE_TAG=sha-abc1234 docker compose up -d`. To build and
 docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
 ```
 
-> [!TIP]
-> After modifying `lib/ai/prompts.ts` or switching chat models, run `pnpm eval:recipes` to pour eight contrasting orders side by side with latency and repair-turn stats.
+## Preview
 
----
+Light paper, generous typography, and every drink presented as a numbered order ticket. The home page starts with mood selection and advances all four questions inside one screen:
+
+<p align="center">
+  <img src="docs/screenshots/home.webp" alt="The MoodShaker home page: six mood swatches on the left, a Dusk Berries cocktail on the right" width="900" />
+  <br />
+  <sub><strong>Home</strong> — Six mood swatches on the left paired with a still-life cocktail photograph on the right</sub>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/questions.webp" alt="The first question: six moods, each paired with a drink photo and a one-line explanation" width="900" />
+  <br />
+  <sub><strong>Questionnaire</strong> — Six moods paired with photography and flavor cues inside a single-screen flow</sub>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/drink.webp" alt="The Gin & Tonic page: photo, name in both languages, tasting note, and an order ticket listing base spirit, strength, glass, time and flavour" width="900" />
+  <br />
+  <sub><strong>Drink Detail</strong> — Photograph, bilingual title, tasting note, and numbered order ticket</sub>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/gallery.webp" alt="The menu: one row filters by mood, the next by base spirit, with a photo card for each drink" width="900" />
+  <br />
+  <sub><strong>Public Menu</strong> — Two-row filtering across mood and base spirit with one photo card per drink</sub>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/home-mobile.webp" alt="The home page on a phone: the title, one drink standing on its mood's colour, and the six mood swatches below" width="320" />
+  <br />
+  <sub><strong>Mobile Home</strong> — The drink leads on narrow viewports, followed by mood swatches</sub>
+</p>
 
 ## Architecture
 
 One pour from questionnaire to public menu, with strict validation boundaries at every stage:
 
 ```mermaid
-%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#18181B', 'primaryTextColor': '#F4F4F5', 'primaryBorderColor': '#3F3F46', 'lineColor': '#71717A', 'secondaryColor': '#27272A', 'tertiaryColor': '#09090B', 'fontFamily': 'ui-sans-serif, system-ui, sans-serif'}}}%%
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#111827', 'primaryTextColor': '#F3F4F6', 'primaryBorderColor': '#374151', 'lineColor': '#6B7280', 'secondaryColor': '#1F2937', 'tertiaryColor': '#0D1117', 'fontFamily': 'ui-sans-serif, system-ui, sans-serif'}}}%%
 flowchart LR
     A["Questionnaire<br/>4 closed code fields"] --> B["POST /api/drinks<br/>orderSchema check"]
     B --> C["Bilingual Generation<br/>lib/ai/generate.ts"]
@@ -174,8 +134,8 @@ flowchart LR
     I -->|"Publish"| J["Public Menu<br/>/gallery · /cocktail/:slug"]
     I -->|"Retry"| K["Shake another"]
 
-    classDef surface fill:#18181B,stroke:#3F3F46,color:#F4F4F5,stroke-width:1.2px
-    classDef accent fill:#D97706,stroke:#D97706,color:#FFFFFF,stroke-width:1.2px
+    classDef surface fill:#111827,stroke:#374151,color:#F3F4F6,stroke-width:1.2px
+    classDef accent fill:#F59E0B,stroke:#F59E0B,color:#0D1117,stroke-width:1.2px
     class A,B,D,E,F,G,H,J,K surface
     class C,I accent
 ```
@@ -183,14 +143,9 @@ flowchart LR
 > [!WARNING]
 > Rate limits key on visitor IP addresses, and proxy headers can be forged by clients. `docker-compose.yml` defaults to `TRUSTED_PROXY_HOPS=1` and `TRUST_CLOUDFLARE=true`; set `TRUST_CLOUDFLARE=false` whenever the app is not behind Cloudflare, and keep the origin closed to non-Cloudflare traffic when enabled. With neither configured, all visitors share a single bucket.
 
----
+### API Overview
 
-## Reference
-
-<details>
-<summary><strong>API Reference</strong></summary>
-
-All drink endpoints accept and return JSON. Reading a private drink, generating its photo, and publishing/unpublishing require `editToken` in the request body:
+All drink endpoints accept and return JSON. Reading a private drink, generating its photo, and publishing/unpublishing require `editToken` in the request body. Errors return `{ error: { code, requestId } }` with codes such as `IMAGE_REQUIRED`, `RATE_LIMITED`, or `INTERNAL`.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
@@ -201,9 +156,7 @@ All drink endpoints accept and return JSON. Reading a private drink, generating 
 | `DELETE` | `/api/drinks/[id]/publish` | Unpublish from the menu while preserving the slug for later re-publish |
 | `GET` | `/api/health` | Returns `200` when Postgres answers, `503` otherwise |
 
-Errors return `{ error: { code, requestId } }` with codes such as `IMAGE_REQUIRED`, `RATE_LIMITED`, or `INTERNAL`; include `requestId` when reporting issues.
-
-</details>
+## Reference
 
 <details>
 <summary><strong>Environment Variables &amp; Image Providers</strong></summary>
@@ -238,7 +191,9 @@ In `openai` mode, requests send `model`, `prompt`, `size` (`1024x1024`), `qualit
 </details>
 
 <details>
-<summary><strong>Scripts &amp; Database Migrations</strong></summary>
+<summary><strong>Scripts, Project Layout, CI/CD &amp; Contributing</strong></summary>
+
+### Development & Test Scripts
 
 ```bash
 pnpm test          # Unit tests (node --test across tests/**/*.test.ts)
@@ -259,10 +214,7 @@ Model-calling and seed maintenance scripts:
 | `pnpm db:generate` | Generates versioned SQL migrations in `drizzle/` from Drizzle schema changes |
 | `pnpm db:init` | Runs `pnpm db:migrate` followed by `pnpm db:seed` |
 
-</details>
-
-<details>
-<summary><strong>Project Layout</strong></summary>
+### Project Layout
 
 ```text
 app/[lang]/              Pages: home, questions, gallery, cocktail/[slug] (public), drink/[id] (private)
@@ -277,10 +229,7 @@ proxy.ts                 Locale detection redirect + per-request CSP nonce
 drizzle/                 Versioned SQL migrations
 ```
 
-</details>
-
-<details>
-<summary><strong>CI/CD Workflows &amp; Container Startup</strong></summary>
+### CI/CD Workflows & Container Startup
 
 | Trigger | Workflow | Result |
 | --- | --- | --- |
@@ -290,10 +239,7 @@ drizzle/                 Versioned SQL migrations
 
 On startup, the container runs `pnpm db:migrate`, reconciles seed drinks against `scripts/seed-data.ts` (updating modified seeds and removing retired ones), and starts Next.js.
 
-</details>
-
-<details>
-<summary><strong>Contributing</strong></summary>
+### Contributing
 
 Working conventions for maintainers and agents are documented in [AGENTS.md](AGENTS.md); visual standards live in [DESIGN.md](DESIGN.md). Contributions must preserve:
 
@@ -307,6 +253,6 @@ Working conventions for maintainers and agents are documented in [AGENTS.md](AGE
 
 ---
 
-<div align="center">
+<p align="center">
   <sub>MIT License &copy; <a href="https://github.com/Tendo33">Simon Sun (Tendo33)</a> · <a href="LICENSE">LICENSE</a></sub>
-</div>
+</p>
