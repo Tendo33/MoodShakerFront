@@ -1,66 +1,129 @@
 <div align="center">
 
-# MoodShaker
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/hero-light.svg">
+  <img alt="MoodShaker" src="docs/assets/hero-light.svg" width="100%">
+</picture>
 
-**Answer four questions, get a drink for tonight.**
+<br/>
 
-A bilingual AI bartender: a written recipe, a photograph of the drink, and a menu card to take home.
+<p><strong>Answer four questions, get a drink for tonight — a bilingual AI bartender producing a verified recipe, a photograph, and a shareable menu card.</strong></p>
 
-[![Next.js](https://img.shields.io/badge/Next.js_16-000000?style=flat-square&logo=nextdotjs&logoColor=white)](https://nextjs.org/)
-[![React](https://img.shields.io/badge/React_19-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript_5-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind_4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
-[![Drizzle ORM](https://img.shields.io/badge/Drizzle_ORM-C5F74F?style=flat-square&logo=drizzle&logoColor=black)](https://orm.drizzle.team/)
-[![Cloudflare R2](https://img.shields.io/badge/Cloudflare_R2-F38020?style=flat-square&logo=cloudflare&logoColor=white)](https://www.cloudflare.com/developer-platform/r2/)
-[![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white)](https://www.docker.com/)
+<p>
+  <a href="package.json"><img src="https://img.shields.io/badge/Version-2.0.0-D97706?style=flat-square&labelColor=18181B" alt="Version 2.0.0" /></a>
+  <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-16-27272A?style=flat-square&labelColor=18181B&logo=nextdotjs&logoColor=E4E4E7" alt="Next.js 16" /></a>
+  <a href="https://www.postgresql.org/"><img src="https://img.shields.io/badge/PostgreSQL-Drizzle-27272A?style=flat-square&labelColor=18181B&logo=postgresql&logoColor=E4E4E7" alt="PostgreSQL + Drizzle" /></a>
+  <a href="package.json"><img src="https://img.shields.io/badge/Node.js-%E2%89%A522-3F3F46?style=flat-square&labelColor=18181B&logo=nodedotjs&logoColor=E4E4E7" alt="Node.js >= 22" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-3F3F46?style=flat-square&labelColor=18181B" alt="MIT License" /></a>
+</p>
 
-[![License](https://img.shields.io/badge/License-MIT-2EA043?style=flat-square)](LICENSE)
-[![Node](https://img.shields.io/badge/Node.js-%E2%89%A522-339933?style=flat-square&logo=nodedotjs&logoColor=white)](package.json)
-[![pnpm](https://img.shields.io/badge/pnpm-10.9.0-F69220?style=flat-square&logo=pnpm&logoColor=white)](package.json)
+<p>
+  <a href="#capabilities">Capabilities</a> &nbsp;&middot;&nbsp;
+  <a href="#preview">Preview</a> &nbsp;&middot;&nbsp;
+  <a href="#quick-start">Quick Start</a> &nbsp;&middot;&nbsp;
+  <a href="#architecture">Architecture</a> &nbsp;&middot;&nbsp;
+  <a href="#reference">Reference</a>
+</p>
 
-[Quick Start](#quick-start) · [How it works](#how-it-works) · [API](#api) · [Configuration](#configuration) · [Deploying](#deploying)
-
-<sub>[中文](README.md) · English</sub>
-
-<img src="docs/screenshots/home.webp" alt="The MoodShaker home page: six mood swatches on the left, a Dusk Berries cocktail on the right" width="900">
+<sub><a href="README.md">简体中文</a> &nbsp;·&nbsp; <strong>English</strong></sub>
 
 </div>
 
 ---
 
-## What this is
+## Capabilities
 
-Not a cocktail search page, and not a chat box. You answer four questions:
+MoodShaker is neither a cocktail search engine nor an open-ended chat box. Every step from order intake to public menu is enforced by typed contracts:
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>01 · Four-Question Closed Order</h3>
+      Mood, strength, shelf spirits, and style are closed vocabularies defined in <code>lib/domain/vocabulary.ts</code> and validated via Zod on the server — no brittle free-text parsing.
+    </td>
+    <td width="50%" valign="top">
+      <h3>02 · Single-Source Bilingual Recipes</h3>
+      The recipe shape lives once in <code>lib/domain/recipe.ts</code>. The model drafts Chinese and English versions separately; the server checks alignment, Chinese text purity, spirit ownership, and mocktail compliance with at most one repair turn.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>03 · Photo-First Public Menu</h3>
+      Image prompts are assembled server-side from the stored recipe, never accepted from the client. Generated images are converted to WebP and stored in Cloudflare R2; publishing without a photo returns <code>IMAGE_REQUIRED</code> (409).
+    </td>
+    <td width="50%" valign="top">
+      <h3>04 · Private by Default</h3>
+      New drinks are reachable only with their one-time <code>editToken</code>. The server stores only its SHA-256 hash; the browser keeps it in <code>localStorage</code> and transmits it exclusively in POST bodies, never in URLs.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>05 · Shared Postgres Rate Limits</h3>
+      Pours (4 per IP per 5 minutes), image generation (per-drink and per-IP), and publishing (10 per IP per hour) are counted in Postgres fixed windows so every instance shares one budget without silent in-memory fallback.
+    </td>
+    <td width="50%" valign="top">
+      <h3>06 · Bilingual Routing &amp; Per-Request CSP</h3>
+      <code>proxy.ts</code> resolves <code>/cn</code> and <code>/en</code> from cookie preference and <code>Accept-Language</code>, injecting a fresh Content Security Policy nonce on every localized request.
+    </td>
+  </tr>
+</table>
+
+### Questionnaire Dimensions
 
 | Question | Options |
 | --- | --- |
 | Tonight's mood | `unwind` · `celebrate` · `blue` · `romantic` · `spark` · `reflect` |
 | How strong | `none` · `light` · `medium` · `strong` |
-| What's on your shelf | `gin` · `vodka` · `rum` · `tequila` · `whiskey` · `brandy` · `sparkling`, or none at all |
+| What's on your shelf | `gin` · `vodka` · `rum` · `tequila` · `whiskey` · `brandy` · `sparkling` (or none) |
 | Classic or creative | `classic` · `creative` |
 
-The model does the rest: it writes a complete recipe (ingredients, measures, steps, glass), the server checks it, and a photograph is generated. Shake another if you don't like it; put it on the public menu if you do.
+---
 
-## Screens
+## Preview
 
-Light paper, large type, and every drink as a ticket. The home page asks for tonight's mood first, and the four questions advance inside one screen:
+Light paper, generous typography, and every drink presented as a numbered order ticket. The home page starts with mood selection and advances all four questions inside one screen:
 
-| The questionnaire | One drink |
-| --- | --- |
-| <img src="docs/screenshots/questions.webp" alt="The first question: six moods, each paired with a drink photo and a one-line explanation"> | <img src="docs/screenshots/drink.webp" alt="The Gin & Tonic page: photo, name in both languages, tasting note, and an order ticket listing base spirit, strength, glass, time and flavour"> |
+<div align="center">
+  <img src="docs/screenshots/home.webp" alt="The MoodShaker home page: six mood swatches on the left, a Dusk Berries cocktail on the right" width="900">
+</div>
 
-The menu filters on two rows, by mood and by base spirit, with one tile per drink:
+<br/>
 
-<img src="docs/screenshots/gallery.webp" alt="The menu: one row filters by mood, the next by base spirit, with a photo card for each drink" width="900">
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/screenshots/questions.webp" alt="The first question: six moods, each paired with a drink photo and a one-line explanation" width="100%">
+      <br/><sub><strong>Questionnaire</strong> · Six moods paired with photography and flavor cues</sub>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/screenshots/drink.webp" alt="The Gin & Tonic page: photo, name in both languages, tasting note, and an order ticket listing base spirit, strength, glass, time and flavour" width="100%">
+      <br/><sub><strong>Drink Detail</strong> · Photo, bilingual title, and numbered order ticket</sub>
+    </td>
+  </tr>
+</table>
 
-On a phone the drink comes first, then the moods:
+The public menu filters across two rows — by mood and by base spirit — with one photo card per drink:
 
-<img src="docs/screenshots/home-mobile.webp" alt="The home page on a phone: the title, one drink standing on its mood's colour, and the six mood swatches below" width="300">
+<div align="center">
+  <img src="docs/screenshots/gallery.webp" alt="The menu: one row filters by mood, the next by base spirit, with a photo card for each drink" width="900">
+</div>
+
+<br/>
+
+<div align="center">
+  <img src="docs/screenshots/home-mobile.webp" alt="The home page on a phone: the title, one drink standing on its mood's colour, and the six mood swatches below" width="300">
+  <br/><sub><strong>Mobile Home</strong> · The drink leads on narrow viewports, followed by mood swatches</sub>
+</div>
+
+---
 
 ## Quick Start
 
-Requires Node.js 22 or newer, and a PostgreSQL the app can reach. The rate limiter counts in Postgres, so there is no version that runs without a database.
+> [!IMPORTANT]
+> Requires **Node.js ≥ 22**, **pnpm** (do not introduce npm or yarn lockfiles), and a reachable **PostgreSQL** instance. Rate limits live in Postgres with no in-memory fallback.
+
+### Local Development
 
 ```bash
 pnpm install
@@ -69,121 +132,99 @@ pnpm db:init
 pnpm dev
 ```
 
-`cp .env.example .env` copies the annotated template; fill in at least `OPENAI_API_KEY` and `DATABASE_URL`, and `IMAGE_API_KEY` if you want photographs. `pnpm db:init` applies the migrations and seeds the classic drinks.
+Fill in at least `OPENAI_API_KEY` and `DATABASE_URL` in `.env`, plus `IMAGE_API_KEY` and R2 credentials if you want generated photographs. `pnpm db:init` applies SQL migrations and seeds the classic drinks.
 
-Open `http://localhost:3000`; the locale redirect sends you to `/cn` or `/en`. The home page asks for tonight's mood, and the four questions end on a private drink page at `/en/drink/<id>`.
+Open `http://localhost:3000`; locale routing redirects you to `/cn` or `/en`. Completing the four questions lands on a private drink page at `/en/drink/<id>`.
 
-## Commands
+### Production Deployment (Docker Compose)
+
+CI builds and publishes multi-arch images to `ghcr.io/tendo33/moodshaker` (`linux/amd64`, `linux/arm64`). Production hosts only pull:
 
 ```bash
-pnpm test          # unit tests
-pnpm test:e2e      # Playwright smoke test; starts pnpm dev itself
-pnpm typecheck     # type check
-pnpm lint          # ESLint
+cp .env.example .env
+docker compose pull && docker compose up -d
 ```
 
-`pnpm test:e2e` needs a reachable `DATABASE_URL`; set `E2E_BASE_URL` to test an already running server.
+Pin or roll back with `IMAGE_TAG=sha-abc1234 docker compose up -d`. To build and run your local checkout instead, layer the build override:
 
-Two scripts call the real models and cost a little money each run:
+```bash
+docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+```
 
-| Command | What it does |
-| --- | --- |
-| `pnpm eval:recipes [n …]` | Pours eight contrasting orders and prints the recipes side by side with timing and any repair turn. Run it after every change to `lib/ai/prompts.ts` or the model |
-| `pnpm seeds:build [n …]` | Regenerates the seed menu (recipes and photographs) into `scripts/seed-data.ts` and `public/drinks/` |
-| `pnpm seeds:build stages` | Reshoots the two still lifes on the home page |
-| `pnpm seeds:build reframe` | Prepares the stored photographs again without calling a model |
+> [!TIP]
+> After modifying `lib/ai/prompts.ts` or switching chat models, run `pnpm eval:recipes` to pour eight contrasting orders side by side with latency and repair-turn stats.
 
-Schema changes go through `pnpm db:generate`, which writes a versioned SQL file into `drizzle/`. The container applies those files with `pnpm db:migrate`; nothing pushes a schema straight to the database.
+---
 
-## How it works
+## Architecture
 
-One pour, from questionnaire to public menu, with a clear boundary at every step:
+One pour from questionnaire to public menu, with strict validation boundaries at every stage:
 
 ```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#18181B', 'primaryTextColor': '#F4F4F5', 'primaryBorderColor': '#3F3F46', 'lineColor': '#71717A', 'secondaryColor': '#27272A', 'tertiaryColor': '#09090B', 'fontFamily': 'ui-sans-serif, system-ui, sans-serif'}}}%%
 flowchart LR
-    A[Questionnaire<br/>four closed code fields] --> B[POST /api/drinks<br/>order schema check]
-    B --> C[Generate the recipe<br/>lib/ai/generate.ts]
-    C --> D[Write it twice<br/>cn + en]
-    D --> E[Server checks<br/>lines up, spirit is owned]
-    E --> F[(PostgreSQL<br/>private drink + editToken hash)]
-    E --> G[Generate the photo<br/>POST /api/drinks/:id/image]
-    G --> H[(Cloudflare R2<br/>WebP)]
-    F --> I[Private drink page<br/>/drink/:id]
-    H --> J{Owner decides}
-    J -->|Publish| K[Public menu<br/>/gallery, /cocktail/:slug]
-    J -->|Not this one| L[Shake another]
+    A["Questionnaire<br/>4 closed code fields"] --> B["POST /api/drinks<br/>orderSchema check"]
+    B --> C["Bilingual Generation<br/>lib/ai/generate.ts"]
+    C --> D["Server Validation<br/>at most 1 repair turn"]
+    D --> E[("PostgreSQL<br/>private drink + editToken hash")]
+    D --> F["Image Gen & WebP<br/>POST /api/drinks/:id/image"]
+    F --> G[("Cloudflare R2<br/>WebP object")]
+    E --> H["Private Drink Page<br/>/drink/:id"]
+    G --> I{"Owner decides"}
+    I -->|"Publish"| J["Public Menu<br/>/gallery · /cocktail/:slug"]
+    I -->|"Retry"| K["Shake another"]
 
-    classDef client fill:#3B82F6,stroke:#2563EB,color:#fff,stroke-width:2px
-    classDef service fill:#10B981,stroke:#059669,color:#fff,stroke-width:2px
-    classDef data fill:#8B5CF6,stroke:#7C3AED,color:#fff,stroke-width:2px
-    classDef choice fill:#F59E0B,stroke:#D97706,color:#fff,stroke-width:2px
-
-    class A,I,K,L client
-    class B,C,D,E,G service
-    class F,H data
-    class J choice
+    classDef surface fill:#18181B,stroke:#3F3F46,color:#F4F4F5,stroke-width:1.2px
+    classDef accent fill:#D97706,stroke:#D97706,color:#FFFFFF,stroke-width:1.2px
+    class A,B,D,E,F,G,H,J,K surface
+    class C,I accent
 ```
 
-Rules the code holds to:
+> [!WARNING]
+> Rate limits key on visitor IP addresses, and proxy headers can be forged by clients. `docker-compose.yml` defaults to `TRUSTED_PROXY_HOPS=1` and `TRUST_CLOUDFLARE=true`; set `TRUST_CLOUDFLARE=false` whenever the app is not behind Cloudflare, and keep the origin closed to non-Cloudflare traffic when enabled. With neither configured, all visitors share a single bucket.
 
-- **One recipe definition.** `lib/domain/recipe.ts` is the stored shape, every text field in both languages. The model writes the recipe twice, once per language (`lib/ai/draft.ts`); the server checks the two line up, that the Chinese has no stray English, that the base spirit is one the guest owns and that a mocktail has no alcohol, then merges them.
-- **Bounded cost.** One generation plus at most one repair call per request. Pours are rate limited to 4 per IP every 5 minutes, images per drink and per IP, all counted in Postgres so every instance shares the budget.
-- **A menu of photographs.** A drink without a photograph cannot be published; the API returns `IMAGE_REQUIRED` (409). Publishing is limited to 10 an hour per IP, because the cost there is public rows rather than compute.
-- **Private by default.** A new drink is reachable only with its edit token, which is returned once, stored hashed, kept in the browser's localStorage, and only ever sent in a POST body.
-- **Server-built prompts.** The image prompt comes from the stored recipe, never from the request.
+---
 
-## Project layout
+## Reference
 
-```
-app/[lang]/              pages: home, questions, gallery, cocktail/[slug] (public), drink/[id] (private)
-app/api/drinks/          POST pour · [id] read · [id]/image · [id]/publish (POST / DELETE)
-lib/domain/              vocabulary codes, recipe schema (zod), order schema, slugs
-lib/ai/                  provider calls, prompts, generation with one repair turn
-lib/db/                  drizzle schema, drink queries, Postgres rate limiter
-lib/storage.ts           image download → WebP → R2
-lib/dictionaries/        cn / en strings, checked against one interface
-proxy.ts                 locale redirect + per-request CSP nonce
-drizzle/                 versioned SQL migrations
-```
+<details>
+<summary><strong>API Reference</strong></summary>
 
-## API
-
-All drink endpoints take and return JSON. The edit token is required for reading, generating an image and publishing a private drink.
+All drink endpoints accept and return JSON. Reading a private drink, generating its photo, and publishing/unpublishing require `editToken` in the request body:
 
 | Method | Path | Purpose |
 | --- | --- | --- |
 | `POST` | `/api/drinks` | Pour: validate the order, generate the recipe, return the drink and its one-time `editToken` |
 | `POST` | `/api/drinks/[id]` | Read a private drink; body carries `editToken` |
-| `POST` | `/api/drinks/[id]/image` | Generate and store the drink photograph |
-| `POST` | `/api/drinks/[id]/publish` | Put the drink on the public menu; needs an image |
-| `DELETE` | `/api/drinks/[id]/publish` | Take the drink off the menu, keeping its slug for a later re-publish |
-| `GET` | `/api/health` | `200` when Postgres answers, `503` while it does not |
+| `POST` | `/api/drinks/[id]/image` | Generate the photograph, convert to WebP, and store in R2 |
+| `POST` | `/api/drinks/[id]/publish` | Publish to the public menu; requires a photo or returns `IMAGE_REQUIRED` (409) |
+| `DELETE` | `/api/drinks/[id]/publish` | Unpublish from the menu while preserving the slug for later re-publish |
+| `GET` | `/api/health` | Returns `200` when Postgres answers, `503` otherwise |
 
-Failures come back as `{ error: { code, requestId } }`, with a code such as `IMAGE_REQUIRED`, `RATE_LIMITED` or `INTERNAL`; quote the `requestId` when reporting a problem.
+Errors return `{ error: { code, requestId } }` with codes such as `IMAGE_REQUIRED`, `RATE_LIMITED`, or `INTERNAL`; include `requestId` when reporting issues.
 
-## Configuration
+</details>
 
-Every key is documented in `.env.example`; the values below are the defaults written there.
+<details>
+<summary><strong>Environment Variables &amp; Image Providers</strong></summary>
+
+All variables are documented in `.env.example`; defaults below match that template:
 
 | Variable | Purpose | Default |
 | --- | --- | --- |
 | `DATABASE_URL` | PostgreSQL connection string | `postgresql://postgres:postgres@localhost:5432/moodshaker` |
-| `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `OPENAI_MODEL` | Any OpenAI-compatible chat endpoint and its model | `https://api.siliconflow.cn/v1`, `deepseek-ai/DeepSeek-V3.2` |
+| `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `OPENAI_MODEL` | Any OpenAI-compatible chat endpoint and model | `https://api.siliconflow.cn/v1`, `deepseek-ai/DeepSeek-V3.2` |
 | `OPENAI_SUPPORTS_JSON_SCHEMA` | Enable `json_schema` only once the endpoint enforces it | `false` |
-| `OPENAI_DISABLE_THINKING` | Sends `enable_thinking=false` for hybrid models like Qwen3 | `false` |
-| `IMAGE_PROVIDER` | `siliconflow` (Qwen-Image body) or `openai` (OpenAI Images body) | `siliconflow` |
-| `IMAGE_API_URL`, `IMAGE_API_KEY`, `IMAGE_MODEL` | Image endpoint | `https://api.siliconflow.cn/v1/images/generations`, `Qwen/Qwen-Image` |
-| `IMAGE_FETCH_HOST_ALLOWLIST` | Extra hosts an image URL may come from | empty |
-| `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_PUBLIC_BASE_URL` | Cloudflare R2 image storage | `moodshaker-images`, `https://img.moodshaker.de` |
-| `SITE_URL` | Canonical URL for metadata, sitemap and JSON-LD | `https://moodshaker.de` |
-| `TRUSTED_PROXY_HOPS` | Reverse proxies in front of the app; `0` lets every visitor share one bucket | `0` |
-| `TRUST_CLOUDFLARE` | Believe `cf-connecting-ip`; only with the origin closed to everything else | `false` |
+| `OPENAI_DISABLE_THINKING` | Sends `enable_thinking=false` for hybrid models such as Qwen3 | `false` |
+| `IMAGE_PROVIDER` | `siliconflow` (Qwen-Image payload) or `openai` (OpenAI Images payload) | `siliconflow` |
+| `IMAGE_API_URL`, `IMAGE_API_KEY`, `IMAGE_MODEL` | Image generation endpoint, key, and model | `https://api.siliconflow.cn/v1/images/generations`, `Qwen/Qwen-Image` |
+| `IMAGE_FETCH_HOST_ALLOWLIST` | Extra allowed hosts for returned image URLs (comma-separated) | empty |
+| `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_PUBLIC_BASE_URL` | Cloudflare R2 object storage | `moodshaker-images`, `https://img.moodshaker.de` |
+| `SITE_URL` | Canonical site URL for metadata, sitemap, and JSON-LD | `https://moodshaker.de` |
+| `TRUSTED_PROXY_HOPS` | Reverse proxies in front of the app; `0` places all visitors in one bucket | `0` (`1` in compose) |
+| `TRUST_CLOUDFLARE` | Trust `cf-connecting-ip`; enable only when the origin is closed to direct traffic | `false` (`true` in compose) |
 
-`docker compose` overrides two of them: `TRUSTED_PROXY_HOPS=1` and `TRUST_CLOUDFLARE=true`.
-
-### Image provider
-
-`IMAGE_PROVIDER` defaults to `siliconflow`, keeping the Qwen-Image body. Set it to `openai` to call an OpenAI Images-compatible endpoint:
+**OpenAI Images-compatible provider example:**
 
 ```bash
 IMAGE_PROVIDER=openai
@@ -192,35 +233,80 @@ IMAGE_API_KEY=""
 IMAGE_MODEL="gpt-image-2.6"
 ```
 
-The body is `model`, `prompt`, `size` (`1024x1024`), `quality` (`high`) and `n` (`1`). Generation often takes 20–60 seconds, so the client waits 120 seconds and retries a 429 or a 5xx twice; timeouts are not retried. A `b64_json` payload is stored in R2 through the same WebP path as a temporary image URL; a returned URL is downloaded only from the host of `IMAGE_API_URL`, the built-in SiliconFlow hosts, or `IMAGE_FETCH_HOST_ALLOWLIST`.
+In `openai` mode, requests send `model`, `prompt`, `size` (`1024x1024`), `quality` (`high`), and `n` (`1`). The client waits up to 120 seconds and retries 429 or 5xx responses twice (timeouts are not retried). Both `b64_json` and temporary URL payloads pass through the same WebP/R2 pipeline; external URL downloads are restricted to the host of `IMAGE_API_URL`, built-in SiliconFlow hosts, or `IMAGE_FETCH_HOST_ALLOWLIST`.
 
-## Deploying
+</details>
 
-CI publishes the image to `ghcr.io/tendo33/moodshaker` (`linux/amd64`, `linux/arm64`); the server only pulls it:
+<details>
+<summary><strong>Scripts &amp; Database Migrations</strong></summary>
 
 ```bash
-cp .env.example .env
-docker compose pull && docker compose up -d
+pnpm test          # Unit tests (node --test across tests/**/*.test.ts)
+pnpm test:e2e      # Playwright smoke test (starts pnpm dev automatically; set E2E_BASE_URL for an existing server)
+pnpm typecheck     # next typegen && tsc --noEmit
+pnpm lint          # ESLint
+pnpm build         # Production build
 ```
 
-Copy and fill the template before the first start; `docker compose` reads the same `.env`. Pin or roll back with `IMAGE_TAG=sha-abc1234 docker compose up -d`; to run the current checkout, layer the build override: `docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build`.
+Model-calling and seed maintenance scripts:
+
+| Command | Purpose |
+| --- | --- |
+| `pnpm eval:recipes [n …]` | Pours eight contrasting orders and prints recipes, timing, and repair turns (incurs small model cost) |
+| `pnpm seeds:build [n …]` | Regenerates seed menu recipes and photos into `scripts/seed-data.ts` and `public/drinks/` (incurs model cost) |
+| `pnpm seeds:build stages` | Reshoots the two still lifes on the home page (incurs model cost) |
+| `pnpm seeds:build reframe` | Re-processes stored photographs without calling a model |
+| `pnpm db:generate` | Generates versioned SQL migrations in `drizzle/` from Drizzle schema changes |
+| `pnpm db:init` | Runs `pnpm db:migrate` followed by `pnpm db:seed` |
+
+</details>
+
+<details>
+<summary><strong>Project Layout</strong></summary>
+
+```text
+app/[lang]/              Pages: home, questions, gallery, cocktail/[slug] (public), drink/[id] (private)
+app/api/drinks/          POST pour · [id] read · [id]/image · [id]/publish (POST / DELETE)
+app/api/health/          Health endpoint verifying Postgres connectivity
+lib/domain/              Closed vocabulary codes, Zod recipe schema, order schema, slugs
+lib/ai/                  Provider clients, prompts, bilingual generation with single repair turn
+lib/db/                  Drizzle schema, drink queries, Postgres fixed-window rate limiter
+lib/storage.ts           Image download → Sharp WebP conversion → Cloudflare R2 upload
+lib/dictionaries/        CN / EN copy constrained by one TypeScript interface
+proxy.ts                 Locale detection redirect + per-request CSP nonce
+drizzle/                 Versioned SQL migrations
+```
+
+</details>
+
+<details>
+<summary><strong>CI/CD Workflows &amp; Container Startup</strong></summary>
 
 | Trigger | Workflow | Result |
 | --- | --- | --- |
-| Pull request | `ci.yml`, `image.yml` | lint, typecheck, test, build, then the Playwright smoke test against the production build; image built but not pushed |
-| Push to `main` | `image.yml` | after the checks pass, pushes `sha-<7 chars>` and `latest` |
-| Push a `v*` tag | `image.yml`, `release.yml` | after the checks pass, pushes `<version>` and `<major>.<minor>`, and creates the GitHub release |
+| Pull request | `ci.yml`, `image.yml` | Runs lint, typecheck, test, build, and Playwright smoke tests against the production build; test-builds image without pushing |
+| Push to `main` | `image.yml` | After checks pass, pushes `sha-<7 chars>` and `latest` to GHCR |
+| Push a `v*` tag | `image.yml`, `release.yml` | After checks pass, pushes `<version>` and `<major>.<minor>`, and creates a GitHub Release |
 
-On start the container applies migrations (`pnpm db:migrate`), seeds the menu (and keeps it in step with `scripts/seed-data.ts`: changed seeds are rewritten, retired ones removed), and starts Next. `/api/health` returns 503 while the database is unreachable.
+On startup, the container runs `pnpm db:migrate`, reconciles seed drinks against `scripts/seed-data.ts` (updating modified seeds and removing retired ones), and starts Next.js.
 
-The rate limiter has no in-memory fallback, so a missing database is a deployment error, not a silent downgrade.
+</details>
 
-Rate limits are per visitor, and the visitor's address comes from a header a client could forge, so say which proxy to believe: `TRUSTED_PROXY_HOPS` for the reverse proxies in front of the app, `TRUST_CLOUDFLARE=true` when the site is behind Cloudflare (the compose file's default; set it to `false` anywhere else, and keep the origin closed to non-Cloudflare traffic). With neither set, every visitor shares one bucket.
+<details>
+<summary><strong>Contributing</strong></summary>
 
-## Contributing
+Working conventions for maintainers and agents are documented in [AGENTS.md](AGENTS.md); visual standards live in [DESIGN.md](DESIGN.md). Contributions must preserve:
 
-Working notes for agents and maintainers live in the repository's `AGENTS.md`; visual rules in `DESIGN.md`. Use pnpm only — do not add an npm or yarn lockfile. Keep `/cn` and `/en` routes, the edit-token contract in POST bodies and the Postgres rate limiter intact.
+- `pnpm` only (never introduce npm or yarn lockfiles);
+- `/cn` and `/en` localized routes and `proxy.ts` locale detection;
+- `editToken` transmitted exclusively in POST bodies and stored hashed (SHA-256);
+- Postgres-backed shared rate limiting with no in-memory fallback;
+- Schema changes generated via `pnpm db:generate` and verified locally with `pnpm db:init`.
 
-## License
+</details>
 
-MIT, see `LICENSE`.
+---
+
+<div align="center">
+  <sub>MIT License &copy; <a href="https://github.com/Tendo33">Simon Sun (Tendo33)</a> · <a href="LICENSE">LICENSE</a></sub>
+</div>
