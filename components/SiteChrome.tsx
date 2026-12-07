@@ -1,5 +1,6 @@
 import { ScrollRule } from "@/components/ScrollRule";
 import Link from "next/link";
+import { BrandMark } from "@/components/BrandMark";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { MenuLink } from "@/components/MenuLink";
 import { MyBarDrawer } from "@/components/MyBarDrawer";
@@ -10,17 +11,18 @@ import { MOODS } from "@/lib/domain/vocabulary";
 import { Button } from "@/components/action-button";
 
 /**
- * Obsidian Bar Header: melts seamlessly into the Nocturnal Hero on Home and
- * frames the warm travertine editorial canvas across every inner route.
+ * Apple-style translucent sticky global navigation bar: ultra-slim 48–52px height,
+ * frosted white glass that reveals a crisp hairline on scroll, monochrome vector mark,
+ * and zero heavy visual chrome competing with the product photography below.
  */
 export function SiteHeader({ locale, dict }: { locale: Locale; dict: Dictionary }) {
   return (
-    <header className="sticky top-0 z-40 border-b border-ivory/10 bg-night/94 text-ivory backdrop-blur-xl supports-[backdrop-filter]:bg-night/86">
+    <header className="apple-header sticky top-0 z-40 text-ink">
       <ScrollRule />
-      <div className="mx-auto flex h-[3.875rem] w-full max-w-[1380px] items-center justify-between gap-1.5 px-3 sm:h-[4.75rem] sm:gap-5 sm:px-[clamp(18px,3.8vw,52px)]">
+      <div className="mx-auto flex h-11 w-full max-w-[1280px] items-center justify-between gap-1 px-3 sm:h-12 sm:gap-5 sm:px-[clamp(20px,4vw,48px)]">
         <a
           href="#main"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-4 focus:z-50 focus:rounded-full focus:bg-ivory focus:px-4 focus:py-2 focus:text-small focus:font-medium focus:text-night focus:shadow-lg"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-2.5 focus:left-4 focus:z-50 focus:rounded-full focus:bg-brand focus:px-4 focus:py-2 focus:text-xs focus:font-medium focus:text-white focus:shadow-lg"
         >
           {dict.nav.skip}
         </a>
@@ -28,32 +30,22 @@ export function SiteHeader({ locale, dict }: { locale: Locale; dict: Dictionary 
         <Link
           href={localizePath("/", locale)}
           aria-label={dict.nav.home}
-          className="group flex shrink-0 items-center gap-2 py-1.5 whitespace-nowrap sm:gap-2.5"
+          className="group flex shrink-0 items-center gap-1.5 py-1 whitespace-nowrap text-ink transition-opacity duration-[var(--dur-feedback)] hover:opacity-75 sm:gap-2"
         >
-          <span
-            aria-hidden
-            className="relative grid size-6 shrink-0 place-items-center rounded-full border border-ivory/25 bg-ivory/[0.04] transition-transform duration-[var(--dur-feedback)] ease-out group-hover:scale-105 max-[359px]:hidden sm:size-7"
-          >
-            <span
-              className="size-2 rounded-full transition-transform duration-[var(--dur-feedback)] ease-out group-hover:scale-110 sm:size-2.5"
-              style={{
-                background: `conic-gradient(from 40deg, ${MOOD_COLORS.unwind}, ${MOOD_COLORS.celebrate}, ${MOOD_COLORS.romantic}, ${MOOD_COLORS.blue}, ${MOOD_COLORS.unwind})`,
-              }}
-            />
-          </span>
-          <span className="font-display text-[1.125rem] font-medium tracking-[0.01em] text-ivory sm:text-[1.4375rem]">
+          <BrandMark className="size-[1.0625rem] shrink-0 text-ink max-[359px]:hidden sm:size-5" />
+          <span className="font-display text-[0.875rem] font-semibold tracking-[-0.022em] text-ink sm:text-[1.0625rem]">
             MoodShaker
           </span>
         </Link>
 
-        <nav className="flex shrink-0 items-center gap-0.5 whitespace-nowrap sm:gap-2">
+        <nav className="flex shrink-0 items-center gap-0 whitespace-nowrap sm:gap-1.5">
           <MenuLink href={localizePath("/gallery", locale)}>{dict.nav.menu}</MenuLink>
           <LanguageSwitch locale={locale} label={dict.nav.switchTo} ariaLabel={dict.nav.switchLabel} />
           <MyBarDrawer locale={locale} dict={{ bar: dict.bar, vocab: dict.vocab, backup: dict.backup }} />
           <Button
             render={<Link href={localizePath("/questions", locale)} />}
-            size="default"
-            className="ml-0.5 h-8 shrink-0 border-ivory bg-ivory px-2.5 text-[0.75rem] font-semibold text-night shadow-none hover:border-surface hover:bg-surface hover:text-night sm:ml-1 sm:h-10 sm:px-5 sm:text-[0.875rem]"
+            size="sm"
+            className="ml-0.5 h-7 shrink-0 px-2.5 text-[0.75rem] sm:ml-1.5 sm:h-8 sm:px-3.5 sm:text-[0.8125rem]"
           >
             {dict.nav.shake}
           </Button>
@@ -64,58 +56,100 @@ export function SiteHeader({ locale, dict }: { locale: Locale; dict: Dictionary 
 }
 
 /**
- * Architectural Obsidian Footer with botanical mood index and high-contrast colophon.
+ * Serene Apple-style light gray footer: footnote disclaimers above a hairline,
+ * structured multi-column directory below, and clean legal colophon.
  */
 export function SiteFooter({ locale, dict }: { locale: Locale; dict: Dictionary }) {
   return (
-    <footer className="mt-24 bg-night text-ivory sm:mt-32">
-      <div className="frame pt-16 pb-12 sm:pt-20">
-        <div className="flex flex-col gap-8 border-b border-ivory/12 pb-12 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <h2 className="wordmark">MoodShaker</h2>
-            <p className="mt-4 max-w-[36ch] text-small text-ivory/70">{dict.meta.homeDescription}</p>
+    <footer className="mt-16 border-t border-black/[0.08] bg-surface text-ink sm:mt-24">
+      <div className="frame pt-10 pb-10 sm:pt-12 sm:pb-12">
+        {/* Apple-style quiet footnotes */}
+        <div className="space-y-1.5 border-b border-black/[0.08] pb-6 text-[0.75rem] leading-relaxed text-note">
+          <p>{dict.footer.credit}</p>
+          <p>{dict.footer.disclaimer}</p>
+        </div>
+
+        {/* Structured directory */}
+        <div className="grid gap-8 border-b border-black/[0.08] py-8 sm:grid-cols-12">
+          <div className="sm:col-span-5">
+            <Link
+              href={localizePath("/", locale)}
+              className="inline-flex items-center gap-2 text-ink transition-opacity hover:opacity-75"
+            >
+              <BrandMark className="size-4 text-ink" />
+              <span className="font-display text-sm font-semibold tracking-[-0.018em]">MoodShaker</span>
+            </Link>
+            <p className="mt-3 max-w-[38ch] text-[0.8125rem] leading-relaxed text-note">
+              {dict.meta.homeDescription}
+            </p>
           </div>
 
-          <ol className="flex flex-wrap items-center gap-x-3 gap-y-2.5">
-            {MOODS.map((mood) => (
-              <li key={mood}>
+          <div className="sm:col-span-4">
+            <h2 className="text-[0.75rem] font-semibold text-ink">{dict.recipe.mood}</h2>
+            <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2">
+              {MOODS.map((mood) => (
+                <li key={mood}>
+                  <Link
+                    href={`${localizePath("/gallery", locale)}?mood=${mood}`}
+                    className="inline-flex items-center gap-2 text-[0.8125rem] text-note transition-colors hover:text-ink hover:underline underline-offset-4"
+                  >
+                    <span
+                      aria-hidden
+                      className="size-2 shrink-0 rounded-full"
+                      style={{ backgroundColor: MOOD_COLORS[mood] }}
+                    />
+                    <span>{dict.options.moods[mood].label}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="sm:col-span-3">
+            <h2 className="text-[0.75rem] font-semibold text-ink">
+              {locale === "cn" ? "探索" : "Explore"}
+            </h2>
+            <ul className="mt-3 space-y-2 text-[0.8125rem]">
+              <li>
                 <Link
-                  href={`${localizePath("/gallery", locale)}?mood=${mood}`}
-                  className="inline-flex items-center gap-2 rounded-full border border-ivory/14 bg-ivory/[0.04] px-3.5 py-1.5 text-small text-ivory/80 transition-[background-color,color,border-color] duration-[var(--dur-feedback)] ease-out hover:border-ivory/30 hover:bg-ivory/[0.09] hover:text-ivory"
+                  href={localizePath("/questions", locale)}
+                  className="text-note transition-colors hover:text-ink hover:underline underline-offset-4"
                 >
-                  <span aria-hidden className="size-2 rounded-full" style={{ backgroundColor: MOOD_COLORS[mood] }} />
-                  <span>{dict.options.moods[mood].label}</span>
+                  {dict.nav.shake}
                 </Link>
               </li>
-            ))}
-          </ol>
-        </div>
-
-        <div className="mt-10 grid gap-8 sm:grid-cols-12">
-          <nav className="flex flex-wrap items-center gap-x-6 gap-y-2 sm:col-span-5">
-            <Link href={localizePath("/questions", locale)} className="link inline-flex min-h-11 items-center text-ivory">
-              {dict.nav.shake}
-            </Link>
-            <Link href={localizePath("/gallery", locale)} className="link inline-flex min-h-11 items-center text-ivory">
-              {dict.nav.menu}
-            </Link>
-            <Link
-              href={localizePath("/", locale === "cn" ? "en" : "cn")}
-              className="link inline-flex min-h-11 items-center text-ivory/75 hover:text-ivory"
-            >
-              {dict.nav.switchTo}
-            </Link>
-          </nav>
-
-          <div className="space-y-1.5 text-small text-ivory/72 sm:col-span-7 sm:text-right">
-            <p>{dict.footer.credit}</p>
-            <p>{dict.footer.disclaimer}</p>
+              <li>
+                <Link
+                  href={localizePath("/gallery", locale)}
+                  className="text-note transition-colors hover:text-ink hover:underline underline-offset-4"
+                >
+                  {dict.nav.menu}
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href={`${localizePath("/gallery", locale)}?alcohol=none`}
+                  className="text-note transition-colors hover:text-ink hover:underline underline-offset-4"
+                >
+                  {dict.vocab.alcohol.none}
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href={localizePath("/", locale === "cn" ? "en" : "cn")}
+                  className="text-note transition-colors hover:text-ink hover:underline underline-offset-4"
+                >
+                  {dict.nav.switchTo}
+                </Link>
+              </li>
+            </ul>
           </div>
         </div>
 
-        <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-ivory/12 pt-6 text-small text-ivory/65">
-          <p>© {new Date().getFullYear()} MoodShaker</p>
-          <p className="font-mono text-xs tracking-[0.14em] uppercase">Nocturnal AI Mixology Studio</p>
+        {/* Clean colophon */}
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-4 text-[0.75rem] text-note">
+          <p>Copyright © {new Date().getFullYear()} MoodShaker.</p>
+          <p>{locale === "cn" ? "中英双语 AI 调酒工作室" : "Bilingual AI Mixology Studio"}</p>
         </div>
       </div>
     </footer>

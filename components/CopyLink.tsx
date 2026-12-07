@@ -29,7 +29,7 @@ export function CopyLink({ label, done }: { label: string; done: string }) {
       <Button
         type="button"
         variant="secondary"
-        className="px-4 text-[0.9375rem]"
+        className="h-11 px-4 text-[0.9375rem]"
         aria-label={copied ? done : label}
         onClick={() => void copy()}
       >
@@ -41,7 +41,7 @@ export function CopyLink({ label, done }: { label: string; done: string }) {
               copied ? "opacity-0 ease-in" : "opacity-100 ease-out",
             )}
           >
-            <Link2 className="size-4" strokeWidth={1.75} />
+            <Link2 className="size-4 text-note" strokeWidth={1.65} />
             {label}
           </span>
           <span

@@ -1,43 +1,30 @@
 import type { Metadata, Viewport } from "next";
-import { Cormorant_Garamond, JetBrains_Mono, Noto_Sans_SC, Noto_Serif_SC, Plus_Jakarta_Sans } from "next/font/google";
+import { Inter, JetBrains_Mono, Noto_Sans_SC } from "next/font/google";
 import { headers } from "next/headers";
 import { DEFAULT_LOCALE, HTML_LANG, isLocale } from "@/lib/i18n";
 import { MotionRoot } from "@/components/MotionRoot";
 import { SITE_URL } from "@/lib/seo";
 import "./globals.css";
 
-const plusJakarta = Plus_Jakarta_Sans({
+const inter = Inter({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
-  variable: "--font-jakarta",
+  variable: "--font-inter",
+  display: "swap",
 });
 
 const notoSansSC = Noto_Sans_SC({
-  weight: ["400", "500", "600"],
+  weight: ["400", "500", "600", "700"],
   preload: false,
   variable: "--font-noto-sans-sc",
-});
-
-// High-fashion editorial serif for Latin display titles, brand wordmark, and italic accents.
-const cormorant = Cormorant_Garamond({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  style: ["normal", "italic"],
-  variable: "--font-cormorant",
-});
-
-// Refined Chinese Song/Serif at light/medium weights (400/500/600 — never heavy 700)
-// for architectural gallery poise in Chinese headlines.
-const notoSerifSC = Noto_Serif_SC({
-  weight: ["400", "500", "600"],
-  preload: false,
-  variable: "--font-noto-serif-sc",
+  display: "swap",
 });
 
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
   weight: ["400", "500"],
   variable: "--font-ticket",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -50,7 +37,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0e0d0b",
+  themeColor: "#ffffff",
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
@@ -59,7 +46,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html
       lang={HTML_LANG[isLocale(locale) ? locale : DEFAULT_LOCALE]}
-      className={`${plusJakarta.variable} ${notoSansSC.variable} ${cormorant.variable} ${notoSerifSC.variable} ${jetbrainsMono.variable}`}
+      className={`${inter.variable} ${notoSansSC.variable} ${jetbrainsMono.variable}`}
     >
       <body>
         <noscript>

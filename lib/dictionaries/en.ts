@@ -20,7 +20,7 @@ export const en: Dictionary = {
     skip: "Skip to content",
   },
   home: {
-    eyebrow: "Nocturnal AI Mixology Studio",
+    eyebrow: "AI Mixology Studio",
     headline: ["Tell us the mood.", "We\u2019ll pour the drink."],
     ctaNote: "Four questions, about a minute",
     heroStrip: ["Mood-matched", "Bilingual recipes", "Studio still"],

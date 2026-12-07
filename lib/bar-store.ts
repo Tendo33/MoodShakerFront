@@ -185,6 +185,11 @@ export function togglePantrySpirit(spirit: StockableSpirit): void {
   const next = current.includes(spirit)
     ? current.filter((item) => item !== spirit)
     : [...current, spirit];
+  setPantrySpirits(next);
+}
+
+export function setPantrySpirits(spirits: readonly StockableSpirit[]): void {
+  const next = Array.from(new Set(spirits.filter((item) => VALID_SPIRITS.has(item))));
   try {
     const raw = JSON.stringify(next);
     localStorage.setItem(PANTRY_KEY, raw);

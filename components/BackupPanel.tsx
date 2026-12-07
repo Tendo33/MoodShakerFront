@@ -75,11 +75,11 @@ export function BackupPanel({
           : "flex flex-col gap-3"
       }
     >
-      <div className="space-y-1.5">
-        {mode === "full" && <h3 className="label text-base text-ink">{labels.title}</h3>}
+      <div className="space-y-1">
+        {mode === "full" && <h3 className="label text-[0.9375rem] text-ink">{labels.title}</h3>}
         <p className="measure text-small text-note">{mode === "full" ? labels.note : labels.importHint}</p>
         {mode === "import" && message && (
-          <p role="status" className={`pt-1 text-small ${message.error ? "font-medium text-brand" : "text-note"}`}>
+          <p role="status" className={`pt-1 text-small ${message.error ? "font-medium text-destructive" : "text-note"}`}>
             {message.text}
           </p>
         )}
@@ -87,12 +87,12 @@ export function BackupPanel({
       <div className="flex shrink-0 flex-wrap items-center gap-2.5">
         {mode === "full" && (
           <Button type="button" variant="secondary" size="lg" onClick={exportFile}>
-            <Download className="size-4" strokeWidth={1.75} aria-hidden />
+            <Download className="size-4 text-note" strokeWidth={1.65} aria-hidden />
             {labels.export}
           </Button>
         )}
         <Button type="button" variant="secondary" size="lg" onClick={() => input.current?.click()}>
-          <Upload className="size-4" strokeWidth={1.75} aria-hidden />
+          <Upload className="size-4 text-note" strokeWidth={1.65} aria-hidden />
           {labels.import}
         </Button>
         <input
@@ -113,7 +113,7 @@ export function BackupPanel({
             <motion.span
               key={message?.text ?? "quiet"}
               {...swap()}
-              className={`inline-block ${message?.error ? "font-medium text-brand" : "text-note"}`}
+              className={`inline-block ${message?.error ? "font-medium text-destructive" : "text-note"}`}
             >
               {message?.text}
             </motion.span>

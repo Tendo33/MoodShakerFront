@@ -9,8 +9,14 @@ function createDb() {
   if (!url) throw new Error("DATABASE_URL is not configured.");
 
   // `prepare: false` keeps the client compatible with transaction-mode poolers
-  // such as Neon's and PgBouncer.
-  const client = postgres(url, { max: 10, prepare: false, connect_timeout: 10 });
+  // such as Neon's and PgBouncer; idle/lifetime caps keep pooled sockets warm.
+  const client = postgres(url, {
+    max: 10,
+    idle_timeout: 20,
+    max_lifetime: 60 * 30,
+    prepare: false,
+    connect_timeout: 10,
+  });
   return drizzle(client, { schema });
 }
 

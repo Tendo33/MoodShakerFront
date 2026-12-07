@@ -1,13 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Progress, ProgressIndicator, ProgressTrack } from "@/components/coss/progress";
 import { cn } from "@/lib/utils";
 
-/**
- * The wait progress rail: advances briskly then eases asymptotically, closing
- * to 100% only when the real response arrives.
- */
+/** Wait progress rail: eases asymptotically, closing to 100% only when done. */
 export function PourProgress({
   done = false,
   seconds = 30,
@@ -26,28 +22,27 @@ export function PourProgress({
 
   useEffect(() => {
     if (done || shared !== undefined) return;
-    const timer = window.setInterval(() => setOwn((value) => value + 1), 1000);
+    const timer = window.setInterval(() => setOwn((v) => v + 1), 1000);
     return () => window.clearInterval(timer);
   }, [done, shared]);
 
   const value = done ? 100 : 94 * (1 - Math.exp(-elapsed / seconds));
 
+  const scale = Math.max(0, Math.min(1, value / 100));
+
   return (
-    <Progress value={value} aria-hidden className={cn("gap-0", className)}>
-      <ProgressTrack
+    <div
+      aria-hidden
+      className={cn("h-1.5 w-full overflow-hidden rounded-full", inverted ? "bg-white/15" : "bg-black/[0.08]", className)}
+    >
+      <div
         className={cn(
-          "h-1.5 rounded-full",
-          inverted ? "bg-bone/15" : "bg-ink/10",
+          "h-full w-full origin-left rounded-full transition-transform",
+          inverted ? "bg-white" : "bg-brand",
+          done ? "duration-[var(--dur-feedback)] ease-out" : "duration-1000 ease-linear",
         )}
-      >
-        <ProgressIndicator
-          className={cn(
-            "rounded-full transition-[width]",
-            inverted ? "bg-bone" : "bg-ink",
-            done ? "duration-[var(--dur-feedback)] ease-out" : "duration-1000 ease-linear",
-          )}
-        />
-      </ProgressTrack>
-    </Progress>
+        style={{ transform: `scaleX(${scale})` }}
+      />
+    </div>
   );
 }

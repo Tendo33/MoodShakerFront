@@ -15,8 +15,8 @@ export interface Suggestion {
 }
 
 /**
- * Editorial dead end: warm travertine layout with arched studio shaker alcove
- * and curated menu suggestions below.
+ * Clean Apple-style dead end with a centered studio shaker object and
+ * curated menu recommendations below.
  */
 export function EmptyState({
   title,
@@ -32,18 +32,18 @@ export function EmptyState({
   suggestions?: Suggestion[];
 }) {
   return (
-    <div className="frame py-12 lg:py-18">
-      <div className="grid items-center gap-10 border-b border-ink/11 pb-14 lg:grid-cols-12">
-        <div className="lg:col-span-6">
-          <motion.h1 {...enter(0)} className="title title-measure">
+    <div className="frame py-14 lg:py-20">
+      <div className="grid items-center gap-10 rounded-[28px] bg-white p-8 shadow-[0_2px_16px_rgba(0,0,0,0.03)] ring-1 ring-black/[0.04] sm:p-12 lg:grid-cols-12 lg:p-14">
+        <div className="lg:col-span-7">
+          <motion.h1 {...enter(0)} className="title title-measure text-ink">
             {title}
           </motion.h1>
-          {body && <motion.p {...enter(1)} className="measure mt-5 text-lead text-note">{body}</motion.p>}
+          {body && <motion.p {...enter(1)} className="measure mt-4 text-lead text-note">{body}</motion.p>}
           <motion.div {...enter(2)} className="mt-8 flex flex-wrap gap-3">{children}</motion.div>
         </div>
         <motion.div
           {...enter(1)}
-          className="studio-plinth alcove-arch-light relative aspect-[4/4.3] w-full max-w-[20rem] justify-self-center overflow-hidden lg:col-span-5 lg:col-start-8 lg:justify-self-end"
+          className="relative aspect-square w-full max-w-[16rem] justify-self-center lg:col-span-4 lg:col-start-9 lg:justify-self-end"
           style={{ "--plinth-mood": MOOD_COLORS.blue } as CSSProperties}
         >
           <Image
@@ -51,18 +51,18 @@ export function EmptyState({
             alt=""
             fill
             priority
-            sizes="(min-width: 1024px) 34vw, 80vw"
-            className="object-cover object-center"
+            sizes="(min-width: 1024px) 260px, 70vw"
+            className="specimen p-4 opacity-90"
           />
         </motion.div>
       </div>
 
       {suggestions.length > 0 && (
         <section className="section-gap" aria-labelledby="suggestions-heading">
-          <motion.h2 {...reveal(0)} id="suggestions-heading" className="text-head">
+          <motion.h2 {...reveal(0)} id="suggestions-heading" className="text-head text-ink">
             {suggestionsTitle}
           </motion.h2>
-          <ul className="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 lg:grid-cols-4 lg:gap-x-6">
+          <ul className="mt-8 grid grid-cols-2 gap-x-5 gap-y-10 lg:grid-cols-4 lg:gap-x-6">
             {suggestions.map((drink, index) => (
               <motion.li key={drink.href} {...reveal(index)}>
                 <Link href={drink.href} className="group block">
@@ -73,7 +73,7 @@ export function EmptyState({
                     sizes="(min-width: 1024px) 22vw, 48vw"
                     className="aspect-[4/5]"
                   />
-                  <p className="caption mt-3.5 border-t border-ink/10 pt-3 underline-offset-4 group-hover:underline">
+                  <p className="caption mt-3.5 text-ink group-hover:text-link">
                     {drink.name}
                   </p>
                 </Link>

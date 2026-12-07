@@ -2,11 +2,10 @@ import * as motion from "motion/react-client";
 import { reveal, revealPicture } from "@/lib/motion";
 import Image from "next/image";
 import Link from "next/link";
-import type { CSSProperties } from "react";
+import { ChevronRight } from "lucide-react";
 import { MoodPlinth, type PlinthDrink } from "@/components/MoodPlinth";
 import { HomeMenuGrid } from "@/components/HomeMenuGrid";
 import { RecentDrinks } from "@/components/RecentDrinks";
-import { Specimen } from "@/components/Specimen";
 import { listPublishedDrinks } from "@/lib/db/drinks";
 import { getDictionary } from "@/lib/dictionaries";
 import { isLocale, localizePath, type Locale } from "@/lib/i18n";
@@ -60,7 +59,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
 
   return (
     <>
-      {/* 1. Nocturnal Obsidian Lounge Hero */}
+      {/* 1. Flagship Apple Visual Mood Strip + Pure-White Launch Showcase */}
       {plinth.length > 0 ? (
         <MoodPlinth
           locale={locale}
@@ -75,54 +74,93 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
           }}
         />
       ) : (
-        <section className="bg-night text-ivory" aria-labelledby="home-title">
-          <div className="frame py-16">
-            <h1 id="home-title" className="headline text-ivory">
+        <section className="bg-surface text-ink" aria-labelledby="home-title">
+          <div className="frame py-20 text-center">
+            <h1 id="home-title" className="headline text-ink">
               {dict.home.headline[0]}
               <br />
               {dict.home.headline[1]}
             </h1>
-            <p className="measure mt-6 text-lead text-ivory/72">{dict.home.lede}</p>
-            <Button
-              render={<Link href={localizePath("/questions", locale)} />}
-              className="mt-8 border-ivory bg-ivory text-night hover:bg-surface hover:text-night"
-            >
-              {dict.home.cta} <span aria-hidden>→</span>
+            <p className="mx-auto mt-5 max-w-[44ch] text-lead text-note">{dict.home.lede}</p>
+            <Button render={<Link href={localizePath("/questions", locale)} />} className="mt-8">
+              {dict.home.cta}
             </Button>
           </div>
         </section>
       )}
 
-      {/* 2. Warm Travertine Editorial Craft Trio — ZERO Card Soup */}
-      <section className="py-18 sm:py-24" aria-labelledby="steps-title">
-        <div className="frame">
-          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-ink/11 pb-6">
-            <motion.h2 {...reveal(0)} id="steps-title" className="text-head">
-              {dict.home.stepsTitle}
-            </motion.h2>
-            <motion.p {...reveal(1)} className="text-small text-note">
-              {dict.home.ctaNote}
-            </motion.p>
-          </div>
+      {/* 2. Apple Store "Explore the lineup" — Pure White Elevated Cards on #f5f5f7 */}
+      {pictured.length > 0 && (
+        <section className="bg-surface pt-6 pb-20 sm:pt-10 sm:pb-28" aria-labelledby="menu-title">
+          <div className="frame">
+            <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+              <motion.h2 {...reveal(0)} id="menu-title" className="text-head max-w-4xl text-ink">
+                <span>
+                  {dict.home.menuTitle}
+                  {locale === "cn" ? "。" : "."}
+                </span>{" "}
+                <span className="text-note">{dict.home.menuStatement}</span>
+              </motion.h2>
+              <motion.div {...reveal(1)} className="shrink-0">
+                <Link
+                  href={localizePath("/gallery", locale)}
+                  className="link group/link inline-flex items-center gap-1 text-[1.0625rem] font-medium"
+                >
+                  <span>{dict.home.viewMenu}</span>
+                  <span aria-hidden className="arrow">›</span>
+                </Link>
+              </motion.div>
+            </div>
 
-          <div className="mt-10 grid gap-10 lg:grid-cols-3 lg:gap-8">
-            {/* Step 01: Open-air editorial tasting brief */}
-            <motion.div {...reveal(0)} className="flex flex-col">
-              <div className="flex h-[20.5rem] flex-col justify-between rounded-[22px] border border-ink/8 bg-elevated/80 p-6">
+            <HomeMenuGrid
+              locale={locale}
+              drinks={pictured}
+              dict={{ home: dict.home, options: dict.options, vocab: dict.vocab, bar: dict.bar }}
+            />
+          </div>
+        </section>
+      )}
+
+      {/* 3. Pure White Band — Apple Feature Trio ("From mood to glass.") */}
+      <section className="bg-white py-20 sm:py-28" aria-labelledby="steps-title">
+        <div className="frame">
+          <motion.h2 {...reveal(0)} id="steps-title" className="text-head max-w-4xl text-ink">
+            <span>
+              {dict.home.stepsTitle}
+              {locale === "cn" ? "。" : "."}
+            </span>{" "}
+            <span className="text-note">
+              {dict.home.ctaNote}
+              {locale === "cn" ? "。" : "."}
+            </span>
+          </motion.h2>
+
+          <div className="mt-10 grid gap-6 lg:grid-cols-3">
+            {/* Card 01: Interactive Guest Order Specimen */}
+            <motion.div
+              {...reveal(0)}
+              className="group relative flex flex-col justify-between overflow-hidden rounded-[28px] bg-surface p-7 transition-transform duration-[var(--dur-turn)] hover:-translate-y-1 sm:p-8"
+            >
+              <div>
+                <p className="text-xs font-semibold text-note">01</p>
+                <h3 className="mt-1.5 font-display text-[1.625rem] font-semibold tracking-[-0.022em] text-ink">
+                  {dict.home.steps[0].title}
+                </h3>
+                <p className="mt-2 text-small leading-relaxed text-note">{dict.home.steps[0].body}</p>
+              </div>
+
+              <div className="mt-7 rounded-[20px] bg-white p-5 shadow-[0_2px_12px_rgba(0,0,0,0.03)] ring-1 ring-black/[0.035]">
                 {exampleOrder ? (
                   <>
-                    <div className="flex items-center justify-between gap-3 border-b border-ink/12 pb-3.5">
-                      <span className="text-small font-medium text-ink">{dict.home.ticket.title}</span>
-                      <span className="inline-flex items-center gap-1.5 font-mono text-xs text-note">
-                        <span
-                          aria-hidden
-                          className="size-2 rounded-full"
-                          style={{ backgroundColor: MOOD_COLORS[exampleOrder.mood] }}
-                        />
-                        01
-                      </span>
+                    <div className="flex items-center justify-between gap-2 pb-3 text-xs font-semibold text-note">
+                      <span>{dict.home.ticket.title}</span>
+                      <span
+                        aria-hidden
+                        className="size-2.5 rounded-full"
+                        style={{ backgroundColor: MOOD_COLORS[exampleOrder.mood] }}
+                      />
                     </div>
-                    <dl className="my-auto divide-y divide-ink/10">
+                    <dl className="divide-y divide-black/[0.06]">
                       {(
                         [
                           [dict.home.ticket.mood, dict.options.moods[exampleOrder.mood].label],
@@ -137,137 +175,134 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
                           [dict.home.ticket.style, dict.options.styles[exampleOrder.style].label],
                         ] as const
                       ).map(([term, value]) => (
-                        <div key={term} className="flex items-baseline justify-between gap-4 py-2.5 text-small">
+                        <div key={term} className="flex items-baseline justify-between gap-4 py-2 text-[0.8125rem]">
                           <dt className="text-note">{term}</dt>
-                          <dd className="text-end font-medium text-ink">{value}</dd>
+                          <dd className="text-end font-semibold text-ink">{value}</dd>
                         </div>
                       ))}
                     </dl>
                   </>
                 ) : (
-                  <div className="relative flex-1">
+                  <div className="relative h-56">
                     <Image
                       src="/stages/ingredients.webp"
                       alt=""
                       fill
-                      sizes="(min-width: 1024px) 30vw, 100vw"
+                      sizes="(min-width: 1024px) 28vw, 90vw"
                       className="specimen p-4"
                     />
                   </div>
                 )}
               </div>
-              <div className="mt-5 border-t border-ink/10 pt-4">
-                <h3 className="caption flex items-baseline gap-2.5">
-                  <span aria-hidden className="font-mono text-xs text-note">01</span>
-                  {dict.home.steps[0].title}
-                </h3>
-                <p className="mt-2 text-small leading-relaxed text-note">{dict.home.steps[0].body}</p>
+
+              <div className="mt-5 flex justify-end">
+                <Link
+                  href={localizePath("/questions", locale)}
+                  aria-label={dict.home.cta}
+                  className="grid size-9 place-items-center rounded-full bg-[#e8e8ed] text-ink transition-[background-color,color,scale] duration-[var(--dur-feedback)] hover:bg-ink hover:text-white active:scale-95"
+                >
+                  <ChevronRight className="size-4" strokeWidth={2} />
+                </Link>
               </div>
             </motion.div>
 
-            {/* Step 02: Obsidian Mixology Chamber */}
-            <motion.div {...reveal(1)} className="flex flex-col">
-              <div
-                className="relative flex h-[20.5rem] items-center justify-center overflow-hidden rounded-[22px] bg-night p-6 text-ivory"
-                style={{
-                  background:
-                    "radial-gradient(circle at 50% 24%, rgba(245,241,232,0.12) 0%, rgba(14,13,11,0) 64%), var(--color-night)",
-                }}
-              >
-                <div className="relative size-[13.5rem]">
+            {/* Card 02: Pure Obsidian Apple "Pro" Shaker Spotlight */}
+            <motion.div
+              {...reveal(1)}
+              className="group flex flex-col justify-between overflow-hidden rounded-[28px] bg-night p-7 text-white transition-transform duration-[var(--dur-turn)] hover:-translate-y-1 sm:p-8"
+              style={{
+                background:
+                  "radial-gradient(circle at 50% 66%, rgba(255,255,255,0.16) 0%, rgba(0,0,0,0) 62%), #000000",
+              }}
+            >
+              <div>
+                <p className="text-xs font-semibold text-white/50">02</p>
+                <h3 className="mt-1.5 font-display text-[1.625rem] font-semibold tracking-[-0.022em] text-white">
+                  {dict.home.steps[1].title}
+                </h3>
+                <p className="mt-2 text-small leading-relaxed text-[#a1a1a6]">{dict.home.steps[1].body}</p>
+              </div>
+
+              <div className="relative mx-auto mt-6 flex h-[18rem] w-full items-center justify-center">
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute size-[15rem] rounded-full ring-1 ring-white/[0.07]"
+                />
+                <div className="relative size-[17rem] transition-transform duration-[var(--dur-turn)] ease-out group-hover:-translate-y-1.5 group-hover:scale-[1.04]">
                   <Image
                     src="/stages/shaker.webp"
                     alt=""
                     fill
-                    sizes="(min-width: 1024px) 24vw, 60vw"
-                    className="specimen drop-shadow-[0_24px_32px_rgba(0,0,0,0.65)]"
+                    quality={92}
+                    sizes="(min-width: 1024px) 280px, 65vw"
+                    className="specimen drop-shadow-[0_28px_42px_rgba(0,0,0,0.92)]"
                   />
                 </div>
-                <span className="absolute right-4 bottom-4 rounded-full border border-ivory/15 bg-ivory/[0.06] px-3 py-1 font-mono text-[11px] tracking-[0.12em] text-ivory/75 uppercase backdrop-blur-sm">
+                <span className="absolute right-0 bottom-0 rounded-full bg-white/[0.12] px-3 py-1 text-[11px] font-medium tracking-[0.04em] text-white/85 backdrop-blur-md">
                   CN · EN
                 </span>
               </div>
-              <div className="mt-5 border-t border-ink/10 pt-4">
-                <h3 className="caption flex items-baseline gap-2.5">
-                  <span aria-hidden className="font-mono text-xs text-note">02</span>
-                  {dict.home.steps[1].title}
-                </h3>
-                <p className="mt-2 text-small leading-relaxed text-note">{dict.home.steps[1].body}</p>
-              </div>
             </motion.div>
 
-            {/* Step 03: The Resulting Pour */}
-            <motion.div {...reveal(2)} className="flex flex-col">
-              {exampleDrink ? (
-                <Link href={localizePath(`/cocktail/${exampleDrink.slug}`, locale)} className="group block">
-                  <Specimen
-                    src={exampleDrink.imageUrl}
-                    alt={exampleDrink.name}
-                    mood={exampleDrink.mood}
-                    sizes="(min-width: 1024px) 32vw, 100vw"
-                    entrance={revealPicture(2)}
-                    className="h-[20.5rem]"
-                  />
-                </Link>
-              ) : (
-                <div
-                  className="studio-plinth h-[20.5rem] rounded-[22px]"
-                  style={{ "--plinth-mood": MOOD_COLORS.romantic } as CSSProperties}
-                />
-              )}
-              <div className="mt-5 border-t border-ink/10 pt-4">
-                <h3 className="caption flex items-baseline gap-2.5">
-                  <span aria-hidden className="font-mono text-xs text-note">03</span>
+            {/* Card 03: Pure-White Resulting Cocktail Specimen */}
+            <motion.div
+              {...reveal(2)}
+              className="group flex flex-col justify-between overflow-hidden rounded-[28px] bg-surface p-7 transition-transform duration-[var(--dur-turn)] hover:-translate-y-1 sm:p-8"
+            >
+              <div>
+                <p className="text-xs font-semibold text-note">03</p>
+                <h3 className="mt-1.5 font-display text-[1.625rem] font-semibold tracking-[-0.022em] text-ink">
                   {dict.home.steps[2].title}
                 </h3>
                 <p className="mt-2 text-small leading-relaxed text-note">{dict.home.steps[2].body}</p>
-                {exampleDrink && (
+              </div>
+
+              {exampleDrink ? (
+                <>
                   <Link
                     href={localizePath(`/cocktail/${exampleDrink.slug}`, locale)}
-                    className="link group/link mt-2 inline-flex min-h-10 items-center gap-1.5 text-small font-medium text-ink"
+                    className="relative mt-6 block h-[16.5rem] overflow-hidden rounded-[22px] bg-white shadow-[0_2px_12px_rgba(0,0,0,0.03)] ring-1 ring-black/[0.035]"
                   >
-                    {exampleDrink.name} · {dict.home.ticket.read}
-                    <span aria-hidden className="arrow">→</span>
+                    <span
+                      aria-hidden
+                      className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 opacity-70"
+                      style={{
+                        background: `radial-gradient(ellipse 68% 60% at 50% 100%, color-mix(in srgb, ${MOOD_COLORS[exampleDrink.mood ?? "unwind"]} 22%, transparent) 0%, transparent 75%)`,
+                      }}
+                    />
+                    <span aria-hidden className="glass-shadow absolute inset-x-[24%] bottom-[7%] h-[6%]" />
+                    <motion.div {...revealPicture(2)} className="relative size-full">
+                      <Image
+                        src={exampleDrink.imageUrl!}
+                        alt={exampleDrink.name}
+                        fill
+                        quality={90}
+                        sizes="(min-width: 1024px) 28vw, 88vw"
+                        className="specimen scale-[1.08] p-0.5 transition-[transform,scale] duration-[var(--dur-turn)] ease-out group-hover:-translate-y-1 group-hover:scale-[1.13]"
+                      />
+                    </motion.div>
                   </Link>
-                )}
-              </div>
+                  <div className="mt-5 flex items-center justify-between gap-3">
+                    <Link
+                      href={localizePath(`/cocktail/${exampleDrink.slug}`, locale)}
+                      className="link text-small font-medium"
+                    >
+                      {exampleDrink.name} · {dict.home.ticket.read}
+                    </Link>
+                    <Link
+                      href={localizePath(`/cocktail/${exampleDrink.slug}`, locale)}
+                      aria-label={exampleDrink.name}
+                      className="grid size-9 shrink-0 place-items-center rounded-full bg-[#e8e8ed] text-ink transition-[background-color,color,scale] duration-[var(--dur-feedback)] hover:bg-ink hover:text-white active:scale-95"
+                    >
+                      <ChevronRight className="size-4" strokeWidth={2} />
+                    </Link>
+                  </div>
+                </>
+              ) : null}
             </motion.div>
           </div>
         </div>
       </section>
-
-      {/* 3. Curated Cellar Menu Preview */}
-      {pictured.length > 0 && (
-        <section className="border-t border-ink/10 py-18 sm:py-24" aria-labelledby="menu-title">
-          <div className="frame">
-            <div className="flex flex-col gap-5 border-b border-ink/11 pb-6 lg:flex-row lg:items-end lg:justify-between">
-              <div>
-                <motion.h2 {...reveal(0)} id="menu-title" className="text-head">
-                  {dict.home.menuTitle}
-                </motion.h2>
-                <motion.p {...reveal(1)} className="measure mt-3 text-lead text-note">
-                  {dict.home.menuStatement}
-                </motion.p>
-              </div>
-              <motion.div {...reveal(1)}>
-                <Button
-                  variant="secondary"
-                  size="lg"
-                  render={<Link href={localizePath("/gallery", locale)} />}
-                >
-                  {dict.home.viewMenu} <span aria-hidden>→</span>
-                </Button>
-              </motion.div>
-            </div>
-
-            <HomeMenuGrid
-              locale={locale}
-              drinks={pictured}
-              dict={{ home: dict.home, options: dict.options, vocab: dict.vocab, bar: dict.bar }}
-            />
-          </div>
-        </section>
-      )}
 
       {/* 4. Personal Browser Cellar */}
       <RecentDrinks
@@ -279,65 +314,60 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
         backup={dict.backup}
       />
 
-      {/* 5. Nocturnal Bar Closing Spotlight */}
+      {/* 5. Elevated Pure-White Apple Finale Card on #f5f5f7 */}
       {finale && (
-        <section className="frame pt-4 pb-2 sm:pt-8" aria-labelledby="close-title">
-          <div
-            className="obsidian-grain overflow-hidden rounded-[32px] border border-ivory/10 bg-night text-ivory shadow-[0_28px_72px_-32px_rgba(14,13,11,0.55)]"
-            style={{
-              background: `radial-gradient(circle at 22% 50%, color-mix(in srgb, ${MOOD_COLORS[finale.mood ?? "romantic"]} 18%, transparent) 0%, transparent 56%), var(--color-night)`,
-            }}
-          >
-            <div className="grid items-center gap-8 p-7 sm:p-10 lg:grid-cols-12 lg:gap-14 lg:p-16">
-              <motion.div {...revealPicture(0)} className="lg:col-span-5">
-                <Link href={localizePath(`/cocktail/${finale.slug}`, locale)} className="group block">
-                  <div
-                    className="alcove-arch relative mx-auto aspect-[4/4.2] w-full max-w-[23rem] overflow-hidden"
-                    style={{ "--plinth-mood": MOOD_COLORS[finale.mood ?? "romantic"] } as CSSProperties}
-                  >
-                    <Image
-                      src={finale.imageUrl!}
-                      alt={finale.name}
-                      fill
-                      sizes="(min-width: 1024px) 34vw, 90vw"
-                      className="specimen p-7 transition-[scale] duration-[var(--dur-turn)] ease-out group-hover:scale-[1.045]"
-                    />
-                    <span className="pointer-events-none absolute bottom-4 left-1/2 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-night/85 px-3.5 py-1.5 text-xs font-medium text-ivory backdrop-blur-md">
-                      {finale.name}
-                      <span aria-hidden className="text-ivory/60">→</span>
-                    </span>
-                  </div>
-                </Link>
-              </motion.div>
-              <div className="lg:col-span-6 lg:col-start-7">
-                <motion.p
-                  {...reveal(0)}
-                  className="mb-3 font-mono text-[11px] tracking-[0.16em] text-ivory/55 uppercase"
-                >
-                  {dict.home.closeEyebrow}
-                </motion.p>
-                <motion.h2 {...reveal(0)} id="close-title" className="title text-ivory">
-                  {dict.home.closeTitle}
-                </motion.h2>
-                <motion.p {...reveal(1)} className="measure mt-5 text-lead text-ivory/78">
-                  {dict.home.closeBody}
-                </motion.p>
-                <motion.p {...reveal(2)} className="mt-4 font-mono text-xs tracking-[0.14em] text-ivory/60 uppercase">
-                  {dict.home.closeFact}
-                </motion.p>
-                <motion.div {...reveal(3)} className="mt-9 flex flex-wrap items-center gap-4">
-                  <Button
-                    render={<Link href={localizePath("/questions", locale)} />}
-                    className="h-12 border-ivory bg-ivory px-8 font-semibold text-night shadow-none hover:border-surface hover:bg-surface hover:text-night max-sm:w-full"
-                  >
-                    {dict.home.cta} <span aria-hidden>→</span>
-                  </Button>
-                  <Link
-                    href={localizePath("/gallery", locale)}
-                    className="group/sec inline-flex h-12 items-center gap-1.5 px-2 text-small font-medium text-ivory/75 transition-colors hover:text-ivory max-sm:w-full max-sm:justify-center"
-                  >
-                    <span>{dict.home.closeSecondary}</span>
-                    <span aria-hidden className="arrow">→</span>
+        <section className="bg-surface pt-14 pb-4 sm:pt-20" aria-labelledby="close-title">
+          <div className="frame">
+            <div
+              className="overflow-hidden rounded-[32px] bg-white text-ink shadow-[0_4px_28px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.04]"
+              style={{
+                background: `radial-gradient(circle at 76% 52%, color-mix(in srgb, ${MOOD_COLORS[finale.mood ?? "romantic"]} 14%, #ffffff) 0%, #ffffff 66%)`,
+              }}
+            >
+              <div className="grid items-center gap-10 p-8 sm:p-12 lg:grid-cols-12 lg:gap-12 lg:p-16">
+                <div className="lg:col-span-6">
+                  <motion.h2 {...reveal(0)} id="close-title" className="title text-ink">
+                    {dict.home.closeTitle}
+                  </motion.h2>
+                  <motion.p {...reveal(1)} className="measure mt-4 text-lead text-note">
+                    {dict.home.closeBody}
+                  </motion.p>
+                  <motion.p {...reveal(2)} className="mt-3 text-small text-note/80">
+                    {dict.home.closeFact}
+                  </motion.p>
+                  <motion.div {...reveal(3)} className="mt-8 flex flex-wrap items-center gap-5">
+                    <Button
+                      render={<Link href={localizePath("/questions", locale)} />}
+                      className="h-11 px-7 max-sm:w-full"
+                    >
+                      {dict.home.cta}
+                    </Button>
+                    <Link
+                      href={localizePath("/gallery", locale)}
+                      className="link group/sec inline-flex h-11 items-center gap-1 text-[0.9375rem] font-medium max-sm:w-full max-sm:justify-center"
+                    >
+                      <span>{dict.home.closeSecondary}</span>
+                      <span aria-hidden className="arrow">›</span>
+                    </Link>
+                  </motion.div>
+                </div>
+
+                <motion.div {...revealPicture(0)} className="lg:col-span-5 lg:col-start-8">
+                  <Link href={localizePath(`/cocktail/${finale.slug}`, locale)} className="group block">
+                    <div className="relative mx-auto aspect-square w-full max-w-[24rem]">
+                      <span aria-hidden className="glass-shadow absolute inset-x-[24%] bottom-[6.5%] h-[5.5%]" />
+                      <Image
+                        src={finale.imageUrl!}
+                        alt={finale.name}
+                        fill
+                        quality={92}
+                        sizes="(min-width: 1024px) 400px, 84vw"
+                        className="specimen scale-[1.08] p-0 transition-[transform,scale] duration-[var(--dur-turn)] ease-out group-hover:-translate-y-1.5 group-hover:scale-[1.13]"
+                      />
+                    </div>
+                    <p className="mt-1 text-center text-small font-medium text-link">
+                      {finale.name} <span aria-hidden className="arrow">›</span>
+                    </p>
                   </Link>
                 </motion.div>
               </div>

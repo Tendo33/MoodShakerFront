@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 /**
- * The header's link to the menu, highlighted when the menu is active.
+ * Header navigation link to the Menu, styled on the Apple 13px nav grid.
  */
 export function MenuLink({ href, children }: { href: string; children: React.ReactNode }) {
   const current = usePathname() === href;
@@ -12,7 +12,7 @@ export function MenuLink({ href, children }: { href: string; children: React.Rea
     <Link
       href={href}
       aria-current={current ? "page" : undefined}
-      className="nav-link min-h-8 px-2 text-[0.75rem] sm:min-h-[2.375rem] sm:px-3.5 sm:text-[0.875rem]"
+      className="nav-link min-h-8 px-1.5 text-[0.75rem] sm:px-3 sm:text-[0.8125rem]"
     >
       {children}
     </Link>

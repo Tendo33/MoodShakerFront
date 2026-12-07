@@ -16,6 +16,7 @@ const nextConfig = {
   poweredByHeader: false,
   allowedDevOrigins: ["127.0.0.1", "localhost"],
   images: {
+    qualities: [75, 85, 90, 92, 95],
     // Development only: proxies with fake-IP DNS (Clash, Surge) resolve the
     // bucket's domain into 198.18.0.0/15, which the optimizer's SSRF guard
     // rejects. Production keeps the guard.

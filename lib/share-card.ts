@@ -7,19 +7,19 @@ import { spiritAndStrengthLabels } from "@/lib/measures";
 import { moodColor } from "@/lib/moods";
 
 /**
- * V2 Take-Home Tasting Card (1080×1350): Nocturnal Obsidian Lounge frame
- * housing a back-lit arched museum alcove around the cocktail, paired with
- * Cormorant Garamond / Noto Serif SC editorial typography and clean tabular
- * ingredient proportions.
+ * V3 Apple Gallery Edition Share Card (1080×1350): pure crisp white card,
+ * rounded #f5f5f7 studio bay framing the multiply-blended cocktail, semibold
+ * neo-grotesque typography, and razor-clean tabular ingredient proportions.
  */
 
 const WIDTH = 1080;
 const HEIGHT = 1350;
-const PAD = 60;
-const NIGHT = "#0e0d0b";
-const IVORY = "#f5f1e8";
-const IVORY_2 = "rgba(245, 241, 232, 0.68)";
-const IVORY_RULE = "rgba(245, 241, 232, 0.14)";
+const PAD = 64;
+const WHITE = "#ffffff";
+const SURFACE = "#f5f5f7";
+const INK = "#1d1d1f";
+const NOTE = "#6e6e73";
+const RULE = "rgba(0, 0, 0, 0.08)";
 const HAS_CJK = /[\u3000-\u9fff\uf900-\ufaff]/;
 
 function cssFamily(variable: string, fallback: string): string {
@@ -75,18 +75,9 @@ function loadImage(src: string): Promise<HTMLImageElement | null> {
   });
 }
 
-function archPath(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
-  const archR = Math.min(w / 2, 260);
-  const footR = 28;
+function roundedRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   ctx.beginPath();
-  ctx.moveTo(x, y + archR);
-  ctx.arcTo(x, y, x + archR, y, archR);
-  ctx.lineTo(x + w - archR, y);
-  ctx.arcTo(x + w, y, x + w, y + archR, archR);
-  ctx.lineTo(x + w, y + h - footR);
-  ctx.arcTo(x + w, y + h, x + w - footR, y + h, footR);
-  ctx.lineTo(x + footR, y + h);
-  ctx.arcTo(x, y + h, x, y + h - footR, footR);
+  ctx.roundRect(x, y, w, h, r);
   ctx.closePath();
 }
 
@@ -105,9 +96,7 @@ export async function renderShareCard(
   dict: Pick<Dictionary, "vocab"> & { detail?: Pick<Dictionary["detail"], "stamp">; gallery?: Pick<Dictionary["gallery"], "stamp"> },
   publicUrl?: string | null,
 ): Promise<Blob> {
-  const serif = `${cssFamily("--font-cormorant", "Georgia")}, ${cssFamily("--font-noto-serif-sc", "serif")}, Georgia, serif`;
-  const sans = `${cssFamily("--font-jakarta", "Helvetica")}, ${cssFamily("--font-noto-sans-sc", "sans-serif")}, sans-serif`;
-  const mono = `${cssFamily("--font-mono", "ui-monospace")}, ui-monospace, monospace`;
+  const sans = `-apple-system, BlinkMacSystemFont, ${cssFamily("--font-inter", "Inter")}, ${cssFamily("--font-noto-sans-sc", "PingFang SC")}, sans-serif`;
 
   const ingredients = recipe.ingredients.slice(0, 6);
   const address = publicUrl?.trim() || null;
@@ -120,7 +109,7 @@ export async function renderShareCard(
     .slice(0, 3)
     .map((flavor) => dict.vocab.flavors[flavor])
     .filter(Boolean)
-    .join("  ·  ");
+    .join(" · ");
   const glassLabel = recipe.servingGlass || "";
   const moodHex = moodColor(mood);
 
@@ -137,12 +126,10 @@ export async function renderShareCard(
   ].join("");
 
   const fonts = [
-    `500 64px ${serif}`,
-    `italic 400 32px ${serif}`,
-    `500 28px ${serif}`,
-    `500 26px ${sans}`,
+    `600 56px ${sans}`,
+    `600 28px ${sans}`,
+    `500 24px ${sans}`,
     `400 24px ${sans}`,
-    `500 22px ${mono}`,
   ];
   await Promise.all(fonts.map((font) => document.fonts.load(font, allText).catch(() => [])));
   const image = imageUrl ? await loadImage(imageUrl) : null;
@@ -152,114 +139,98 @@ export async function renderShareCard(
   canvas.height = HEIGHT;
   const ctx = canvas.getContext("2d")!;
 
-  // 1. Nocturnal obsidian backdrop with subtle ambient mood wash
-  ctx.fillStyle = NIGHT;
-  ctx.fillRect(0, 0, WIDTH, HEIGHT);
-
-  const roomGlow = ctx.createRadialGradient(WIDTH / 2, 360, 40, WIDTH / 2, 360, 560);
-  roomGlow.addColorStop(0, hexToRgba(moodHex, 0.24));
-  roomGlow.addColorStop(1, hexToRgba(moodHex, 0));
-  ctx.fillStyle = roomGlow;
+  // 1. Pure white Apple Gallery canvas
+  ctx.fillStyle = WHITE;
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
   // Top header
   ctx.textBaseline = "middle";
-  ctx.strokeStyle = "rgba(245, 241, 232, 0.28)";
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.arc(PAD + 14, 56, 14, 0, Math.PI * 2);
-  ctx.stroke();
   ctx.fillStyle = moodHex;
   ctx.beginPath();
-  ctx.arc(PAD + 14, 56, 5.5, 0, Math.PI * 2);
+  ctx.arc(PAD + 9, 58, 9, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.textAlign = "left";
-  ctx.fillStyle = IVORY;
-  ctx.font = `500 28px ${serif}`;
-  ctx.fillText("MoodShaker", PAD + 40, 57);
+  ctx.fillStyle = INK;
+  ctx.font = `600 26px ${sans}`;
+  ctx.fillText("MoodShaker", PAD + 30, 59);
 
   ctx.textAlign = "right";
-  ctx.fillStyle = IVORY_2;
-  ctx.font = `400 22px ${sans}`;
-  ctx.fillText(wrap(ctx, specLine, 540, 1)[0] ?? "", WIDTH - PAD, 57);
+  ctx.fillStyle = NOTE;
+  ctx.font = `500 22px ${sans}`;
+  ctx.fillText(wrap(ctx, specLine, 540, 1)[0] ?? "", WIDTH - PAD, 59);
 
-  // 2. Glowing Arched Museum Alcove
-  const archW = 540;
-  const archX = (WIDTH - archW) / 2;
-  const archY = 104;
-  const archH = image ? 560 : 80;
+  // 2. Clean Rounded Studio Bay
+  const bayX = PAD;
+  const bayY = 104;
+  const bayW = WIDTH - PAD * 2;
+  const bayH = image ? 540 : 80;
 
   if (image) {
     ctx.save();
-    archPath(ctx, archX, archY, archW, archH);
+    roundedRect(ctx, bayX, bayY, bayW, bayH, 36);
     ctx.clip();
 
-    const alcoveGrad = ctx.createRadialGradient(
-      WIDTH / 2,
-      archY + archH * 0.44,
-      30,
-      WIDTH / 2,
-      archY + archH * 0.44,
-      archW * 0.65,
-    );
-    alcoveGrad.addColorStop(0, "#ffffff");
-    alcoveGrad.addColorStop(0.58, hexToRgba(moodHex, 0.26));
-    alcoveGrad.addColorStop(1, "#ebe4d8");
-    ctx.fillStyle = "#f8f5ee";
-    ctx.fillRect(archX, archY, archW, archH);
-    ctx.fillStyle = alcoveGrad;
-    ctx.fillRect(archX, archY, archW, archH);
+    ctx.fillStyle = SURFACE;
+    ctx.fillRect(bayX, bayY, bayW, bayH);
 
-    const padInner = 42;
-    const boxW = archW - padInner * 2;
-    const boxH = archH - padInner * 2;
+    const glow = ctx.createRadialGradient(
+      WIDTH / 2,
+      bayY + bayH * 0.46,
+      20,
+      WIDTH / 2,
+      bayY + bayH * 0.46,
+      bayW * 0.46,
+    );
+    glow.addColorStop(0, "#ffffff");
+    glow.addColorStop(0.55, hexToRgba(moodHex, 0.14));
+    glow.addColorStop(1, SURFACE);
+    ctx.fillStyle = glow;
+    ctx.fillRect(bayX, bayY, bayW, bayH);
+
+    const padInner = 44;
+    const boxW = bayW - padInner * 2;
+    const boxH = bayH - padInner * 2;
     const scale = Math.min(boxW / image.width, boxH / image.height);
     const w = image.width * scale;
     const h = image.height * scale;
     ctx.globalCompositeOperation = "multiply";
-    ctx.drawImage(image, (WIDTH - w) / 2, archY + (archH - h) / 2, w, h);
+    ctx.drawImage(image, (WIDTH - w) / 2, bayY + (bayH - h) / 2, w, h);
     ctx.globalCompositeOperation = "source-over";
     ctx.restore();
-
-    ctx.strokeStyle = "rgba(245, 241, 232, 0.2)";
-    ctx.lineWidth = 2;
-    archPath(ctx, archX, archY, archW, archH);
-    ctx.stroke();
   }
 
-  // 3. Editorial Typography & Open-Air Ledger below the Arch
+  // 3. Semibold Display Typography & Clean Ingredient Table
   const innerLeft = PAD;
   const innerRight = WIDTH - PAD;
   const innerW = innerRight - innerLeft;
 
-  let y = image ? archY + archH + 74 : 210;
+  let y = image ? bayY + bayH + 74 : 210;
   ctx.textBaseline = "alphabetic";
-  ctx.textAlign = "center";
-  ctx.fillStyle = IVORY;
-  ctx.font = `500 62px ${serif}`;
+  ctx.textAlign = "left";
+  ctx.fillStyle = INK;
+  ctx.font = `600 56px ${sans}`;
   const titleLines = wrap(ctx, recipe.name, innerW, 2);
   for (const line of titleLines) {
-    ctx.fillText(line, WIDTH / 2, y);
-    y += 70;
+    ctx.fillText(line, innerLeft, y);
+    y += 66;
   }
 
   if (recipe.altName && recipe.altName !== recipe.name) {
-    ctx.fillStyle = IVORY_2;
-    ctx.font = HAS_CJK.test(recipe.altName) ? `400 24px ${sans}` : `italic 400 32px ${serif}`;
-    ctx.fillText(wrap(ctx, recipe.altName, innerW, 1)[0] ?? "", WIDTH / 2, y - 16);
-    y += 22;
+    ctx.fillStyle = NOTE;
+    ctx.font = `400 24px ${sans}`;
+    ctx.fillText(wrap(ctx, recipe.altName, innerW, 1)[0] ?? "", innerLeft, y - 14);
+    y += 18;
   }
 
   if (flavorLine) {
-    ctx.fillStyle = moodHex;
+    ctx.fillStyle = NOTE;
     ctx.font = `500 20px ${sans}`;
-    ctx.fillText(wrap(ctx, flavorLine, innerW, 1)[0] ?? "", WIDTH / 2, y + 6);
-    y += 30;
+    ctx.fillText(wrap(ctx, flavorLine, innerW, 1)[0] ?? "", innerLeft, y + 8);
+    y += 34;
   }
 
-  // Hairline rule
-  ctx.strokeStyle = IVORY_RULE;
+  ctx.strokeStyle = RULE;
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.moveTo(innerLeft, y);
@@ -267,28 +238,25 @@ export async function renderShareCard(
   ctx.stroke();
   y += 46;
 
-  // Clean tabular ingredients ledger
   const formattedAmounts = ingredients.map((item) => [item.amount, item.unit].filter(Boolean).join(" "));
-  const amountFontFor = (value: string) => (HAS_CJK.test(value) ? `500 24px ${sans}` : `500 24px ${mono}`);
-
   for (let i = 0; i < ingredients.length; i += 1) {
     const item = ingredients[i];
     const amount = formattedAmounts[i];
 
     ctx.textAlign = "right";
-    ctx.fillStyle = IVORY_2;
-    ctx.font = amountFontFor(amount);
+    ctx.fillStyle = NOTE;
+    ctx.font = `500 24px ${sans}`;
     const amtW = Math.min(260, ctx.measureText(amount).width);
     ctx.fillText(amount, innerRight, y);
 
     ctx.textAlign = "left";
-    ctx.fillStyle = IVORY;
-    ctx.font = `400 25px ${sans}`;
+    ctx.fillStyle = INK;
+    ctx.font = `500 25px ${sans}`;
     const nameText = wrap(ctx, item.name, innerW - amtW - 36, 1)[0] ?? "";
     ctx.fillText(nameText, innerLeft, y);
 
     if (i < ingredients.length - 1) {
-      ctx.strokeStyle = "rgba(245, 241, 232, 0.08)";
+      ctx.strokeStyle = RULE;
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.moveTo(innerLeft, y + 17);
@@ -299,11 +267,10 @@ export async function renderShareCard(
     y += 48;
   }
 
-  // Editorial tasting note filling lower space gracefully when room permits
   const footY = HEIGHT - PAD;
   if (recipe.description && footY - 82 - y >= 48) {
     ctx.textAlign = "left";
-    ctx.fillStyle = "rgba(245, 241, 232, 0.56)";
+    ctx.fillStyle = NOTE;
     ctx.font = `400 22px ${sans}`;
     const descLines = wrap(ctx, recipe.description, innerW, 2);
     const blockH = descLines.length * 32;
@@ -315,7 +282,7 @@ export async function renderShareCard(
   }
 
   // Footer colophon
-  ctx.strokeStyle = IVORY_RULE;
+  ctx.strokeStyle = RULE;
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.moveTo(innerLeft, footY - 36);
@@ -323,15 +290,15 @@ export async function renderShareCard(
   ctx.stroke();
 
   ctx.textAlign = "right";
-  ctx.fillStyle = IVORY;
-  ctx.font = `400 22px ${sans}`;
+  ctx.fillStyle = INK;
+  ctx.font = `500 22px ${sans}`;
   if (glassLabel) {
     ctx.fillText(wrap(ctx, glassLabel, innerW * 0.45, 1)[0] ?? "", innerRight, footY);
   }
 
   ctx.textAlign = "left";
-  ctx.fillStyle = IVORY_2;
-  ctx.font = `400 21px ${mono}`;
+  ctx.fillStyle = NOTE;
+  ctx.font = `400 21px ${sans}`;
   ctx.fillText(wrap(ctx, address ?? "moodshaker.de", innerW * 0.52, 1)[0] ?? "", innerLeft, footY);
 
   return new Promise((resolve, reject) =>

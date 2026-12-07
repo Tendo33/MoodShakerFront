@@ -2,6 +2,11 @@ import "server-only";
 
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { and, asc, desc, eq, gt, isNotNull, lt, or, sql } from "drizzle-orm";
+import {
+  getPublishedCatalog,
+  invalidatePublishedCatalog,
+  queryPublishedCatalog,
+} from "@/lib/db/catalog-cache";
 import { getDb } from "@/lib/db/client";
 import { drinks, type DrinkRow } from "@/lib/db/schema";
 import { closestStrongGlass, type Order } from "@/lib/domain/order";
@@ -86,6 +91,7 @@ export async function setDrinkImage(id: string, imageUrl: string, thumbnailUrl: 
     .set({ imageUrl, thumbnailUrl })
     .where(eq(drinks.id, id))
     .returning();
+  if (row?.publishedAt) invalidatePublishedCatalog();
   return row ?? null;
 }
 
@@ -103,6 +109,7 @@ export async function publishDrink(row: DrinkRow): Promise<string> {
 
   if (row.slug) {
     await db.update(drinks).set({ publishedAt: new Date() }).where(eq(drinks.id, row.id));
+    invalidatePublishedCatalog();
     return row.slug;
   }
 
@@ -111,6 +118,7 @@ export async function publishDrink(row: DrinkRow): Promise<string> {
   for (const slug of [base, `${base}-${row.id.slice(0, 6)}`, `${base}-${row.id}`]) {
     try {
       await db.update(drinks).set({ slug, publishedAt: new Date() }).where(eq(drinks.id, row.id));
+      invalidatePublishedCatalog();
       return slug;
     } catch (error) {
       if (!isUniqueViolation(error)) throw error;
@@ -121,9 +129,13 @@ export async function publishDrink(row: DrinkRow): Promise<string> {
 
 export async function withdrawDrink(row: DrinkRow): Promise<void> {
   await getDb().update(drinks).set({ publishedAt: null }).where(eq(drinks.id, row.id));
+  invalidatePublishedCatalog();
 }
 
 export async function getPublishedDrink(slug: string): Promise<DrinkRow | null> {
+  const catalog = await getPublishedCatalog();
+  if (catalog) return catalog.bySlug.get(slug) ?? null;
+
   const [row] = await getDb()
     .select()
     .from(drinks)
@@ -164,6 +176,43 @@ export async function listPublishedDrinks(options: {
   const limit = options.limit ?? GALLERY_PAGE_SIZE;
   const at = options.cursor ? decodeCursor(options.cursor) : null;
   const backwards = at?.direction === "prev";
+
+  const catalog = await getPublishedCatalog();
+  if (catalog) {
+    const matching = queryPublishedCatalog(catalog, options);
+    let slice: DrinkRow[];
+    if (!at) {
+      slice = matching.slice(0, limit + 1);
+    } else {
+      const targetTime = at.publishedAt.getTime();
+      if (backwards) {
+        // Items strictly newer than cursor, walked oldest-first then reversed to menu order.
+        const newer: DrinkRow[] = [];
+        for (let i = matching.length - 1; i >= 0 && newer.length < limit + 1; i -= 1) {
+          const row = matching[i];
+          const t = row.publishedAt!.getTime();
+          if (t > targetTime || (t === targetTime && row.id > at.id)) newer.push(row);
+        }
+        slice = newer;
+      } else {
+        const older: DrinkRow[] = [];
+        for (let i = 0; i < matching.length && older.length < limit + 1; i += 1) {
+          const row = matching[i];
+          const t = row.publishedAt!.getTime();
+          if (t < targetTime || (t === targetTime && row.id < at.id)) older.push(row);
+        }
+        slice = older;
+      }
+    }
+    const more = slice.length > limit;
+    const page = backwards ? slice.slice(0, limit).reverse() : slice.slice(0, limit);
+    if (page.length === 0) return { drinks: page, nextCursor: null, prevCursor: null };
+    return {
+      drinks: page,
+      nextCursor: backwards || more ? encodeCursor(page[page.length - 1], "next") : null,
+      prevCursor: at && (!backwards || more) ? encodeCursor(page[0], "prev") : null,
+    };
+  }
 
   const rows = await getDb()
     .select()
@@ -206,6 +255,9 @@ export async function listPublishedDrinks(options: {
 }
 
 export async function listPublishedSlugs() {
+  const catalog = await getPublishedCatalog();
+  if (catalog) return catalog.slugs;
+
   return getDb()
     .select({ slug: drinks.slug, publishedAt: drinks.publishedAt })
     .from(drinks)

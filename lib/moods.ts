@@ -1,34 +1,32 @@
 import type { Mood } from "@/lib/domain/vocabulary";
 
 /**
- * The six botanical & mineral mood inks.
- *
- * Calibrated on one OKLCH lightness plane (L 0.78–0.85) with restrained chroma
- * (C 0.025–0.088). Instead of loud flat colour blocks behind glassware, the UI
- * uses these hues as luminous radial studio washes on warm alabaster plinths and
- * as crisp indicator swatches. `app/globals.css` mirrors these hex values;
- * `tests/lib/moods.test.ts` fails if they drift.
+ * Six Apple-calibrated studio finish tints on one OKLCH lightness plane
+ * (L 0.79–0.84, C 0.012–0.086). Used sparingly as whisper-light studio halos
+ * and crisp swatch indicators without tinting the pure white/gray architecture.
+ * `app/globals.css` mirrors these hex values; `tests/lib/moods.test.ts` fails
+ * if they drift.
  */
 export const MOOD_COLORS: Record<Mood, string> = {
-  unwind: "#a9c5b4", // celadon eucalyptus
-  celebrate: "#e6c987", // champagne amber
-  blue: "#a7bdd4", // twilight slate
-  romantic: "#dfb3b6", // velvet blush
-  spark: "#c5d597", // yuzu botanical
-  reflect: "#ccc0b0", // smoked oak
+  unwind: "#a8c7b8", // alpine sage
+  celebrate: "#e7ca88", // starlight gold
+  blue: "#a4bee0", // sierra mist blue
+  romantic: "#e3b5bc", // rose quartz
+  spark: "#c6d996", // citrus leaf
+  reflect: "#c4c5cb", // natural titanium
 };
 
-/** The oklch() coordinates of the same six inks. */
+/** The oklch() coordinates of the same six studio tints. */
 export const MOOD_OKLCH: Record<Mood, string> = {
-  unwind: "oklch(0.802 0.036 155)",
-  celebrate: "oklch(0.842 0.088 86)",
-  blue: "oklch(0.785 0.044 248)",
-  romantic: "oklch(0.794 0.048 14)",
-  spark: "oklch(0.845 0.078 122)",
-  reflect: "oklch(0.805 0.025 78)",
+  unwind: "oklch(0.805 0.038 160)",
+  celebrate: "oklch(0.840 0.086 85)",
+  blue: "oklch(0.790 0.056 250)",
+  romantic: "oklch(0.798 0.054 8)",
+  spark: "oklch(0.842 0.084 122)",
+  reflect: "oklch(0.812 0.012 268)",
 };
 
-/** Seed and legacy drinks without an order still receive a calm studio wash. */
+/** Seed and legacy drinks without an order still receive a clean neutral studio finish. */
 export function moodColor(mood: Mood | null | undefined): string {
   return mood ? MOOD_COLORS[mood] : MOOD_COLORS.reflect;
 }

@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type HTMLAttributes } from "react";
-import { Download } from "lucide-react";
+import { Loader2, Share } from "lucide-react";
 import { Button } from "@/components/action-button";
-import { Spinner } from "@/components/coss/spinner";
 import type { Dictionary } from "@/lib/dictionaries";
 import type { RecipeView } from "@/lib/domain/recipe";
 import type { Mood } from "@/lib/domain/vocabulary";
@@ -18,7 +17,7 @@ interface Props {
   dict: Pick<Dictionary, "vocab" | "detail" | "drink">;
 }
 
-/** Generates and previews the architectural tasting card on public cocktail pages. */
+/** Generates and previews the Apple Gallery tasting card on public cocktail pages. */
 export function ShareCardButton({ recipe, imageUrl, mood, slug, dict }: Props) {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<string>("");
@@ -73,7 +72,7 @@ export function ShareCardButton({ recipe, imageUrl, mood, slug, dict }: Props) {
       <Button
         type="button"
         variant="secondary"
-        className="px-4 text-[0.9375rem]"
+        className="h-11 px-4 text-[0.9375rem]"
         aria-busy={busy || undefined}
         aria-label={busy ? t.sharing : t.share}
         onClick={() => void openPreview()}
@@ -86,7 +85,7 @@ export function ShareCardButton({ recipe, imageUrl, mood, slug, dict }: Props) {
               busy ? "opacity-0 ease-in" : "opacity-100 ease-out",
             )}
           >
-            <Download className="size-4" strokeWidth={1.75} />
+            <Share className="size-4 text-note" strokeWidth={1.65} />
             {t.share}
           </span>
           <span
@@ -96,21 +95,21 @@ export function ShareCardButton({ recipe, imageUrl, mood, slug, dict }: Props) {
               busy ? "opacity-100 ease-out" : "opacity-0 ease-in",
             )}
           >
-            <Spinner aria-hidden role="presentation" className="size-3.5" />
+            <Loader2 aria-hidden className="size-3.5 animate-spin" />
             {t.sharing}
           </span>
         </span>
       </Button>
-      <p role="status" aria-live="polite" className={status === t.actionFailed ? "text-small text-brand" : "sr-only"}>
+      <p role="status" aria-live="polite" className={status === t.actionFailed ? "text-small text-destructive" : "sr-only"}>
         {status}
       </p>
       <dialog
         ref={dialogRef}
         aria-labelledby={titleId}
-        className="m-auto max-h-[90dvh] w-[min(27rem,calc(100vw-2rem))] overflow-y-auto rounded-3xl border border-ink/10 bg-elevated p-6 text-ink shadow-2xl backdrop:bg-ink/45"
+        className="m-auto max-h-[90dvh] w-[min(27rem,calc(100vw-2rem))] overflow-y-auto rounded-[28px] border border-black/[0.08] bg-white p-6 text-ink shadow-[0_24px_64px_rgba(0,0,0,0.18)] backdrop:bg-black/40"
         {...({ closedby: "any" } as HTMLAttributes<HTMLDialogElement>)}
       >
-        <h2 id={titleId} tabIndex={-1} autoFocus className="text-lead font-semibold focus:outline-none">
+        <h2 id={titleId} tabIndex={-1} autoFocus className="text-[1.125rem] font-semibold tracking-[-0.015em] focus:outline-none">
           {t.sharePreview}
         </h2>
         <p className="mt-1.5 text-small text-pretty text-note">{t.shareHint}</p>
@@ -121,10 +120,10 @@ export function ShareCardButton({ recipe, imageUrl, mood, slug, dict }: Props) {
             alt={recipe.name}
             width={1080}
             height={1350}
-            className="mx-auto mt-4 block h-auto max-h-[54svh] w-auto max-w-full rounded-2xl border border-ink/8 shadow-sm"
+            className="mx-auto mt-5 block h-auto max-h-[54svh] w-auto max-w-full rounded-2xl border border-black/[0.08] shadow-sm"
           />
         )}
-        <div className="mt-5 flex flex-wrap justify-end gap-2.5">
+        <div className="mt-6 flex flex-wrap justify-end gap-2.5">
           <Button type="button" variant="secondary" size="lg" onClick={() => dialogRef.current?.close()}>
             {t.shareClose}
           </Button>

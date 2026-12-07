@@ -4,7 +4,7 @@ import * as motion from "motion/react-client";
 import { BEAT, DUR, EASE_OUT, NUDGE } from "@/lib/motion";
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowUpRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { BackupPanel } from "@/components/BackupPanel";
 import { useSavedDrinks } from "@/lib/client";
 import { format, type Dictionary } from "@/lib/dictionaries";
@@ -39,23 +39,21 @@ export function RecentDrinks({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: DUR.feedback, ease: EASE_OUT }}
-      className="border-t border-ink/10 py-16 sm:py-22"
+      className="bg-surface py-16 sm:py-22"
       aria-labelledby="yours-heading"
     >
       <div className="frame">
-        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-ink/10 pb-6">
-          <div>
-            <h2 id="yours-heading" className="text-head">
-              {title}
-            </h2>
-            <p className="mt-1.5 text-small text-note">{hint}</p>
-          </div>
-          <span className="font-mono text-xs tracking-wider text-note num uppercase">
-            {String(drinks.length).padStart(2, "0")}
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <h2 id="yours-heading" className="text-head text-ink">
+            <span>{title}</span>
+            <span className="text-note"> {hint}</span>
+          </h2>
+          <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-note shadow-[0_1px_3px_rgba(0,0,0,0.06)] num">
+            {drinks.length}
           </span>
         </div>
 
-        <ul className="mt-2 grid grid-cols-1 gap-x-8 sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {visible.map((drink, index) => {
             const revealed = expanded && index >= SHOWN;
             const moodHex = drink.mood ? MOOD_COLORS[drink.mood] : MOOD_COLORS.reflect;
@@ -70,28 +68,26 @@ export function RecentDrinks({
                       transition: { duration: DUR.turn, delay: Math.min(index - SHOWN, 3) * BEAT, ease: EASE_OUT },
                     }
                   : {})}
-                className="border-b border-ink/10"
               >
                 <Link
                   href={localizePath(`/drink/${drink.id}`, locale)}
-                  className="group flex min-h-14 items-center justify-between gap-3 py-3.5"
+                  className="group flex min-h-14 items-center justify-between gap-3 rounded-[18px] bg-white px-4 py-3.5 shadow-[0_2px_10px_rgba(0,0,0,0.025)] ring-1 ring-black/[0.035] transition-[transform,box-shadow] duration-[var(--dur-feedback)] hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-12px_rgba(0,0,0,0.1)]"
                 >
                   <div className="flex min-w-0 items-center gap-3">
                     <span
                       aria-hidden
-                      className="size-2 shrink-0 rounded-full"
+                      className="size-2.5 shrink-0 rounded-full"
                       style={{ backgroundColor: moodHex }}
                     />
-                    <span className="truncate font-display text-[1.125rem] font-medium text-ink group-hover:underline underline-offset-4">
+                    <span className="truncate font-display text-[0.9375rem] font-semibold tracking-[-0.014em] text-ink group-hover:text-link">
                       {drink.name?.[locale] ?? drink.id}
                     </span>
                   </div>
-                  <div className="flex shrink-0 items-center gap-1.5 text-note">
-                    <span aria-hidden className="font-mono text-xs num">
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
-                    <ArrowUpRight className="size-3.5 transition-transform duration-[var(--dur-feedback)] group-hover:translate-x-0.5 group-hover:-translate-y-0.5" strokeWidth={1.75} />
-                  </div>
+                  <ChevronRight
+                    className="size-4 shrink-0 text-note/55 transition-transform duration-[var(--dur-feedback)] group-hover:translate-x-0.5 group-hover:text-link"
+                    strokeWidth={1.75}
+                    aria-hidden
+                  />
                 </Link>
               </motion.li>
             );
@@ -101,7 +97,7 @@ export function RecentDrinks({
         {hidden > 0 && (
           <button
             type="button"
-            className="link mt-4 inline-flex min-h-11 items-center text-small font-medium"
+            className="link mt-4 inline-flex min-h-10 items-center text-small font-medium"
             aria-expanded={expanded}
             onClick={() => setExpanded((open) => !open)}
           >
@@ -109,7 +105,7 @@ export function RecentDrinks({
           </button>
         )}
 
-        <div className="mt-10 border-t border-ink/10 pt-8">
+        <div className="mt-8 rounded-[24px] bg-white p-6 shadow-[0_2px_12px_rgba(0,0,0,0.03)] ring-1 ring-black/[0.035] sm:p-7">
           <BackupPanel labels={backup} />
         </div>
       </div>

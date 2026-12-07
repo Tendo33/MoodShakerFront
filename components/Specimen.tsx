@@ -7,9 +7,10 @@ import type { Mood } from "@/lib/domain/vocabulary";
 import { moodColor } from "@/lib/moods";
 
 /**
- * Borderless luminous gallery alcove for studio cocktail photography.
- * Bright alabaster center lets multiply-blended glassware glow cleanly while
- * the mood hue blooms softly around the perimeter.
+ * Pure Apple Studio Bay for seamless cocktail photography.
+ * Uses high-resolution rendering (quality=90), tight optical framing (no double
+ * padding), luminous white-centered cyclorama, and a calibrated physical table
+ * contact shadow that responds smoothly when hovered.
  */
 export function Specimen({
   src,
@@ -43,37 +44,60 @@ export function Specimen({
   transitionName?: string;
   children?: React.ReactNode;
 }) {
-  const picture = "specimen p-3 sm:p-5";
-  const hover = "transition-[scale] duration-[var(--dur-turn)] ease-out group-hover:scale-[1.05]";
+  const picture = "specimen scale-[1.06] p-0 sm:p-0.5";
+  const hover =
+    "transition-[transform,scale] duration-[var(--dur-turn)] ease-out group-hover:-translate-y-1.5 group-hover:scale-[1.11]";
 
   const field = (
     <motion.div
       {...entrance}
-      className={`studio-plinth overflow-hidden ${arched ? "alcove-arch-light" : "rounded-[22px]"} group-hover:-translate-y-1 group-hover:shadow-[0_22px_42px_-24px_rgba(22,20,18,0.24)] ${className}`}
+      className={`studio-plinth overflow-hidden ${arched ? "rounded-[28px]" : "rounded-[24px]"} ${className}`}
       style={{ "--plinth-mood": moodColor(mood) } as CSSProperties}
     >
       {src ? (
-        develop ? (
-          <DevelopedImage src={src} alt={alt} fill sizes={sizes} priority={priority} className={`${picture} ${hover}`} />
-        ) : (
-          <Image src={src} alt={alt} fill sizes={sizes} priority={priority} className={`${picture} ${hover}`} />
-        )
+        <>
+          <span
+            aria-hidden
+            className="glass-shadow absolute inset-x-[20%] bottom-[8.5%] h-[5.5%]"
+          />
+          {develop ? (
+            <DevelopedImage
+              src={src}
+              alt={alt}
+              fill
+              quality={90}
+              sizes={sizes}
+              priority={priority}
+              className={`${picture} ${hover}`}
+            />
+          ) : (
+            <Image
+              src={src}
+              alt={alt}
+              fill
+              quality={90}
+              sizes={sizes}
+              priority={priority}
+              className={`${picture} ${hover}`}
+            />
+          )}
+        </>
       ) : (
         children
       )}
       {badge ? (
+        <div className="pointer-events-none absolute top-2 left-2 z-10 sm:top-3 sm:left-3">{badge}</div>
+      ) : null}
+      {action ? (
         <div
           className={
             arched
-              ? "pointer-events-none absolute top-5 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap"
-              : "pointer-events-none absolute top-3 left-3 z-10"
+              ? "absolute right-4 bottom-4 z-20"
+              : "absolute top-2 right-2 z-20 sm:top-3 sm:right-3"
           }
         >
-          {badge}
+          {action}
         </div>
-      ) : null}
-      {action ? (
-        <div className={arched ? "absolute right-4 bottom-4 z-20" : "absolute top-3 right-3 z-20"}>{action}</div>
       ) : null}
       {overlay}
     </motion.div>

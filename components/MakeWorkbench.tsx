@@ -14,7 +14,7 @@ import type { Measure } from "@/lib/measures";
 /**
  * Unified Home-Bar Make Workbench: lifts servings (1×/2×/4×) and volume unit
  * state so IngredientChecklist and Full-Screen GuidedMixMode always stay in
- * sync, and anchors a quiet local-only Personal Bar Diary below the ledger.
+ * sync, and anchors a quiet Apple Notes-style Personal Bar Diary below.
  */
 export function MakeWorkbench({
   ticketKey,
@@ -53,11 +53,11 @@ export function MakeWorkbench({
   }
 
   return (
-    <div className="sheet mt-16 border-t border-ink/11 pt-12 sm:mt-20 sm:pt-16">
-      <div className="grid gap-12 lg:grid-cols-12 lg:gap-14">
-        <div className="lg:col-span-5">
+    <div className="sheet mt-12 sm:mt-16">
+      <div className="grid items-start gap-6 lg:grid-cols-12 lg:gap-8">
+        <div className="rounded-[28px] bg-white p-6 shadow-[0_2px_16px_rgba(0,0,0,0.03)] ring-1 ring-black/[0.04] sm:p-8 lg:col-span-5">
           <section aria-labelledby="ingredients-heading">
-            <h2 id="ingredients-heading" className="text-section">
+            <h2 id="ingredients-heading" className="text-section text-ink">
               {t.ingredients}
             </h2>
             <IngredientChecklist
@@ -86,8 +86,8 @@ export function MakeWorkbench({
           </section>
 
           {recipe.tools.length > 0 && (
-            <section className="mt-10 border-t border-ink/10 pt-8" aria-labelledby="tools-heading">
-              <h2 id="tools-heading" className="font-mono text-xs font-medium tracking-[0.12em] text-note uppercase">
+            <section className="mt-10 border-t border-black/[0.08] pt-8" aria-labelledby="tools-heading">
+              <h2 id="tools-heading" className="text-xs font-semibold text-note">
                 {t.tools}
               </h2>
               <ul className="mt-4 space-y-2.5 text-small text-ink">
@@ -105,29 +105,29 @@ export function MakeWorkbench({
             </section>
           )}
 
-          {/* Quiet Local-Only Personal Bar Diary */}
+          {/* Apple Notes-Style Local Personal Bar Diary */}
           <section
             data-no-print
-            className="mt-10 border-t border-ink/10 pt-8"
+            className="mt-10 rounded-[22px] bg-surface p-5"
             aria-labelledby="bar-diary-heading"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 id="bar-diary-heading" className="font-mono text-xs font-medium tracking-[0.12em] text-note uppercase">
+              <h2 id="bar-diary-heading" className="text-xs font-semibold text-note">
                 {bar.tastingNoteLabel}
               </h2>
               <button
                 type="button"
                 onClick={() => recordDrinkMade(ticketKey)}
-                className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-[background-color,border-color,color,scale] duration-[var(--dur-feedback)] active:scale-[0.97] ${
+                className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-[background-color,color,scale] duration-[var(--dur-feedback)] active:scale-[0.97] ${
                   madeCount > 0
-                    ? "border-ink bg-ink text-ivory hover:bg-night-surface"
-                    : "border-ink/16 bg-transparent text-ink hover:border-ink/38 hover:bg-surface"
+                    ? "bg-ink text-white hover:bg-ink/90"
+                    : "bg-white text-ink shadow-[0_1px_3px_rgba(0,0,0,0.08)] hover:bg-desk"
                 }`}
               >
                 {madeCount > 0 ? (
                   <Check className="size-3" strokeWidth={2.2} aria-hidden />
                 ) : (
-                  <Wine className="size-3" strokeWidth={1.75} aria-hidden />
+                  <Wine className="size-3 text-note" strokeWidth={1.65} aria-hidden />
                 )}
                 <span className="num">
                   {madeCount > 0 ? format(bar.madeCount, { n: madeCount }) : bar.madeIt}
@@ -142,19 +142,22 @@ export function MakeWorkbench({
               onBlur={(event) => commitNote(event.target.value)}
               placeholder={bar.tastingNotePlaceholder}
               aria-label={bar.tastingNoteLabel}
-              className="mt-3.5 w-full resize-none rounded-2xl border border-ink/12 bg-elevated/70 px-3.5 py-2.5 text-small text-ink transition-[border-color,background-color] duration-[var(--dur-feedback)] placeholder:text-note/65 focus:border-ink/40 focus:bg-elevated focus:outline-none"
+              className="mt-3 w-full resize-none rounded-[14px] border border-transparent bg-white px-3.5 py-2.5 text-small text-ink transition-[border-color,box-shadow] duration-[var(--dur-feedback)] placeholder:text-note/70 focus:border-brand focus:ring-2 focus:ring-brand/15 focus:outline-none"
             />
-            {savedFlash && (
-              <p role="status" className="mt-1.5 text-xs text-note">
-                {bar.noteSaved}
-              </p>
-            )}
+            <p
+              role="status"
+              className={`mt-1.5 text-xs text-note transition-opacity duration-[var(--dur-feedback)] ease-out ${
+                savedFlash ? "opacity-100" : "h-0 overflow-hidden opacity-0"
+              }`}
+            >
+              {bar.noteSaved}
+            </p>
           </section>
         </div>
 
-        <section className="lg:col-span-7" aria-labelledby="method-heading">
+        <section className="rounded-[28px] bg-white p-6 shadow-[0_2px_16px_rgba(0,0,0,0.03)] ring-1 ring-black/[0.04] sm:p-8 lg:col-span-7" aria-labelledby="method-heading">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 id="method-heading" className="text-section">
+            <h2 id="method-heading" className="text-section text-ink">
               {t.method}
             </h2>
             <GuidedMixMode

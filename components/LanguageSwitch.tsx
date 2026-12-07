@@ -18,7 +18,7 @@ export function LanguageSwitch({ locale, label, ariaLabel }: { locale: Locale; l
         document.cookie = `${LOCALE_COOKIE}=${target}; path=/; max-age=31536000; samesite=lax`;
         event.currentTarget.href = localizePath(pathname, target) + window.location.search;
       }}
-      className="nav-link min-h-8 px-2 text-[0.75rem] sm:min-h-[2.375rem] sm:px-3.5 sm:text-[0.9375rem]"
+      className="nav-link min-h-8 px-1.5 text-[0.75rem] sm:px-3 sm:text-[0.8125rem]"
     >
       <span className="max-[419px]:hidden">{label}</span>
       <span aria-hidden className="min-[420px]:hidden">

@@ -1,15 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import * as motion from "motion/react-client";
+import { AnimatePresence, useReducedMotion } from "motion/react";
 import { Check, Copy, RotateCcw, Sun } from "lucide-react";
 import { format } from "@/lib/dictionaries";
-import {
-  formatMeasure,
-  MEASURE_KEYS,
-  parseNumericAmount,
-  SERVING_OPTIONS,
-  type Measure,
-} from "@/lib/measures";
+import { formatMeasure, MEASURE_KEYS, parseNumericAmount, SERVING_OPTIONS, type Measure } from "@/lib/measures";
+import { DUR, EASE_IN, EASE_OUT, notice } from "@/lib/motion";
 
 const noSubscription = () => () => {};
 
@@ -20,10 +17,7 @@ interface Item {
   substitute: string | null;
 }
 
-/**
- * Home-bar Make Mode ingredients workbench: scale servings (1x / 2x / 4x),
- * switch volume units (as written / oz / tbsp), and tick off ingredients as you pour.
- */
+/** Apple-style Home-Bar Ingredients Checklist with sliding segmented controls, quantity tick motion, and drawn checkmarks. */
 export function IngredientChecklist({
   drinkName,
   items,
@@ -60,13 +54,10 @@ export function IngredientChecklist({
   const servings = controlledServings ?? localServings;
   const setServings = onServingsChange ?? setLocalServings;
   const [copied, setCopied] = useState(false);
-  const wakeSupported = useSyncExternalStore(
-    noSubscription,
-    () => typeof navigator !== "undefined" && "wakeLock" in navigator,
-    () => false,
-  );
+  const wakeSupported = useSyncExternalStore(noSubscription, () => typeof navigator !== "undefined" && "wakeLock" in navigator, () => false);
   const [awake, setAwake] = useState(false);
   const sentinelRef = useRef<WakeLockSentinel | null>(null);
+  const reduce = useReducedMotion();
 
   useEffect(() => {
     if (!awake) {
@@ -74,30 +65,22 @@ export function IngredientChecklist({
       sentinelRef.current = null;
       return;
     }
-
     let active = true;
     const acquire = async () => {
       try {
         const sentinel = await navigator.wakeLock.request("screen");
-        if (!active) {
-          await sentinel.release();
-          return;
-        }
+        if (!active) return sentinel.release();
         sentinelRef.current = sentinel;
       } catch {
         if (active) setAwake(false);
       }
     };
-
     void acquire();
-    const onVisibility = () => {
-      if (document.visibilityState === "visible") void acquire();
-    };
-    document.addEventListener("visibilitychange", onVisibility);
-
+    const onVis = () => { if (document.visibilityState === "visible") void acquire(); };
+    document.addEventListener("visibilitychange", onVis);
     return () => {
       active = false;
-      document.removeEventListener("visibilitychange", onVisibility);
+      document.removeEventListener("visibilitychange", onVis);
       void sentinelRef.current?.release().catch(() => undefined);
       sentinelRef.current = null;
     };
@@ -112,8 +95,7 @@ export function IngredientChecklist({
   async function copyList() {
     const lines = items.map((item) => {
       const shown = formatMeasure(item.amount, item.unit, measure, servings);
-      const amt = shown.unit ? `${shown.amount} ${shown.unit}` : shown.amount;
-      return `• ${item.name} — ${amt}`;
+      return `• ${item.name} — ${shown.unit ? `${shown.amount} ${shown.unit}` : shown.amount}`;
     });
     const header = drinkName ? `${drinkName} (${format(measures.servingOption, { n: servings })})\n` : "";
     try {
@@ -125,28 +107,25 @@ export function IngredientChecklist({
   }
 
   function toggle(index: number) {
-    setDone((previous) => {
-      const next = new Set(previous);
+    setDone((prev) => {
+      const next = new Set(prev);
       if (next.has(index)) next.delete(index);
       else next.add(index);
       return next;
     });
   }
 
-  const convertible = items.some((item) => /^(ml|cl)$/i.test(item.unit ?? ""));
-  const scalable = items.some((item) => parseNumericAmount(item.amount) !== null);
+  const convertible = items.some((i) => /^(ml|cl)$/i.test(i.unit ?? ""));
+  const scalable = items.some((i) => parseNumericAmount(i.amount) !== null);
 
   return (
     <div className="mt-5">
-      {/* Compact Make-Mode Control Bar */}
       {(scalable || convertible) && (
-        <div data-no-print className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-surface/80 p-2.5">
+        <div data-no-print className="flex flex-wrap items-center justify-between gap-3 rounded-[18px] bg-surface p-2.5">
           {scalable && (
             <div role="group" aria-label={measures.servings} className="flex items-center gap-2">
-              <span aria-hidden className="pl-1.5 text-xs font-medium text-note">
-                {measures.servings}
-              </span>
-              <div className="inline-flex rounded-full bg-ink/[0.06] p-0.5">
+              <span aria-hidden className="pl-1.5 text-xs font-medium text-note">{measures.servings}</span>
+              <div className="segmented-track inline-flex">
                 {SERVING_OPTIONS.map((count) => {
                   const on = servings === count;
                   return (
@@ -155,13 +134,19 @@ export function IngredientChecklist({
                       type="button"
                       aria-pressed={on}
                       onClick={() => setServings(count)}
-                      className={`num rounded-full px-2.5 py-1 text-xs font-medium transition-[background-color,color,box-shadow] duration-[var(--dur-feedback)] ease-out ${
-                        on
-                          ? "bg-elevated text-ink shadow-[0_1px_3px_rgba(17,17,16,0.1)]"
-                          : "text-note hover:text-ink"
+                      className={`num relative rounded-full px-2.5 py-1 text-xs font-medium transition-colors duration-[var(--dur-feedback)] ease-out ${
+                        on ? "text-ink" : "text-note hover:text-ink"
                       }`}
                     >
-                      {format(measures.servingOption, { n: count })}
+                      {on && (
+                        <motion.span
+                          layoutId={reduce ? undefined : "serving-thumb"}
+                          transition={{ duration: DUR.feedback, ease: EASE_OUT }}
+                          aria-hidden
+                          className="absolute inset-0 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.1)] ring-1 ring-black/[0.04]"
+                        />
+                      )}
+                      <span className="relative z-10">{format(measures.servingOption, { n: count })}</span>
                     </button>
                   );
                 })}
@@ -171,10 +156,8 @@ export function IngredientChecklist({
 
           {convertible && (
             <div role="group" aria-label={measures.label} className="flex items-center gap-2">
-              <span aria-hidden className="pl-1.5 text-xs font-medium text-note">
-                {measures.label}
-              </span>
-              <div className="inline-flex rounded-full bg-ink/[0.06] p-0.5">
+              <span aria-hidden className="pl-1.5 text-xs font-medium text-note">{measures.label}</span>
+              <div className="segmented-track inline-flex">
                 {MEASURE_KEYS.map((key) => {
                   const on = measure === key;
                   return (
@@ -183,13 +166,19 @@ export function IngredientChecklist({
                       type="button"
                       aria-pressed={on}
                       onClick={() => setMeasure(key)}
-                      className={`rounded-full px-2.5 py-1 text-xs font-medium transition-[background-color,color,box-shadow] duration-[var(--dur-feedback)] ease-out ${
-                        on
-                          ? "bg-elevated text-ink shadow-[0_1px_3px_rgba(17,17,16,0.1)]"
-                          : "text-note hover:text-ink"
+                      className={`relative rounded-full px-2.5 py-1 text-xs font-medium transition-colors duration-[var(--dur-feedback)] ease-out ${
+                        on ? "text-ink" : "text-note hover:text-ink"
                       }`}
                     >
-                      {measures[key]}
+                      {on && (
+                        <motion.span
+                          layoutId={reduce ? undefined : "unit-thumb"}
+                          transition={{ duration: DUR.feedback, ease: EASE_OUT }}
+                          aria-hidden
+                          className="absolute inset-0 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.1)] ring-1 ring-black/[0.04]"
+                        />
+                      )}
+                      <span className="relative z-10">{measures[key]}</span>
                     </button>
                   );
                 })}
@@ -199,42 +188,39 @@ export function IngredientChecklist({
         </div>
       )}
 
-      {/* Progress, Reset, Wake Lock & One-Click Copy Scaled List */}
       <div data-no-print className="mt-3 flex flex-wrap items-center justify-between gap-2 px-1 text-xs">
         <div className="flex items-center gap-3">
-          {done.size > 0 && (
-            <>
-              <span
-                className={`inline-flex items-center gap-1 font-mono num transition-colors ${
-                  done.size === items.length
-                    ? "rounded-full bg-ink px-2.5 py-0.5 text-ivory"
-                    : "text-note"
-                }`}
-              >
-                {done.size === items.length && <Check className="size-3" strokeWidth={2.2} aria-hidden />}
-                {format(measures.checkedProgress, { done: done.size, total: items.length })}
-              </span>
-              <button
-                type="button"
-                onClick={() => setDone(new Set())}
-                className="inline-flex items-center gap-1 text-note transition-colors hover:text-ink"
-              >
-                <RotateCcw className="size-3" strokeWidth={1.75} aria-hidden />
-                {measures.resetChecklist}
-              </button>
-            </>
-          )}
+          <AnimatePresence initial={false}>
+            {done.size > 0 && (
+              <motion.div key="progress" {...notice()} className="flex items-center gap-3">
+                <span
+                  className={`inline-flex items-center gap-1 font-medium num transition-colors duration-[var(--dur-feedback)] ${
+                    done.size === items.length ? "rounded-full bg-success px-2.5 py-0.5 text-white" : "text-note"
+                  }`}
+                >
+                  {done.size === items.length && <Check className="size-3" strokeWidth={2.2} aria-hidden />}
+                  {format(measures.checkedProgress, { done: done.size, total: items.length })}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setDone(new Set())}
+                  className="inline-flex items-center gap-1 text-note transition-colors hover:text-ink"
+                >
+                  <RotateCcw className="size-3" strokeWidth={1.65} aria-hidden />
+                  {measures.resetChecklist}
+                </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
         <div className="flex items-center gap-1.5">
           {wakeSupported && (
             <button
               type="button"
               aria-pressed={awake}
-              onClick={() => setAwake((value) => !value)}
-              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-medium transition-colors ${
-                awake
-                  ? "bg-ink text-bone"
-                  : "text-note hover:bg-surface hover:text-ink"
+              onClick={() => setAwake((v) => !v)}
+              className={`inline-flex h-7.5 items-center gap-1.5 rounded-full px-3 font-medium transition-[background-color,color,scale] duration-[var(--dur-feedback)] active:scale-[0.96] active:duration-[var(--dur-press)] ${
+                awake ? "bg-ink text-white" : "bg-surface text-ink/75 hover:bg-desk hover:text-ink"
               }`}
             >
               <Sun className="size-3" strokeWidth={1.75} aria-hidden />
@@ -244,46 +230,52 @@ export function IngredientChecklist({
           <button
             type="button"
             onClick={() => void copyList()}
-            className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-medium text-note transition-colors hover:bg-surface hover:text-ink"
+            className="inline-flex h-7.5 items-center gap-1.5 rounded-full bg-surface px-3 font-medium text-ink/75 transition-[background-color,color,scale] duration-[var(--dur-feedback)] hover:bg-desk hover:text-ink active:scale-[0.96] active:duration-[var(--dur-press)]"
           >
-            {copied ? (
-              <Check className="size-3 text-success" strokeWidth={2.2} aria-hidden />
-            ) : (
-              <Copy className="size-3" strokeWidth={1.75} aria-hidden />
-            )}
-            <span>{copied ? measures.ingredientsCopied : measures.copyIngredients}</span>
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.span
+                key={copied ? "ok" : "copy"}
+                initial={reduce ? false : { opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.8, transition: { duration: DUR.exit, ease: EASE_IN } }}
+                transition={{ duration: DUR.feedback, ease: EASE_OUT }}
+                className="inline-flex items-center gap-1.5"
+              >
+                {copied ? <Check className="size-3 text-success" strokeWidth={2.2} aria-hidden /> : <Copy className="size-3" strokeWidth={1.75} aria-hidden />}
+                <span>{copied ? measures.ingredientsCopied : measures.copyIngredients}</span>
+              </motion.span>
+            </AnimatePresence>
           </button>
         </div>
       </div>
 
-      {/* Open-Air Editorial Ingredient Ledger (ZERO outer card soup) */}
-      <ul className="mt-3 divide-y divide-ink/10 border-t border-ink/12">
+      <ul className="mt-3 divide-y divide-black/[0.07] border-t border-black/[0.08]">
         {items.map((item, index) => {
           const checked = done.has(index);
           const shown = formatMeasure(item.amount, item.unit, measure, servings);
           const displayAmount = shown.unit ? `${shown.amount} ${shown.unit}` : shown.amount;
           const strike = `line-through transition-[color,text-decoration-color] duration-[var(--dur-feedback)] ease-out ${
-            checked ? "text-ink/40 decoration-ink/35" : "text-ink decoration-transparent"
+            checked ? "text-ink/38 decoration-ink/30" : "text-ink decoration-transparent"
           }`;
 
           return (
             <li key={`${item.name}-${index}`}>
-              <label className="flex min-h-14 cursor-pointer items-start justify-between gap-4 py-3.5 transition-colors hover:bg-surface/45">
+              <label className="-mx-2 flex min-h-14 cursor-pointer items-start justify-between gap-4 rounded-[14px] px-2 py-3.5 transition-colors hover:bg-surface/75">
                 <span className="flex min-w-0 items-start gap-3.5">
                   <span className="relative mt-0.5 size-5 shrink-0">
                     <input
                       type="checkbox"
                       checked={checked}
                       onChange={() => toggle(index)}
-                      className="peer absolute inset-0 z-10 size-full cursor-pointer appearance-none rounded-md opacity-0"
+                      className="peer absolute inset-0 z-10 size-full cursor-pointer appearance-none rounded-full opacity-0"
                     />
                     <span
                       aria-hidden
-                      className={`pointer-events-none grid size-full place-items-center rounded-md border transition-[background-color,border-color] duration-[var(--dur-feedback)] ease-out peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand ${
-                        checked ? "border-ink bg-ink" : "border-ink/25 bg-canvas"
+                      className={`pointer-events-none grid size-full place-items-center rounded-full border transition-[background-color,border-color,scale] duration-[var(--dur-feedback)] ease-out peer-active:scale-90 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand ${
+                        checked ? "border-brand bg-brand" : "border-black/22 bg-white"
                       }`}
                     >
-                      <svg viewBox="0 0 10 10" className="size-3 text-bone">
+                      <svg viewBox="0 0 10 10" className="size-3 text-white">
                         <path
                           d="M1.8 5.2 L4.1 7.3 L8.2 2.8"
                           fill="none"
@@ -300,18 +292,18 @@ export function IngredientChecklist({
                   </span>
                   <span className="min-w-0">
                     <span className={`block font-medium leading-snug ${strike}`}>{item.name}</span>
-                    {item.substitute ? (
-                      <span className="mt-1 block text-xs text-note">
-                        {substituteLabel} {item.substitute}
-                      </span>
-                    ) : null}
+                    {item.substitute && <span className="mt-0.5 block text-xs text-note">{substituteLabel} {item.substitute}</span>}
                   </span>
                 </span>
-                <span
-                  className={`num shrink-0 pt-0.5 text-end font-mono text-small font-medium leading-snug ${strike}`}
+                <motion.span
+                  key={displayAmount}
+                  initial={reduce ? false : { opacity: 0.45, y: -2 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: DUR.feedback, ease: EASE_OUT }}
+                  className={`num shrink-0 pt-0.5 text-end text-small font-medium leading-snug ${strike}`}
                 >
                   {displayAmount}
-                </span>
+                </motion.span>
               </label>
             </li>
           );

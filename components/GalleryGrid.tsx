@@ -2,29 +2,22 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as motion from "motion/react-client";
-import Link from "next/link";
-import { Check, Search, Wine, X } from "lucide-react";
-import { Card, CardDescription, CardHeader, CardTitle } from "@/components/coss/card";
-import { FavoriteButton } from "@/components/FavoriteButton";
-import { Specimen } from "@/components/Specimen";
+import { AnimatePresence, useReducedMotion } from "motion/react";
+import { Search, Wine, X } from "lucide-react";
 import { Button } from "@/components/action-button";
+import { CocktailCard } from "@/components/CocktailCard";
 import { canMakeWithPantry, openMyBarDrawer, usePantry } from "@/lib/bar-store";
 import { format, type Dictionary } from "@/lib/dictionaries";
 import type { AlcoholLevel } from "@/lib/domain/vocabulary";
-import { localizePath, type Locale } from "@/lib/i18n";
+import type { Locale } from "@/lib/i18n";
 import { spiritAndStrengthLabels } from "@/lib/measures";
-import { MOOD_COLORS } from "@/lib/moods";
-import { card } from "@/lib/motion";
+import { card, DUR, EASE_OUT, notice, swap } from "@/lib/motion";
 import type { DrinkSummary } from "@/lib/summaries";
 
-const HAS_CJK = /[\u3000-\u9fff\uf900-\ufaff]/;
 const STRENGTH_RANK: Record<AlcoholLevel, number> = { none: 0, low: 1, medium: 2, high: 3 };
 type SortMode = "default" | "light" | "strong";
 
-/**
- * Interactive Gallery Grid with `/` instant search, Home Bar Pantry filter,
- * strength sorting, Favorite bookmarking, and borderless luminous alcoves.
- */
+/** Apple Store Gallery Grid with `/` Spotlight search, pantry filter, sliding sort, and uniform 4:5 bays. */
 export function GalleryGrid({
   locale,
   drinks,
@@ -41,6 +34,7 @@ export function GalleryGrid({
   const [onlyMyBar, setOnlyMyBar] = useState(initialMyBar);
   const inputRef = useRef<HTMLInputElement>(null);
   const pantry = usePantry();
+  const reduce = useReducedMotion();
   const trimmed = query.trim().toLowerCase();
 
   useEffect(() => {
@@ -56,24 +50,20 @@ export function GalleryGrid({
   }, []);
 
   const filtered = useMemo(() => {
-    let list = drinks;
-    if (onlyMyBar && pantry.length > 0) {
-      list = list.filter((drink) => canMakeWithPantry(drink.baseSpirit, pantry));
-    }
+    let list = onlyMyBar && pantry.length > 0 ? drinks.filter((d) => canMakeWithPantry(d.baseSpirit, pantry)) : drinks;
     if (trimmed) {
-      list = list.filter((drink) => {
-        const spirit = dict.vocab.spirits[drink.baseSpirit].toLowerCase();
-        const alcohol = dict.vocab.alcohol[drink.alcoholLevel].toLowerCase();
-        const mood = drink.mood ? dict.options.moods[drink.mood].label.toLowerCase() : "";
-        const flavors = drink.flavorProfiles.map((f) => dict.vocab.flavors[f].toLowerCase()).join(" ");
-        return (
-          drink.name.toLowerCase().includes(trimmed) ||
-          drink.altName.toLowerCase().includes(trimmed) ||
-          spirit.includes(trimmed) ||
-          alcohol.includes(trimmed) ||
-          mood.includes(trimmed) ||
-          flavors.includes(trimmed)
-        );
+      list = list.filter((d) => {
+        const hay = [
+          d.name,
+          d.altName,
+          dict.vocab.spirits[d.baseSpirit],
+          dict.vocab.alcohol[d.alcoholLevel],
+          d.mood ? dict.options.moods[d.mood].label : "",
+          ...d.flavorProfiles.map((f) => dict.vocab.flavors[f]),
+        ]
+          .join(" ")
+          .toLowerCase();
+        return hay.includes(trimmed);
       });
     }
     if (sort === "default") return list;
@@ -83,37 +73,42 @@ export function GalleryGrid({
     });
   }, [drinks, trimmed, sort, onlyMyBar, pantry, dict]);
 
+  const pantryReadyCount = useMemo(
+    () => (pantry.length > 0 ? drinks.filter((d) => canMakeWithPantry(d.baseSpirit, pantry)).length : 0),
+    [drinks, pantry],
+  );
+
   const sortOptions: { key: SortMode; label: string }[] = [
     { key: "default", label: dict.gallery.sortDefault },
     { key: "light", label: dict.gallery.sortLightFirst },
     { key: "strong", label: dict.gallery.sortStrongFirst },
   ];
 
+  const countLabel =
+    onlyMyBar && pantry.length > 0
+      ? format(dict.gallery.myBarCount, { n: filtered.length })
+      : format(dict.gallery.resultCount, { n: filtered.length });
+
   return (
-    <div className="mt-7">
-      {/* Clean Single-Row Discovery Toolbar */}
+    <div className="mt-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-1 flex-wrap items-center gap-2.5">
           <div className="relative w-full sm:max-w-xs">
-            <Search
-              className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-note"
-              strokeWidth={1.75}
-              aria-hidden
-            />
+            <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-note" strokeWidth={1.65} aria-hidden />
             <input
               ref={inputRef}
               type="search"
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Escape") {
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") {
                   setQuery("");
                   inputRef.current?.blur();
                 }
               }}
               placeholder={dict.gallery.searchPlaceholder}
               aria-label={dict.gallery.searchPlaceholder}
-              className="h-10 w-full rounded-full border border-ink/14 bg-elevated/85 pr-10 pl-10 text-small text-ink transition-[border-color,background-color] duration-[var(--dur-feedback)] placeholder:text-note/70 focus:border-ink/45 focus:bg-elevated focus:outline-none"
+              className="h-10 w-full rounded-full border border-black/[0.06] bg-white pr-10 pl-10 text-small text-ink shadow-[0_1px_4px_rgba(0,0,0,0.03)] transition-[border-color,box-shadow] duration-[var(--dur-feedback)] placeholder:text-note/80 focus:border-brand focus:ring-2 focus:ring-brand/15 focus:outline-none"
             />
             {query ? (
               <button
@@ -127,7 +122,7 @@ export function GalleryGrid({
             ) : (
               <kbd
                 aria-hidden
-                className="pointer-events-none absolute top-1/2 right-3 hidden -translate-y-1/2 rounded-md border border-ink/12 bg-surface px-1.5 py-0.5 font-mono text-[11px] leading-none text-note sm:inline-block"
+                className="pointer-events-none absolute top-1/2 right-3 hidden -translate-y-1/2 rounded-md bg-surface px-1.5 py-0.5 font-mono text-[11px] leading-none text-note sm:inline-block"
               >
                 /
               </kbd>
@@ -137,31 +132,30 @@ export function GalleryGrid({
           <button
             type="button"
             aria-pressed={pantry.length > 0 ? onlyMyBar : false}
-            onClick={() => {
-              if (pantry.length === 0) {
-                openMyBarDrawer("pantry");
-              } else {
-                setOnlyMyBar((v) => !v);
-              }
-            }}
-            className={`inline-flex h-10 items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium whitespace-nowrap transition-[background-color,border-color,color] duration-[var(--dur-feedback)] ${
+            onClick={() => (pantry.length === 0 ? openMyBarDrawer("pantry") : setOnlyMyBar((v) => !v))}
+            className={`inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-[0.8125rem] font-medium whitespace-nowrap transition-[background-color,color,box-shadow,scale] duration-[var(--dur-feedback)] active:scale-[0.97] active:duration-[var(--dur-press)] ${
               onlyMyBar && pantry.length > 0
-                ? "border-ink bg-ink text-ivory"
-                : "border-ink/14 bg-elevated/80 text-ink hover:border-ink/35"
+                ? "bg-ink text-white shadow-[0_2px_8px_rgba(0,0,0,0.14)]"
+                : "bg-white text-ink shadow-[0_1px_4px_rgba(0,0,0,0.03)] ring-1 ring-black/[0.06] hover:bg-desk/60"
             }`}
           >
-            <Wine className="size-3.5" strokeWidth={1.75} aria-hidden />
+            <Wine className="size-3.5" strokeWidth={1.65} aria-hidden />
             <span>{pantry.length > 0 ? dict.bar.makeWithBar : dict.bar.stockPantry}</span>
+            {pantry.length > 0 && (
+              <span
+                className={`ml-0.5 inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-[11px] font-semibold leading-none num ${
+                  onlyMyBar ? "bg-white/20 text-white" : "bg-surface text-ink"
+                }`}
+              >
+                {pantryReadyCount}
+              </span>
+            )}
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex max-w-full flex-wrap items-center gap-3">
           {drinks.length > 1 && (
-            <div
-              role="group"
-              aria-label={dict.gallery.sortLabel}
-              className="inline-flex rounded-full bg-ink/[0.06] p-0.5"
-            >
+            <div role="group" aria-label={dict.gallery.sortLabel} className="segmented-track no-scrollbar inline-flex max-w-full overflow-x-auto">
               {sortOptions.map((option) => {
                 const on = sort === option.key;
                 return (
@@ -170,134 +164,79 @@ export function GalleryGrid({
                     type="button"
                     aria-pressed={on}
                     onClick={() => setSort(option.key)}
-                    className={`rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap transition-[background-color,color,box-shadow] duration-[var(--dur-feedback)] ease-out ${
-                      on
-                        ? "bg-elevated text-ink shadow-[0_1px_3px_rgba(22,20,18,0.1)]"
-                        : "text-note hover:text-ink"
+                    className={`relative shrink-0 rounded-full px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors duration-[var(--dur-feedback)] ease-out sm:px-3 ${
+                      on ? "text-ink" : "text-note hover:text-ink"
                     }`}
                   >
-                    {option.label}
+                    {on && (
+                      <motion.span
+                        layoutId={reduce ? undefined : "gallery-sort-thumb"}
+                        transition={{ duration: DUR.feedback, ease: EASE_OUT }}
+                        aria-hidden
+                        className="absolute inset-0 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.1)] ring-1 ring-black/[0.04]"
+                      />
+                    )}
+                    <span className="relative z-10">{option.label}</span>
                   </button>
                 );
               })}
             </div>
           )}
 
-          <p className="font-mono text-xs text-note num">
-            {onlyMyBar && pantry.length > 0
-              ? format(dict.gallery.myBarCount, { n: filtered.length })
-              : format(dict.gallery.resultCount, { n: filtered.length })}
-          </p>
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.p key={countLabel} {...swap()} className="text-xs font-medium text-note num">
+              {countLabel}
+            </motion.p>
+          </AnimatePresence>
         </div>
       </div>
 
       {filtered.length === 0 ? (
-        <div className="mt-10 flex flex-col items-center justify-center border-y border-ink/10 px-6 py-16 text-center">
+        <motion.div
+          {...notice()}
+          className="mt-10 flex flex-col items-center justify-center rounded-[28px] bg-white px-6 py-16 text-center shadow-[0_2px_14px_rgba(0,0,0,0.03)] ring-1 ring-black/[0.04]"
+        >
           <p className="text-lead text-ink">
             {query.trim() ? format(dict.gallery.noSearchMatch, { q: query.trim() }) : dict.gallery.empty}
           </p>
           <div className="mt-6 flex flex-wrap gap-2.5">
             {query && (
-              <Button type="button" variant="secondary" size="lg" onClick={() => setQuery("")}>
+              <Button variant="secondary" size="lg" onClick={() => setQuery("")}>
                 {dict.gallery.clearSearch}
               </Button>
             )}
             {onlyMyBar && (
-              <Button type="button" variant="secondary" size="lg" onClick={() => setOnlyMyBar(false)}>
+              <Button variant="secondary" size="lg" onClick={() => setOnlyMyBar(false)}>
                 {dict.gallery.reset}
               </Button>
             )}
           </div>
-        </div>
+        </motion.div>
       ) : (
-        <ul className="mt-8 grid grid-cols-2 gap-x-4 gap-y-11 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-6 lg:gap-y-13">
+        <ul className="mt-6 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4 lg:gap-6">
           {filtered.map((drink, index) => {
-            const readyInBar = canMakeWithPantry(drink.baseSpirit, pantry);
             const meta = Array.from(
               new Set([
-                ...spiritAndStrengthLabels(
-                  drink.baseSpirit,
-                  drink.alcoholLevel,
-                  dict.vocab.spirits,
-                  dict.vocab.alcohol,
-                ),
-                ...drink.flavorProfiles.slice(0, 2).map((flavor) => dict.vocab.flavors[flavor]),
+                ...spiritAndStrengthLabels(drink.baseSpirit, drink.alcoholLevel, dict.vocab.spirits, dict.vocab.alcohol),
+                ...drink.flavorProfiles.slice(0, 1).map((f) => dict.vocab.flavors[f]),
               ]),
             ).join(" · ");
 
             return (
               <motion.li key={drink.slug} {...card(index % 4)} className="min-w-0">
-                <Link href={localizePath(`/cocktail/${drink.slug}`, locale)} className="group block h-full">
-                  <Card className="h-full gap-0 overflow-visible rounded-none border-0 bg-transparent shadow-none before:hidden">
-                    <Specimen
-                      src={drink.thumbnailUrl}
-                      alt={drink.name}
-                      mood={drink.mood}
-                      transitionName={`drink-${drink.slug}`}
-                      sizes="(min-width: 1024px) 23vw, (min-width: 768px) 32vw, 48vw"
-                      priority={index < 4}
-                      className="aspect-[4/5]"
-                      badge={
-                        readyInBar ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-night/85 px-2.5 py-1 text-[11px] font-medium text-ivory backdrop-blur-md">
-                            <Check className="size-3" strokeWidth={2.2} aria-hidden />
-                            {dict.bar.inYourBar}
-                          </span>
-                        ) : null
-                      }
-                      action={
-                        <FavoriteButton
-                          drink={{
-                            slug: drink.slug,
-                            name: drink.name,
-                            altName: drink.altName,
-                            mood: drink.mood,
-                            baseSpirit: drink.baseSpirit,
-                            alcoholLevel: drink.alcoholLevel,
-                            imageUrl: drink.thumbnailUrl,
-                          }}
-                          saveLabel={dict.bar.saveDrink}
-                          savedLabel={dict.bar.savedDrink}
-                          quiet
-                        />
-                      }
-                    />
-                    <CardHeader className="mt-4 flex flex-1 flex-col gap-0.5 border-t border-ink/10 px-0 pt-3 pb-0">
-                      <div className="flex items-start justify-between gap-2">
-                        <CardTitle
-                          className="caption w-fit text-balance text-ink underline-offset-4 group-hover:underline"
-                          render={<h2 />}
-                        >
-                          {drink.name}
-                        </CardTitle>
-                        {drink.mood && (
-                          <span className="mt-1 inline-flex shrink-0 items-center gap-1.5 text-xs text-note">
-                            <span
-                              aria-hidden
-                              className="size-1.5 rounded-full"
-                              style={{ backgroundColor: MOOD_COLORS[drink.mood] }}
-                            />
-                            <span className="max-sm:hidden">{dict.options.moods[drink.mood].label}</span>
-                          </span>
-                        )}
-                      </div>
-                      {drink.altName && drink.altName !== drink.name && (
-                        <p
-                          className={
-                            HAS_CJK.test(drink.altName)
-                              ? "truncate text-xs text-note/85"
-                              : "flourish truncate text-[0.95rem] text-note/85"
-                          }
-                        >
-                          {drink.altName}
-                        </p>
-                      )}
-                      <CardDescription className="mt-auto pt-1.5 text-xs text-note/85">
-                        {meta}
-                      </CardDescription>
-                    </CardHeader>
-                  </Card>
-                </Link>
+                <CocktailCard
+                  drink={drink}
+                  locale={locale}
+                  meta={meta}
+                  moodLabel={drink.mood ? dict.options.moods[drink.mood].label : undefined}
+                  readyInBar={canMakeWithPantry(drink.baseSpirit, pantry)}
+                  inBarLabel={dict.bar.inYourBar}
+                  saveLabel={dict.bar.saveDrink}
+                  savedLabel={dict.bar.savedDrink}
+                  priority={index < 4}
+                  aspectClass="aspect-[4/5]"
+                  transitionName={`drink-${drink.slug}`}
+                />
               </motion.li>
             );
           })}

@@ -36,8 +36,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const updated = await setDrinkImage(row.id, stored.imageUrl, stored.thumbnailUrl);
     if (!updated) return fail("NOT_FOUND", 404, requestId, headers);
 
-    // Only after the new URLs are committed, so nothing still referenced is deleted.
-    void deleteImages([row.imageUrl, row.thumbnailUrl]);
+    // Only after the new URLs are committed, and never delete if content hash matched the active URL.
+    const replaced = [row.imageUrl, row.thumbnailUrl].filter(
+      (url) => url && url !== stored.imageUrl && url !== stored.thumbnailUrl,
+    );
+    if (replaced.length > 0) void deleteImages(replaced);
 
     log.info("Image stored", { requestId, drinkId: row.id });
     return ok(toView(updated), { headers });

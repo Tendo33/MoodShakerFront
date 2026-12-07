@@ -20,7 +20,7 @@ export const cn: Dictionary = {
     skip: "跳到正文",
   },
   home: {
-    eyebrow: "深夜微醺 · AI 私人调酒师",
+    eyebrow: "AI 私人调酒工作室",
     headline: ["今晚的心情，", "调成一杯酒。"],
     ctaNote: "四个问题，约一分钟",
     heroStrip: ["情绪定制", "中英双语配方", "实拍静物"],

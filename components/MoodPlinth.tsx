@@ -2,10 +2,11 @@
 
 import * as motion from "motion/react-client";
 import { AnimatePresence, useReducedMotion } from "motion/react";
-import { enter, DUR, EASE_IN_OUT, EASE_OUT } from "@/lib/motion";
+import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
-import { ArrowLeft, ArrowRight, Pause, Play } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
+import { Button } from "@/components/action-button";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { SurpriseModal } from "@/components/SurpriseModal";
 import { format, type Dictionary } from "@/lib/dictionaries";
@@ -13,11 +14,8 @@ import { MOODS, type AlcoholLevel, type BaseSpirit, type Mood } from "@/lib/doma
 import { localizePath, type Locale } from "@/lib/i18n";
 import { spiritAndStrengthLabels } from "@/lib/measures";
 import { MOOD_COLORS, moodForHour } from "@/lib/moods";
+import { DUR, EASE_IN, EASE_OUT, enter } from "@/lib/motion";
 import type { DrinkSummary } from "@/lib/summaries";
-import { Button } from "@/components/action-button";
-import Image from "next/image";
-import { Toggle } from "@/components/coss/toggle";
-import { Fieldset, FieldsetLegend } from "@/components/coss/fieldset";
 import { cn } from "@/lib/utils";
 
 export interface PlinthDrink {
@@ -31,15 +29,10 @@ export interface PlinthDrink {
   alcoholLevel: AlcoholLevel;
 }
 
-const HOLD_MS = 5500;
+const HOLD_MS = 6500;
 const noSubscription = () => () => {};
-const HAS_CJK = /[\u3000-\u9fff\uf900-\ufaff]/;
 
-/**
- * Nocturnal Obsidian Lounge Hero with a back-lit arched museum alcove.
- * Switching moods shifts the entire dark lounge's atmospheric light, mood
- * whisper, and glowing arched niche in sync.
- */
+/** Apple Launch Showcase: 6-mood visual chapter strip + pure-white directional studio stage. */
 export function MoodPlinth({
   locale,
   drinks,
@@ -52,40 +45,33 @@ export function MoodPlinth({
   dict: Pick<Dictionary, "home" | "options" | "vocab" | "bar" | "surprise">;
 }) {
   const reduce = useReducedMotion();
-  const hourMood = useSyncExternalStore(
-    noSubscription,
-    () => moodForHour(new Date().getHours()),
-    () => "unwind" as Mood,
-  );
+  const hourMood = useSyncExternalStore(noSubscription, () => moodForHour(new Date().getHours()), () => "unwind" as Mood);
   const [picked, setPicked] = useState<Mood | null>(null);
   const mood = picked ?? hourMood;
-
-  const [armed, setArmed] = useState(false);
-  useEffect(() => {
-    const frame = requestAnimationFrame(() => setArmed(true));
-    return () => cancelAnimationFrame(frame);
-  }, []);
-
-  const forMood = drinks.filter((drink) => drink.mood === mood);
-  const shown = forMood.length > 0 ? forMood : drinks;
+  const [interacted, setInteracted] = useState(false);
+  const [stepDir, setStepDir] = useState<1 | -1>(1);
   const [tick, setTick] = useState(0);
-  const [pace, setPace] = useState<"pick" | "auto">("auto");
   const [paused, setPaused] = useState(false);
-
-  const currentIndex = shown.length > 0 ? ((tick % shown.length) + shown.length) % shown.length : 0;
-  const active = shown.length > 0 ? shown[currentIndex] : null;
-  const prev = shown.length > 1 ? shown[(currentIndex - 1 + shown.length) % shown.length] : null;
-  const next = shown.length > 1 ? shown[(currentIndex + 1) % shown.length] : null;
-
   const [held, setHeld] = useState(false);
   const [visible, setVisible] = useState(true);
   const figure = useRef<HTMLElement | null>(null);
+
+  const repByMood = useMemo(() => {
+    const map: Partial<Record<Mood, PlinthDrink>> = {};
+    for (const code of MOODS) map[code] = drinks.find((d) => d.mood === code) ?? drinks[0];
+    return map;
+  }, [drinks]);
+
+  const forMood = drinks.filter((d) => d.mood === mood);
+  const shown = forMood.length > 0 ? forMood : drinks;
+  const currentIndex = shown.length > 0 ? ((tick % shown.length) + shown.length) % shown.length : 0;
+  const active = shown[currentIndex] ?? null;
+  const next = shown.length > 1 ? shown[(currentIndex + 1) % shown.length] : null;
+
   useEffect(() => {
     const node = figure.current;
     if (!node || typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), {
-      threshold: 0.2,
-    });
+    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { threshold: 0.2 });
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
@@ -94,363 +80,276 @@ export function MoodPlinth({
     if (shown.length < 2 || reduce || held || paused || !visible) return;
     const timer = window.setInterval(() => {
       if (document.visibilityState !== "visible") return;
-      setPace("auto");
-      setTick((value) => value + 1);
+      setInteracted(true);
+      setStepDir(1);
+      setTick((v) => v + 1);
     }, HOLD_MS);
     return () => window.clearInterval(timer);
   }, [shown.length, mood, reduce, held, paused, visible]);
 
   const moodLabel = dict.options.moods[mood].label;
   const moodHex = MOOD_COLORS[mood];
-  const fade = pace === "pick" ? DUR.field : DUR.ambient;
-  const ease = pace === "pick" ? EASE_OUT : EASE_IN_OUT;
 
   function stepDrink(delta: number) {
     if (shown.length < 2) return;
-    setPace("pick");
-    setTick((value) => value + delta);
+    setInteracted(true);
+    setStepDir(delta >= 0 ? 1 : -1);
+    setTick((v) => v + delta);
   }
 
   return (
-    <section
-      aria-labelledby="home-title"
-      className="obsidian-grain bg-night text-ivory transition-[background] duration-[var(--dur-field)] ease-out"
-      style={{
-        background: `radial-gradient(circle at 74% 46%, color-mix(in srgb, ${moodHex} 20%, transparent) 0%, transparent 52%), radial-gradient(circle at 14% 12%, rgba(200, 122, 75, 0.09) 0%, transparent 45%), var(--color-night)`,
-      }}
-    >
-      <div className="frame pt-10 pb-8 sm:pt-14 sm:pb-10 lg:pt-18 lg:pb-10">
-        <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-14">
-          {/* Left column: monumental editorial serif promise + dark lounge mood selector */}
-          <div className="max-lg:contents lg:col-span-6 lg:flex lg:flex-col lg:justify-center">
-            <div className="@container order-1">
-              <motion.p
-                {...enter(0)}
-                className="mb-4 inline-flex items-center gap-2 font-mono text-[11px] tracking-[0.16em] text-ivory/58 uppercase"
-              >
-                <span
-                  aria-hidden
-                  className="size-1.5 rounded-full transition-colors duration-[var(--dur-field)]"
-                  style={{ backgroundColor: moodHex }}
-                />
-                <span>{dict.home.eyebrow}</span>
-              </motion.p>
-              <motion.h1 {...enter(0)} id="home-title" className="headline text-ivory">
-                {dict.home.headline[0]}
-                <br />
-                {dict.home.headline[1]}
-              </motion.h1>
-              <motion.p {...enter(1)} className="measure mt-5 text-lead text-ivory/72 lg:mt-6">
-                {dict.home.lede}
-              </motion.p>
-            </div>
-
-            <div className="order-3 mt-2 border-t border-ivory/12 pt-6 lg:mt-10">
-              <motion.div {...enter(2)}>
-                <Fieldset>
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <FieldsetLegend className="text-xs font-medium tracking-[0.08em] text-ivory/50 uppercase">
-                      {dict.home.moodPrompt}
-                    </FieldsetLegend>
-                    <AnimatePresence initial={false} mode="wait">
-                      <motion.span
-                        key={mood}
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0, transition: { duration: DUR.exit } }}
-                        transition={{ duration: DUR.feedback, ease: EASE_OUT }}
-                        className="font-display text-[1.0625rem] font-normal"
-                        style={{ color: moodHex }}
-                      >
-                        {dict.options.moods[mood].note}
-                      </motion.span>
-                    </AnimatePresence>
-                  </div>
-
-                  <div
+    <section aria-labelledby="home-title" className="bg-surface text-ink">
+      <div className="border-b border-black/[0.05] bg-white">
+        <div className="frame py-2.5 sm:py-3">
+          <fieldset className="w-full min-w-0 border-0 p-0">
+            <legend className="sr-only">{dict.home.moodPrompt}</legend>
+            <div className="no-scrollbar flex w-full min-w-0 items-center justify-start gap-1.5 overflow-x-auto pb-0.5 sm:justify-center sm:gap-3 lg:gap-5">
+              {MOODS.map((code) => {
+                const selected = code === mood;
+                const rep = repByMood[code];
+                return (
+                  <button
+                    key={code}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => {
+                      if (code === mood) return;
+                      setInteracted(true);
+                      setStepDir(1);
+                      setPicked(code);
+                      setTick(0);
+                    }}
                     className={cn(
-                      "mt-3.5 gap-2",
-                      locale === "en"
-                        ? "grid grid-cols-2 sm:grid-cols-3"
-                        : "flex flex-wrap lg:grid lg:grid-cols-3 xl:flex xl:flex-wrap",
+                      "group/mood relative flex shrink-0 flex-col items-center gap-1.5 rounded-[16px] px-3 py-2 text-[0.75rem] font-medium whitespace-nowrap transition-[color,transform] duration-[var(--dur-feedback)] ease-out active:scale-[0.97] active:duration-[var(--dur-press)] sm:px-4 sm:py-2",
+                      selected ? "font-semibold text-ink" : "text-note hover:text-ink",
                     )}
                   >
-                    {MOODS.map((code) => {
-                      const selected = code === mood;
-                      return (
-                        <Toggle
-                          key={code}
-                          pressed={selected}
-                          onPressedChange={() => {
-                            if (code === mood) return;
-                            setPace("pick");
-                            setPicked(code);
-                            setTick(0);
-                          }}
-                          className={cn(
-                            "h-10 gap-2 rounded-full border px-4 text-[0.9375rem] font-medium whitespace-nowrap transition-[background-color,border-color,color,transform] duration-[var(--dur-feedback)] ease-out active:scale-[0.97] active:duration-[var(--dur-press)]",
-                            locale === "en" && "justify-start",
-                            selected
-                              ? "border-ivory bg-ivory text-night hover:bg-ivory/92 hover:text-night data-pressed:bg-ivory data-pressed:text-night"
-                              : "border-ivory/14 bg-ivory/[0.04] text-ivory/75 hover:-translate-y-px hover:border-ivory/35 hover:bg-ivory/[0.08] hover:text-ivory data-pressed:bg-ivory data-pressed:text-night",
-                          )}
-                        >
-                          <span
-                            aria-hidden
-                            className="size-2 shrink-0 rounded-full"
-                            style={{ backgroundColor: MOOD_COLORS[code] }}
-                          />
-                          {dict.options.moods[code].label}
-                        </Toggle>
-                      );
-                    })}
-                  </div>
-                </Fieldset>
-              </motion.div>
+                    {selected && (
+                      <motion.span
+                        layoutId={reduce ? undefined : "mood-chapter-active"}
+                        transition={{ duration: DUR.feedback, ease: EASE_OUT }}
+                        aria-hidden
+                        className="absolute inset-0 rounded-[16px] bg-surface ring-1 ring-black/[0.05]"
+                      />
+                    )}
+                    <span className="relative z-10 block size-11 sm:size-[3.25rem]">
+                      {rep && (
+                        <Image
+                          src={rep.imageUrl}
+                          alt=""
+                          fill
+                          unoptimized
+                          sizes="56px"
+                          className="specimen scale-[1.1] transition-transform duration-[var(--dur-turn)] ease-out group-hover/mood:-translate-y-0.5 group-hover/mood:scale-[1.16]"
+                        />
+                      )}
+                    </span>
+                    <span className="relative z-10 inline-flex items-center gap-1.5 leading-none">
+                      <span aria-hidden className="size-1.5 shrink-0 rounded-full" style={{ backgroundColor: MOOD_COLORS[code] }} />
+                      <span>{dict.options.moods[code].label}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+        </div>
+      </div>
 
-              <motion.div {...enter(3)} className="mt-8 flex flex-wrap items-center gap-3">
-                <Button
-                  render={<Link href={`${localizePath("/questions", locale)}?mood=${mood}`} />}
-                  className="h-12 border-ivory bg-ivory px-7 text-[0.96875rem] font-semibold text-night shadow-none hover:border-surface hover:bg-surface hover:text-night max-sm:w-full"
+      <div className="frame pt-4 pb-8 sm:pt-6 sm:pb-12 lg:pt-6 lg:pb-14">
+        <motion.figure
+          ref={figure as React.Ref<HTMLElement>}
+          {...enter(0)}
+          className="relative overflow-hidden rounded-[28px] bg-white shadow-[0_4px_30px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.04] sm:rounded-[34px]"
+          style={{ background: `radial-gradient(ellipse 72% 38% at 50% 68%, color-mix(in srgb, ${moodHex} 14%, #ffffff) 0%, #ffffff 74%)` }}
+          onPointerEnter={() => setHeld(true)}
+          onPointerLeave={() => setHeld(false)}
+          onFocusCapture={() => setHeld(true)}
+          onBlurCapture={() => setHeld(false)}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowLeft") { e.preventDefault(); stepDrink(-1); }
+            else if (e.key === "ArrowRight") { e.preventDefault(); stepDrink(1); }
+          }}
+        >
+          <div className="flex flex-col justify-between p-5 sm:p-8 lg:min-h-[34rem] lg:p-9">
+            <div className="flex items-center justify-between gap-2.5">
+              <div className="inline-flex min-w-0 items-center gap-2 rounded-full bg-surface/90 px-3 py-1.5 text-xs font-medium text-ink sm:px-3.5">
+                <span aria-hidden className="size-2 shrink-0 rounded-full transition-colors duration-[var(--dur-field)]" style={{ backgroundColor: moodHex }} />
+                <span className="truncate">{moodLabel}</span>
+                <span aria-hidden className="hidden text-black/20 sm:inline">·</span>
+                <AnimatePresence initial={false} mode="wait">
+                  <motion.span
+                    key={mood}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0, transition: { duration: DUR.exit } }}
+                    transition={{ duration: DUR.feedback, ease: EASE_OUT }}
+                    className="hidden truncate text-note sm:inline"
+                  >
+                    {dict.options.moods[mood].note}
+                  </motion.span>
+                </AnimatePresence>
+                {shown.length > 1 && <span className="ml-0.5 text-[11px] text-note/75 num">{currentIndex + 1}/{shown.length}</span>}
+              </div>
+
+              <div className="flex shrink-0 items-center gap-2">
+                {active && (
+                  <FavoriteButton
+                    drink={{ ...active, imageUrl: active.imageUrl ?? active.thumbnailUrl }}
+                    saveLabel={dict.bar.saveDrink}
+                    savedLabel={dict.bar.savedDrink}
+                    className="size-8 bg-surface/90 shadow-none ring-1 ring-black/[0.04] hover:bg-desk sm:size-9"
+                  />
+                )}
+                {shown.length > 1 && (
+                  <div className="inline-flex items-center gap-0.5 rounded-full bg-surface/90 p-1 ring-1 ring-black/[0.04]">
+                    <button
+                      type="button"
+                      onClick={() => stepDrink(-1)}
+                      aria-label={dict.home.prevDrink}
+                      className="grid size-6.5 place-items-center rounded-full text-ink/75 transition-[background-color,color,scale] duration-[var(--dur-feedback)] hover:bg-white hover:text-ink hover:shadow-[0_1px_2px_rgba(0,0,0,0.08)] active:scale-95 active:duration-[var(--dur-press)] sm:size-7"
+                    >
+                      <ChevronLeft className="size-3.5" strokeWidth={1.85} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPaused((v) => !v)}
+                      aria-label={paused ? dict.home.playRotation : dict.home.pauseRotation}
+                      className="grid size-6.5 place-items-center rounded-full text-ink/75 transition-[background-color,color,scale] duration-[var(--dur-feedback)] hover:bg-white hover:text-ink hover:shadow-[0_1px_2px_rgba(0,0,0,0.08)] active:scale-95 active:duration-[var(--dur-press)] sm:size-7"
+                    >
+                      {paused ? <Play className="size-3 translate-x-[0.5px]" strokeWidth={1.85} /> : <Pause className="size-3" strokeWidth={1.85} />}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => stepDrink(1)}
+                      aria-label={dict.home.nextDrink}
+                      className="grid size-6.5 place-items-center rounded-full text-ink/75 transition-[background-color,color,scale] duration-[var(--dur-feedback)] hover:bg-white hover:text-ink hover:shadow-[0_1px_2px_rgba(0,0,0,0.08)] active:scale-95 active:duration-[var(--dur-press)] sm:size-7"
+                    >
+                      <ChevronRight className="size-3.5" strokeWidth={1.85} />
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="group relative mx-auto my-2 h-[17.5rem] w-full max-w-[26rem] sm:my-2 sm:h-[20.5rem] sm:max-w-[31rem] lg:my-0 lg:h-[22rem] lg:max-w-[34rem]">
+              <span aria-hidden className="glass-shadow absolute inset-x-[25%] bottom-[5%] h-[5.5%]" />
+              <AnimatePresence initial={false}>
+                {active && (
+                  <motion.div
+                    key={active.slug}
+                    initial={!interacted || reduce ? false : { opacity: 0, scale: 0.98, x: stepDir * 14 }}
+                    animate={{ opacity: 1, scale: 1, x: 0 }}
+                    exit={
+                      !interacted || reduce
+                        ? { opacity: 0, transition: { duration: 0.01 } }
+                        : { opacity: 0, scale: 0.985, x: -stepDir * 10, transition: { duration: DUR.exit, ease: EASE_IN } }
+                    }
+                    transition={{ duration: interacted && !reduce ? DUR.feedback : 0, ease: EASE_OUT }}
+                    className="absolute inset-0"
+                  >
+                    <Link
+                      href={localizePath(`/cocktail/${active.slug}`, locale)}
+                      className="block size-full rounded-[24px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand"
+                    >
+                      <Image
+                        src={active.imageUrl}
+                        alt={active.name}
+                        fill
+                        priority
+                        unoptimized
+                        sizes="(min-width: 1024px) 560px, 90vw"
+                        className="specimen scale-[1.09] p-0 transition-[transform,scale] duration-[var(--dur-turn)] ease-out group-hover:-translate-y-1.5 group-hover:scale-[1.13]"
+                      />
+                    </Link>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+              {next && next.slug !== active?.slug && (
+                <div className="pointer-events-none invisible absolute size-0 overflow-hidden" aria-hidden>
+                  <Image src={next.imageUrl} alt="" width={16} height={16} />
+                </div>
+              )}
+            </div>
+
+            {shown.length > 1 && (
+              <div className="mt-1 flex justify-center gap-1.5" aria-hidden>
+                {shown.map((item, idx) => (
+                  <button
+                    key={item.slug}
+                    type="button"
+                    tabIndex={-1}
+                    onClick={() => {
+                      setInteracted(true);
+                      setStepDir(idx >= currentIndex ? 1 : -1);
+                      setTick(idx);
+                    }}
+                    className={`h-1.5 rounded-full transition-[width,background-color] duration-[var(--dur-turn)] ease-out ${
+                      idx === currentIndex ? "w-5 bg-ink/80" : "w-1.5 bg-black/15 hover:bg-black/30"
+                    }`}
+                  />
+                ))}
+              </div>
+            )}
+
+            <figcaption className="mt-3 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
+              <div className="min-w-0 max-w-2xl">
+                <motion.h1
+                  {...enter(0)}
+                  id="home-title"
+                  className="font-display text-[clamp(2.125rem,1.5rem+2.4vw,3.625rem)] font-semibold leading-[1.05] tracking-[-0.03em] text-ink"
                 >
+                  {dict.home.headline[0]} <span className="inline-block">{dict.home.headline[1]}</span>
+                </motion.h1>
+                <motion.p
+                  {...enter(1)}
+                  className={`mt-2.5 text-[1.0625rem] leading-snug text-note sm:text-[1.125rem] ${locale === "cn" ? "max-w-[34em]" : "max-w-[46ch]"}`}
+                >
+                  {dict.home.lede}
+                </motion.p>
+                {active && (
+                  <div className="mt-3.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-small">
+                    <Link
+                      href={localizePath(`/cocktail/${active.slug}`, locale)}
+                      className="group/dock inline-flex flex-wrap items-baseline gap-x-2 font-medium text-ink transition-colors hover:text-link"
+                    >
+                      <span className="font-semibold">{active.name}</span>
+                      <span className="text-note">
+                        {spiritAndStrengthLabels(active.baseSpirit, active.alcoholLevel, dict.vocab.spirits, dict.vocab.alcohol).join(" · ")}
+                      </span>
+                      <span className="font-medium text-link">
+                        {dict.home.viewRecipe} <span aria-hidden className="arrow">›</span>
+                      </span>
+                    </Link>
+                  </div>
+                )}
+              </div>
+
+              <motion.div {...enter(2)} className="flex shrink-0 flex-wrap items-center gap-3">
+                <Button render={<Link href={`${localizePath("/questions", locale)}?mood=${mood}`} />} className="h-11 px-6 text-[0.9375rem] max-sm:w-full">
                   <AnimatePresence initial={false} mode="popLayout">
                     <motion.span
                       key={mood}
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
-                      exit={{ opacity: 0, transition: { duration: DUR.exit } }}
+                      exit={{ opacity: 0, transition: { duration: DUR.exit, ease: EASE_IN } }}
                       transition={{ duration: DUR.feedback, ease: EASE_OUT }}
-                      className="inline-flex items-center gap-2"
+                      className="inline-flex items-center gap-1.5"
                     >
-                      {format(dict.home.ctaForMood, { mood: moodLabel })} <span aria-hidden>→</span>
+                      {format(dict.home.ctaForMood, { mood: moodLabel })}
                     </motion.span>
                   </AnimatePresence>
                 </Button>
                 <SurpriseModal
                   locale={locale}
                   drinks={allDrinks}
-                  dict={{
-                    surprise: dict.surprise,
-                    bar: dict.bar,
-                    options: dict.options,
-                    vocab: dict.vocab,
-                  }}
-                  variant="dark"
+                  dict={{ surprise: dict.surprise, bar: dict.bar, options: dict.options, vocab: dict.vocab }}
+                  variant="hero"
                 />
               </motion.div>
-              <motion.p {...enter(3)} className="mt-3.5 text-xs text-ivory/50">
-                {dict.home.ctaNote}
-              </motion.p>
-            </div>
+            </figcaption>
           </div>
-
-          {/* Right column: Back-lit Arched Museum Alcove */}
-          <motion.figure
-            ref={figure as React.Ref<HTMLElement>}
-            {...enter(1)}
-            className="group/figure order-2 lg:order-none lg:col-span-6"
-            onPointerEnter={() => setHeld(true)}
-            onPointerLeave={() => setHeld(false)}
-            onFocusCapture={() => setHeld(true)}
-            onBlurCapture={() => setHeld(false)}
-            onKeyDown={(event) => {
-              if (event.key === "ArrowLeft") {
-                event.preventDefault();
-                stepDrink(-1);
-              } else if (event.key === "ArrowRight") {
-                event.preventDefault();
-                stepDrink(1);
-              }
-            }}
-          >
-            <div
-              className={cn(
-                "alcove-arch relative mx-auto aspect-[4/4.5] w-full max-w-[34rem] overflow-hidden sm:aspect-[4/4.55]",
-                armed ? "transition-[background,box-shadow] duration-[var(--dur-field)]" : "duration-0",
-              )}
-              style={{ "--plinth-mood": moodHex } as CSSProperties}
-            >
-              {/* Top-center quiet museum index pill */}
-              <div className="pointer-events-none absolute top-5 left-1/2 z-10 -translate-x-1/2">
-                <span className="inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-elevated/78 px-3.5 py-1 text-xs font-medium text-ink/82 backdrop-blur-md">
-                  <span
-                    aria-hidden
-                    className="size-1.5 rounded-full"
-                    style={{ backgroundColor: MOOD_COLORS[active?.mood ?? mood] }}
-                  />
-                  <span>
-                    {active ? format(dict.home.pouredFor, { mood: dict.options.moods[active.mood ?? mood].label }) : moodLabel}
-                  </span>
-                  {shown.length > 1 && (
-                    <span className="font-mono text-[11px] text-note num">
-                      · {String(currentIndex + 1).padStart(2, "0")}/{String(shown.length).padStart(2, "0")}
-                    </span>
-                  )}
-                </span>
-              </div>
-
-              {/* Crossfading studio glassware centerpiece */}
-              <AnimatePresence initial={false}>
-                {[prev, active, next]
-                  .filter((drink): drink is PlinthDrink => Boolean(drink))
-                  .filter((drink, index, all) => all.findIndex((other) => other.slug === drink.slug) === index)
-                  .map((drink) => (
-                    <motion.div
-                      key={drink.slug}
-                      initial={armed ? { opacity: 0 } : false}
-                      animate={{ opacity: drink === active ? 1 : 0 }}
-                      exit={{ opacity: 0, transition: { duration: fade, ease } }}
-                      transition={{ duration: fade, ease }}
-                      className="group absolute inset-x-0 top-10 bottom-24 sm:top-12 sm:bottom-26"
-                      style={{ pointerEvents: drink === active ? "auto" : "none" }}
-                      aria-hidden={drink !== active}
-                    >
-                      <Link
-                        href={localizePath(`/cocktail/${drink.slug}`, locale)}
-                        tabIndex={drink === active ? 0 : -1}
-                        className="block size-full"
-                      >
-                        <Image
-                          src={drink.imageUrl}
-                          alt={drink.name}
-                          fill
-                          priority={drink === active}
-                          sizes="(min-width: 1024px) 40vw, 96vw"
-                          className="specimen p-4 transition-[scale] duration-[var(--dur-turn)] ease-out group-hover:scale-[1.04] sm:p-6"
-                        />
-                      </Link>
-                    </motion.div>
-                  ))}
-              </AnimatePresence>
-
-              {/* Nocturnal obsidian floating dock */}
-              <figcaption className="studio-dock-dark absolute inset-x-3.5 bottom-3.5 z-10 flex items-center justify-between gap-2.5 rounded-2xl px-4 py-3 sm:inset-x-4 sm:bottom-4 sm:px-5 sm:py-3.5">
-                <Link
-                  href={active ? localizePath(`/cocktail/${active.slug}`, locale) : localizePath("/gallery", locale)}
-                  className="group/dock min-w-0 flex-1"
-                >
-                  <AnimatePresence initial={false} mode="popLayout">
-                    <motion.div
-                      key={active?.slug ?? "none"}
-                      initial={{ opacity: 0, y: 4 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -4, transition: { duration: DUR.exit, ease: EASE_IN_OUT } }}
-                      transition={{ duration: DUR.feedback, ease: EASE_OUT }}
-                      className="min-w-0"
-                    >
-                      <div className="flex items-baseline gap-2 truncate">
-                        <span className="truncate font-display text-[1.25rem] font-medium text-ivory group-hover/dock:underline underline-offset-4">
-                          {active?.name ?? ""}
-                        </span>
-                        {active?.altName && active.altName !== active.name ? (
-                          <span
-                            className={cn(
-                              "hidden truncate text-ivory/60 sm:inline",
-                              HAS_CJK.test(active.altName) ? "text-xs" : "flourish text-[1rem]",
-                            )}
-                          >
-                            {active.altName}
-                          </span>
-                        ) : null}
-                      </div>
-                      <p className="mt-0.5 truncate text-xs text-ivory/65">
-                        {active ? (
-                          <>
-                            {spiritAndStrengthLabels(
-                              active.baseSpirit,
-                              active.alcoholLevel,
-                              dict.vocab.spirits,
-                              dict.vocab.alcohol,
-                            ).join(" · ")}
-                            <span className="hidden sm:inline"> · {dict.home.viewRecipe} →</span>
-                          </>
-                        ) : (
-                          ""
-                        )}
-                      </p>
-                    </motion.div>
-                  </AnimatePresence>
-                </Link>
-
-                <div className="flex shrink-0 items-center gap-1.5">
-                  {active && (
-                    <FavoriteButton
-                      variant="icon-dark"
-                      drink={{
-                        slug: active.slug,
-                        name: active.name,
-                        altName: active.altName,
-                        mood: active.mood,
-                        baseSpirit: active.baseSpirit,
-                        alcoholLevel: active.alcoholLevel,
-                        imageUrl: active.thumbnailUrl ?? active.imageUrl,
-                      }}
-                      saveLabel={dict.bar.saveDrink}
-                      savedLabel={dict.bar.savedDrink}
-                      className="size-8"
-                    />
-                  )}
-                  {shown.length > 1 && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => stepDrink(-1)}
-                        aria-label={dict.home.prevDrink}
-                        className="grid size-8 place-items-center rounded-full border border-ivory/18 bg-ivory/[0.06] text-ivory transition-[background-color,border-color,scale] duration-[var(--dur-feedback)] ease-out hover:border-ivory/40 hover:bg-ivory/[0.12] active:scale-95"
-                      >
-                        <ArrowLeft className="size-3.5" strokeWidth={1.75} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setPaused((value) => !value)}
-                        aria-label={paused ? dict.home.playRotation : dict.home.pauseRotation}
-                        className="grid size-8 place-items-center rounded-full border border-ivory/18 bg-ivory/[0.06] text-ivory transition-[background-color,border-color,scale] duration-[var(--dur-feedback)] ease-out hover:border-ivory/40 hover:bg-ivory/[0.12] active:scale-95"
-                      >
-                        {paused ? (
-                          <Play className="size-3.5 translate-x-[0.5px]" strokeWidth={1.75} />
-                        ) : (
-                          <Pause className="size-3.5" strokeWidth={1.75} />
-                        )}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => stepDrink(1)}
-                        aria-label={dict.home.nextDrink}
-                        className="grid size-8 place-items-center rounded-full border border-ivory/18 bg-ivory/[0.06] text-ivory transition-[background-color,border-color,scale] duration-[var(--dur-feedback)] ease-out hover:border-ivory/40 hover:bg-ivory/[0.12] active:scale-95"
-                      >
-                        <ArrowRight className="size-3.5" strokeWidth={1.75} />
-                      </button>
-                    </>
-                  )}
-                </div>
-              </figcaption>
-            </div>
-          </motion.figure>
-        </div>
-
-        {/* Quiet Swiss-editorial craft strip anchoring the nocturnal hero */}
-        <motion.div
-          {...enter(3)}
-          className="mt-10 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-ivory/10 pt-5 text-xs text-ivory/52 lg:mt-14"
-        >
-          <ul className="flex flex-wrap items-center gap-x-6 gap-y-1.5">
-            {dict.home.heroStrip.map((item, idx) => (
-              <li key={item} className="inline-flex items-center gap-2">
-                <span aria-hidden className="font-mono text-[11px] text-ivory/35">
-                  0{idx + 1}
-                </span>
-                <span>{item}</span>
-              </li>
-            ))}
-          </ul>
-          <Link
-            href={localizePath("/gallery", locale)}
-            className="group/strip inline-flex items-center gap-1.5 font-mono text-[11px] tracking-[0.06em] text-ivory/65 transition-colors hover:text-ivory num"
-          >
-            <span>{format(dict.home.heroMenuCount, { n: allDrinks.length })}</span>
-            <span aria-hidden className="arrow">→</span>
-          </Link>
-        </motion.div>
+        </motion.figure>
       </div>
     </section>
   );

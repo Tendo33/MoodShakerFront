@@ -3,7 +3,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { AwsClient } from "aws4fetch";
 import sharp from "sharp";
-import { whitenBackground } from "@/lib/image-levels";
+import { whitenBackgroundRaw } from "@/lib/image-levels";
 
 /**
  * Generated images are transcoded to WebP and stored in R2. SiliconFlow hands
@@ -149,13 +149,17 @@ export function assertStorageConfigured(): void {
 
 /** Downloads, transcodes and uploads both sizes. Rejects rather than returning a temporary URL. */
 export async function storeImage(drinkId: string, sourceUrl: string) {
-  const source = await whitenBackground(await download(sourceUrl));
+  const downloaded = await download(sourceUrl);
 
   let full: Buffer;
   let thumb: Buffer;
   try {
+    const raw = await whitenBackgroundRaw(downloaded);
     const resize = (width: number, quality: number) =>
-      sharp(source).rotate().resize({ width, withoutEnlargement: true }).webp({ quality, alphaQuality: 92 }).toBuffer();
+      sharp(raw.data, { raw: { width: raw.width, height: raw.height, channels: 3 } })
+        .resize({ width, withoutEnlargement: true })
+        .webp({ quality, alphaQuality: 92 })
+        .toBuffer();
     [full, thumb] = await Promise.all([resize(1024, 80), resize(400, 65)]);
   } catch (error) {
     throw new StorageError("process", error instanceof Error ? error.message : "transcode failed");

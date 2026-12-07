@@ -1,4 +1,4 @@
-import sharp from "sharp";
+import sharp, { type OverlayOptions } from "sharp";
 
 /**
  * Preparing a studio photograph of a drink for the site.
@@ -52,12 +52,101 @@ export async function fadeEdges(source: Buffer): Promise<Buffer> {
 }
 
 /**
+ * Internal raw-buffer framing + optional edge fade. Avoids redundant PNG
+ * encode/decode roundtrips between linear lift, bbox scan, resize, and edge
+ * fade on the production image-storage hot path.
+ */
+async function frameRaw(
+  source: Buffer,
+  options: { linearLift?: boolean; addEdgeFade?: boolean },
+): Promise<{ data: Buffer; width: number; height: number; changed: boolean }> {
+  let pipeline = sharp(source).flatten({ background: "#ffffff" });
+  if (options.linearLift) pipeline = pipeline.linear(1.12, 0);
+  const { data, info } = await pipeline.removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const { width, height } = info;
+
+  // Luminance-approx ink scan directly on RGB buffer (no second greyscale decode).
+  const rows = new Uint32Array(height);
+  const columns = new Uint32Array(width);
+  for (let y = 0; y < height; y += 1) {
+    const rowOff = y * width * 3;
+    for (let x = 0; x < width; x += 1) {
+      const p = rowOff + x * 3;
+      const lum = (data[p] * 77 + data[p + 1] * 150 + data[p + 2] * 29) >> 8;
+      if (lum < INK) {
+        rows[y] += 1;
+        columns[x] += 1;
+      }
+    }
+  }
+  const span = (counts: Uint32Array, least: number): [number, number] => {
+    let first = 0;
+    let last = counts.length - 1;
+    while (first < last && counts[first] < least) first += 1;
+    while (last > first && counts[last] < least) last -= 1;
+    return [first, last];
+  };
+  const [top, bottom] = span(rows, Math.max(3, Math.round(width * 0.006)));
+  const [left, right] = span(columns, Math.max(3, Math.round(height * 0.006)));
+  const boxWidth = right - left + 1;
+  const boxHeight = bottom - top + 1;
+  const skipFrame =
+    boxWidth < width * 0.05 ||
+    boxHeight < height * 0.05 ||
+    (boxWidth > width * 0.97 && boxHeight > height * 0.97);
+
+  if (skipFrame) {
+    if (!options.addEdgeFade) return { data, width, height, changed: false };
+    const faded = await sharp(data, { raw: { width, height, channels: 3 } })
+      .composite([{ input: edgeFade(width, height) }])
+      .removeAlpha()
+      .raw()
+      .toBuffer();
+    return { data: faded, width, height, changed: true };
+  }
+
+  const scale = Math.min((SUBJECT_HEIGHT * height) / boxHeight, (SUBJECT_WIDTH * width) / boxWidth, MAX_ENLARGE);
+  const subjectWidth = Math.min(Math.round(boxWidth * scale), width);
+  const subjectHeight = Math.min(Math.round(boxHeight * scale), height);
+
+  const subject = await sharp(data, { raw: { width, height, channels: 3 } })
+    .extract({ left, top, width: boxWidth, height: boxHeight })
+    .resize(subjectWidth, subjectHeight, { fit: "fill" })
+    .raw()
+    .toBuffer();
+
+  const layers: OverlayOptions[] = [
+    {
+      input: subject,
+      raw: { width: subjectWidth, height: subjectHeight, channels: 3 },
+      left: Math.round((width - subjectWidth) / 2),
+      top: Math.round((height - subjectHeight) / 2),
+    },
+  ];
+  if (options.addEdgeFade) layers.push({ input: edgeFade(width, height) });
+
+  const framed = await sharp({ create: { width, height, channels: 3, background: "#ffffff" } })
+    .composite(layers)
+    .removeAlpha()
+    .raw()
+    .toBuffer();
+  return { data: framed, width, height, changed: true };
+}
+
+/** Raw-buffer version of `whitenBackground` so `storeImage` goes straight to WebP with zero PNG encode. */
+export async function whitenBackgroundRaw(source: Buffer): Promise<{ data: Buffer; width: number; height: number }> {
+  const { data, width, height } = await frameRaw(source, { linearLift: true, addEdgeFade: true });
+  return { data, width, height };
+}
+
+/**
  * What a new drink photograph is stored as. Lifts near-white to white, sets
  * the glass at the house size, then fades the rim. The page multiplies the
  * result onto its mood field.
  */
 export async function whitenBackground(source: Buffer): Promise<Buffer> {
-  return fadeEdges(await frameSubject(await sharp(source).linear(1.12, 0).png().toBuffer()));
+  const { data, width, height } = await whitenBackgroundRaw(source);
+  return sharp(data, { raw: { width, height, channels: 3 } }).png({ compressionLevel: 1 }).toBuffer();
 }
 
 /** A pixel this light and this neutral belongs to the backdrop. */
@@ -233,51 +322,9 @@ export async function cutOut(source: Buffer): Promise<Buffer> {
  * A picture with no white backdrop to speak of is returned as it came.
  */
 export async function frameSubject(source: Buffer): Promise<Buffer> {
-  const flat = sharp(source).flatten({ background: "#ffffff" });
-  const { data, info } = await flat.clone().greyscale().raw().toBuffer({ resolveWithObject: true });
-  const { width, height } = info;
-
-  // A row or a column belongs to the subject when enough of it is inked; a stray
-  // speck, or the provider's small mark in a corner, does not move the frame.
-  const rows = new Uint32Array(height);
-  const columns = new Uint32Array(width);
-  for (let y = 0; y < height; y += 1) {
-    for (let x = 0; x < width; x += 1) {
-      if (data[y * width + x] < INK) {
-        rows[y] += 1;
-        columns[x] += 1;
-      }
-    }
-  }
-  const span = (counts: Uint32Array, least: number): [number, number] => {
-    let first = 0;
-    let last = counts.length - 1;
-    while (first < last && counts[first] < least) first += 1;
-    while (last > first && counts[last] < least) last -= 1;
-    return [first, last];
-  };
-  const [top, bottom] = span(rows, Math.max(3, Math.round(width * 0.006)));
-  const [left, right] = span(columns, Math.max(3, Math.round(height * 0.006)));
-  const boxWidth = right - left + 1;
-  const boxHeight = bottom - top + 1;
-  if (boxWidth < width * 0.05 || boxHeight < height * 0.05) return source;
-  if (boxWidth > width * 0.97 && boxHeight > height * 0.97) return source;
-
-  const scale = Math.min((SUBJECT_HEIGHT * height) / boxHeight, (SUBJECT_WIDTH * width) / boxWidth, MAX_ENLARGE);
-  const subjectWidth = Math.min(Math.round(boxWidth * scale), width);
-  const subjectHeight = Math.min(Math.round(boxHeight * scale), height);
-  const subject = await flat
-    .extract({ left, top, width: boxWidth, height: boxHeight })
-    .resize(subjectWidth, subjectHeight, { fit: "fill" })
-    .png()
-    .toBuffer();
-
-  return sharp({ create: { width, height, channels: 3, background: "#ffffff" } })
-    .composite([
-      { input: subject, left: Math.round((width - subjectWidth) / 2), top: Math.round((height - subjectHeight) / 2) },
-    ])
-    .png()
-    .toBuffer();
+  const { data, width, height, changed } = await frameRaw(source, {});
+  if (!changed) return source;
+  return sharp(data, { raw: { width, height, channels: 3 } }).png({ compressionLevel: 1 }).toBuffer();
 }
 
 /**
@@ -285,6 +332,6 @@ export async function frameSubject(source: Buffer): Promise<Buffer> {
  * the glass at the house size in the middle of the frame, then cut it out.
  */
 export async function preparePhotograph(source: Buffer): Promise<Buffer> {
-  const lifted = await sharp(source).linear(1.12, 0).png().toBuffer();
-  return cutOut(await frameSubject(lifted));
+  const { data, width, height } = await frameRaw(source, { linearLift: true });
+  return cutOut(await sharp(data, { raw: { width, height, channels: 3 } }).png({ compressionLevel: 1 }).toBuffer());
 }
