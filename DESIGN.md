@@ -1,90 +1,90 @@
 # Design
 
-MoodShaker is an **Apple-grade Studio Mixology Gallery & Interactive Configurator**.
-Every surface follows Apple.com's pure light-studio architectural system: crisp pure white (`#ffffff`)
-and cool gallery gray (`#f5f5f7`) alternate cleanly across full-width chapters, punctuated sparingly
-by pure obsidian (`#000000`) "Pro" showcase moments (the shaking studio, full-screen guided mix mode,
-and closing feature banner). Seamless studio cocktail photography floats inside clean rounded studio
-bays with zero arched tombstones, zero faux-paper noise, zero serif clichés, and zero nested card soup.
+MoodShaker is a **Contemporary Cocktail Gallery & Tasting Monograph**.
+Every page follows an architectural museum color-field system: warm gallery limestone (`#f6f4f0`)
+and chalk elevated sheets (`#fbfaf7`) organized by razor-thin `1px` obsidian hairlines (`rgba(18, 18, 17, 0.12)`),
+punctuated by full-bleed calibrated mineral mood pigment walls where studio cocktail photography melts
+seamlessly into pigment (`mix-blend-mode: multiply`), and anchored by pure nocturnal obsidian (`#0d0d0c`)
+chapters for the shaking bar counter and full-screen guided mixing.
 
 ## Five-Point Design Direction
 
-- **Thesis**: Treat every AI-crafted cocktail like an industrial-design studio object—pure light,
-  crystal-sharp product photography, and frictionless home-bar utility—explicitly rejecting the
-  "beige travertine + italic serif + copper + arched doorway + monospace receipt" AI cliché.
-- **Visual System**: Pure `#ffffff` canvas + `#f5f5f7` studio bays + `#1d1d1f` carbon ink + `#6e6e73`
-  secondary neutral + `#0071e3` optical Apple Blue for primary actions and active selections; SF Pro /
-  Inter + PingFang SC / Noto Sans SC semibold tight-tracked display typography across every heading.
-- **Visitor Path**: On the first screen, pick tonight's mood on a tactile segmented dock, watch the
-  centerpiece studio cocktail transition cleanly, and launch straight into either a 4-step guided
-  configurator or the full searchable menu.
-- **Hero Skeleton**: Apple Flagship Launch Architecture—a crisp 44–48px translucent global nav,
-  followed by an iconic Visual 6-Mood Chapter Strip with live miniature cocktail photography, and a
-  monumental pure-white `rounded-[34px]` showcase canvas on `#f5f5f7` where the featured 1024px
-  cocktail stands at full studio luminance above bottom-left display typography and bottom-right
-  dual `#0071e3` pill CTAs.
-- **Signature Interaction**: Synchronized visual mood-strip switching on Home, two-tone Apple Store
-  editorial headers, pure `#ffffff` elevated studio cards on `#f5f5f7` with physical contact shadows
-  and full-resolution photo lightbox, live-preview configurator with two-way Home Pantry sync, and
-  synchronized Make Mode + full-screen obsidian Guided Mix Mode.
+- **Thesis**: Present every AI-crafted cocktail as a gallery plate inside a living mineral color field—rejecting
+  both consumer-electronics Apple-blue SaaS pill templates (`#f5f5f7` + `#0071e3` + `rounded-[34px]` cards)
+  and clichéd vintage speakeasy nostalgia (italic serif + copper + arched doorways + faux paper noise).
+- **Visual System**: Warm limestone `#f6f4f0`, chalk `#fbfaf7`, obsidian ink `#121211`, warm graphite `#5c5a55`,
+  and six single-plane mineral gallery pigments; upright optical editorial serif (`Newsreader` + `Noto Serif SC`)
+  for display titles and cocktail names, crisp neo-grotesque (`Inter` + `Noto Sans SC`) for prose and controls,
+  and tabular `JetBrains Mono` strictly for catalog indices and recipe measures; `0–2px` sharp architectural
+  geometry and `1px` hairlines instead of nested rounded cards and drop-shadow soup.
+- **Visitor Path**: On the first screen, read the mood statement alongside a full-bleed pigment wall holding
+  tonight's cocktail at gallery scale, switch across the six architectural mood swatches to watch pigment and
+  glass transform live, and launch straight into either the 4-step bar order atelier or the curated menu.
+- **Hero Skeleton**: Full-Bleed Architectural Split (`5/7` desktop grid separated by a `1px` vertical rule)—left
+  column holds the upright editorial headline, 2×3 architectural mood matrix, and single obsidian primary CTA +
+  underlined blind-pick link; right column is a full-bleed living mood pigment wall framing the studio cocktail
+  above a hairline tasting footer.
+- **Signature Interaction**: Live architectural pigment-wall crossfade on Home, hairline multi-axis catalog index
+  with `/` search and Home Pantry filtering on The Menu, sticky unframed specimen plate + hairline recipe ledger
+  with synced Make Mode scaling and obsidian Full-Screen Guided Mix Mode on Detail, and a live Tasting Order Slip
+  accompanying the 4-step Questionnaire.
 
 ## Tokens (`app/globals.css`)
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `canvas` / `surface` | `#f5f5f7` | serene Apple Store gallery page backdrop |
-| `bone` / `elevated` | `#ffffff` | pure white studio cards, product bays, workbench surfaces, overlays |
-| `ink` | `#1d1d1f` | Apple carbon primary ink, active segmented tabs, strong headlines |
-| `note` | `#6e6e73` | neutral studio secondary copy and metadata (WCAG AA compliant) |
-| `brand` | `#0071e3` | Apple Blue primary CTA fill, selection ring, and focus outline |
-| `brand-hover` | `#0077ed` | hover state for primary Apple Blue buttons |
-| `link` | `#0066cc` | inline interactive text links (`See the recipe ›`) |
-| `night` | `#000000` | pure obsidian "Pro" showcase bands, shaking wait studio, guided mix mode |
-| `night-surface` | `#161617` | elevated dark surface inside obsidian showcase containers |
-| `ivory` | `#f5f5f7` | high-contrast light ink on pure obsidian surfaces |
-| mood inks | `lib/moods.ts`, mirrored in `@theme` | six calibrated studio finish tints on one OKLCH lightness plane |
+| `canvas` | `#f6f4f0` | warm architectural gallery limestone backdrop |
+| `bone` / `elevated` | `#fbfaf7` | chalk elevated sheets, tasting slips, modals, drawers |
+| `surface` / `desk` | `#edeae3` | recessed mineral stone for subtle tracks and hover washes |
+| `ink` | `#121211` | deep obsidian primary ink and authoritative primary CTA fill |
+| `note` | `#5c5a55` | warm graphite secondary copy and metadata (WCAG AA > 6:1 on canvas) |
+| `brand` | `#121211` | obsidian primary actions, active structural states, and focus rings |
+| `brand-hover` | `#292826` | hover state for obsidian primary buttons |
+| `link` | `#121211` | crisp underlined inline links with offset architectural rules |
+| `night` | `#0d0d0c` | nocturnal obsidian showcase band, shaking studio, guided mix mode |
+| `night-surface` | `#181816` | elevated dark studio surface inside obsidian bands |
+| `ivory` | `#f4f1ea` | warm high-contrast ink on obsidian surfaces |
+| `destructive` | `#b42318` | muted garnet error/remove semantic accent |
+| `success` | `#1f5c3a` | botanical pine completion/pantry-ready semantic accent |
+| mood pigments | `lib/moods.ts`, mirrored in `@theme` | six calibrated mineral gallery pigments on one OKLCH lightness plane |
 
-The six mood tints sit on one OKLCH lightness plane (`L 0.79–0.84`, `C 0.012–0.086`): Alpine Sage
-(`unwind`), Starlight Gold (`celebrate`), Sierra Mist Blue (`blue`), Rose Quartz (`romantic`),
-Citrus Leaf (`spark`), and Natural Titanium (`reflect`). `tests/lib/moods.test.ts` fails if
-`lib/moods.ts` and `app/globals.css` drift.
+The six mineral pigments sit on one OKLCH lightness plane (`L 0.818–0.862`, `C 0.014–0.078`): Celadon Mist
+(`unwind`), Champagne Ochre (`celebrate`), Slate Rain (`blue`), Crushed Rose Clay (`romantic`), Yuzu Lime
+(`spark`), and Warm Travertine Slate (`reflect`). `tests/lib/moods.test.ts` fails if `lib/moods.ts` and
+`app/globals.css` drift.
 
-Drink photographs are studio stills on seamless white (`whitenBackground` in `lib/image-levels.ts`).
-`.studio-plinth` uses a clean Apple `#f5f5f7` studio bay with a whisper-subtle radial tint (`8–14%`
-`--plinth-mood` bloom) around a pure white center so `mix-blend-mode: multiply` drops the white
-backdrop seamlessly while glass reflections and liquid hues glow cleanly. Stage stills (`shaker.webp`,
-`ingredients.webp`) and question art keep native alpha channels (`mix-blend-mode: normal`).
+Drink photographs are shot on seamless white (`whitenBackground` in `lib/image-levels.ts`). `.studio-plinth`
+renders a full calibrated mineral pigment field (`--plinth-mood`) with a subtle optical center bloom so
+`mix-blend-mode: multiply` drops white backdrops cleanly while crystal highlights and liquid pigments hold
+their luminance. Stage stills (`shaker.webp`, `ingredients.webp`) and question art keep native alpha channels
+(`mix-blend-mode: normal`).
 
 ## Type
 
-One unified neo-grotesque Apple typographic system loaded in `app/layout.tsx`:
+Three clearly separated typographic voices loaded in `app/layout.tsx`:
 
-- **Display & UI Sans** (`--font-sans`, `--font-display`): System Apple SF Pro / PingFang SC paired
-  with `Inter` (400/500/600/700) and `Noto Sans SC` (400/500/600/700, `preload: false`) for cross-OS
-  parity. Display titles use weight `600` (Semibold) with tight optical tracking (`-0.028em` EN,
-  `-0.015em` CN) and zero decorative italic serifs.
-- **Tabular Figures** (`--font-mono`, `.num`): Clean `tabular-nums` sans (with SF Mono / `JetBrains
-  Mono` fallback only where strict monospaced counters/timers are needed).
+- **Display & Cocktail Serif** (`--font-display`): Upright `Newsreader` (400/500) paired with `Noto Serif SC`
+  (400/500/600, `preload: false`) for page titles, section headings, and cocktail names. Never faux-bolded,
+  never decorative italic.
+- **UI & Prose Sans** (`--font-sans`): `Inter` (400/500/600) paired with `PingFang SC` / `Noto Sans SC`
+  (400/500/600, `preload: false`) for body prose, navigation, labels, and controls.
+- **Catalog & Tabular Mono** (`--font-mono`, `.num`): `JetBrains Mono` (400/500) strictly for index counters,
+  step numbers, and recipe metadata; `tabular-nums` on every numeric readout.
 
-`font-synthesis-weight: none` prevents faux bold. Chinese prose runs comfortably (`line-height: 1.7`)
-with neutral tracking (`0`). `.caption` stays strictly below `.text-section`, and `.wordmark` caps
-at `5.5rem` (verified by `tests/lib/type-scale.test.ts`).
+`font-synthesis-weight: none` prevents synthetic bold. Chinese prose runs at `line-height: 1.72` with neutral
+tracking (`0`). `.caption` stays strictly below `.text-section`, and `.wordmark` caps at `5.5rem` (verified
+by `tests/lib/type-scale.test.ts`).
 
 ## Geometry, Icons & Surfaces
 
-- **Uniform Studio Bays (`.studio-plinth`)**: Clean `rounded-[24px]` (gallery cards) and
-  `rounded-[28px]` (hero / detail / feature tiles) Apple `#f5f5f7` containers with zero borders and
-  subtle glass scale on hover. No arched doorways.
-- **Frosted Apple Global Nav**: `48px` sticky translucent white bar (`bg-white/80 backdrop-blur-xl
-  backdrop-saturate-180`) with a hairline bottom border revealed on scroll.
-- **Precision Iconography (`components/BrandMark.tsx` + uniform `1.65` stroke Lucide icons)**:
-  Bespoke geometric coupe-and-shaker monogram in the header; crisp monochrome `16px/20px` UI icons
-  with consistent stroke weight; zero decorative sparkle icons on text chips.
-- **Apple Segmented Controls**: `#e8e8ed` pill tracks with solid `#1d1d1f` (light canvas) or `#ffffff`
-  (dark/nested) active pills for mood selection, menu sorting, serving scaling, unit switching, and
-  My Bar tabs.
-- **Hairline Dividers**: `rgba(0, 0, 0, 0.08)` (`#d2d2d7` equivalent) dividers organize specs,
-  ingredients, steps, and footer columns without card-inside-card boxing.
+- **Sharp Architectural Bays (`.studio-plinth`)**: `rounded-[2px]` full-pigment gallery plates with zero outer
+  card boxing and zero drop-shadow soup. Hover elevates the glass subtly inside its calm pigment field.
+- **Hairline Global Nav**: `56px` sticky translucent limestone header (`bg-canvas/92 backdrop-blur-md`) with a
+  single `1px` bottom rule.
+- **Fine-Stroke Iconography (`components/BrandMark.tsx` + uniform `1.5` stroke Lucide icons)**: Minimal geometric
+  coupe monogram paired with crisp `14–16px` UI icons; directional arrows (`→`, `‹`, `›`) carry navigational weight.
+- **Architectural Controls**: Sharp `rounded-[2px]` buttons, hairline-divided filter rows, underline-indicated
+  tabs, and flat mineral stone tracks—zero electric blue pills or nested bubble cards.
 
 ## Motion
 
@@ -92,6 +92,12 @@ One synchronized clock (`--dur-*` in `app/globals.css`, `DUR` in `lib/motion.ts`
 `tests/lib/motion.test.ts`:
 - `press` 100ms, `exit` 140ms, `feedback` 200ms, `turn` 380ms, `enter` 560ms, `field` 600ms,
   `develop` 700ms, `ambient` 1600ms.
-- Drawn SVG checks (`Questionnaire`, `IngredientChecklist`, `DrinkClient`) stay on the
-  `feedback` clock.
-- `prefers-reduced-motion` stops looping/drift and displays `[data-motion]` elements immediately.
+- Two critically-damped shared springs (`SPRING_TACTILE` for tight active indicators/tabs/hearts,
+  `SPRING_SETTLE` for spatial layout glides and active mood/step markers) plus directional helpers
+  (`iconSwap`, `numberTick`, `panelSwitch`) keep every state change interruptible and causal.
+- `@property --plinth-mood` lets `.studio-plinth` radial pigment walls interpolate smoothly on the
+  `field` clock; `::view-transition-group(*)` shares the `turn` curve for route transitions.
+- Drawn SVG checks (`Questionnaire`, `IngredientChecklist`, `MethodSteps`, `GuidedMixMode`, `DrinkClient`)
+  stay on the `feedback` clock.
+- Scroll reveals use `amount: "some"` so content never stalls invisible; `prefers-reduced-motion` stops looping,
+  flattens view transitions, and displays `[data-motion]` elements immediately.

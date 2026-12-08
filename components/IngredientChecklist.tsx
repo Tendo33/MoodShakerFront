@@ -6,7 +6,7 @@ import { AnimatePresence, useReducedMotion } from "motion/react";
 import { Check, Copy, RotateCcw, Sun } from "lucide-react";
 import { format } from "@/lib/dictionaries";
 import { formatMeasure, MEASURE_KEYS, parseNumericAmount, SERVING_OPTIONS, type Measure } from "@/lib/measures";
-import { DUR, EASE_IN, EASE_OUT, notice } from "@/lib/motion";
+import { DUR, EASE_OUT, SPRING_TACTILE, iconSwap, notice } from "@/lib/motion";
 
 const noSubscription = () => () => {};
 
@@ -17,7 +17,7 @@ interface Item {
   substitute: string | null;
 }
 
-/** Apple-style Home-Bar Ingredients Checklist with sliding segmented controls, quantity tick motion, and drawn checkmarks. */
+/** Architectural Ingredients Ledger with spring segmented controls, completion rail, and drawn SVG checkmarks. */
 export function IngredientChecklist({
   drinkName,
   items,
@@ -54,7 +54,11 @@ export function IngredientChecklist({
   const servings = controlledServings ?? localServings;
   const setServings = onServingsChange ?? setLocalServings;
   const [copied, setCopied] = useState(false);
-  const wakeSupported = useSyncExternalStore(noSubscription, () => typeof navigator !== "undefined" && "wakeLock" in navigator, () => false);
+  const wakeSupported = useSyncExternalStore(
+    noSubscription,
+    () => typeof navigator !== "undefined" && "wakeLock" in navigator,
+    () => false,
+  );
   const [awake, setAwake] = useState(false);
   const sentinelRef = useRef<WakeLockSentinel | null>(null);
   const reduce = useReducedMotion();
@@ -76,7 +80,9 @@ export function IngredientChecklist({
       }
     };
     void acquire();
-    const onVis = () => { if (document.visibilityState === "visible") void acquire(); };
+    const onVis = () => {
+      if (document.visibilityState === "visible") void acquire();
+    };
     document.addEventListener("visibilitychange", onVis);
     return () => {
       active = false;
@@ -117,15 +123,16 @@ export function IngredientChecklist({
 
   const convertible = items.some((i) => /^(ml|cl)$/i.test(i.unit ?? ""));
   const scalable = items.some((i) => parseNumericAmount(i.amount) !== null);
+  const allReady = items.length > 0 && done.size === items.length;
 
   return (
     <div className="mt-5">
       {(scalable || convertible) && (
-        <div data-no-print className="flex flex-wrap items-center justify-between gap-3 rounded-[18px] bg-surface p-2.5">
+        <div data-no-print className="flex flex-wrap items-center justify-between gap-3 border-y border-ink/[0.1] py-3">
           {scalable && (
-            <div role="group" aria-label={measures.servings} className="flex items-center gap-2">
-              <span aria-hidden className="pl-1.5 text-xs font-medium text-note">{measures.servings}</span>
-              <div className="segmented-track inline-flex">
+            <div role="group" aria-label={measures.servings} className="flex items-center gap-2.5">
+              <span aria-hidden className="eyebrow-mono text-note">{measures.servings}</span>
+              <div className="segmented-track inline-flex bg-elevated">
                 {SERVING_OPTIONS.map((count) => {
                   const on = servings === count;
                   return (
@@ -134,16 +141,16 @@ export function IngredientChecklist({
                       type="button"
                       aria-pressed={on}
                       onClick={() => setServings(count)}
-                      className={`num relative rounded-full px-2.5 py-1 text-xs font-medium transition-colors duration-[var(--dur-feedback)] ease-out ${
-                        on ? "text-ink" : "text-note hover:text-ink"
+                      className={`num relative rounded-[1px] px-2.5 py-1 text-xs font-medium transition-[color,scale] duration-[var(--dur-feedback)] ease-out active:scale-[0.97] active:duration-[var(--dur-press)] ${
+                        on ? "text-elevated" : "text-note hover:text-ink"
                       }`}
                     >
                       {on && (
                         <motion.span
                           layoutId={reduce ? undefined : "serving-thumb"}
-                          transition={{ duration: DUR.feedback, ease: EASE_OUT }}
+                          transition={SPRING_TACTILE}
                           aria-hidden
-                          className="absolute inset-0 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.1)] ring-1 ring-black/[0.04]"
+                          className="absolute inset-0 rounded-[1px] bg-ink"
                         />
                       )}
                       <span className="relative z-10">{format(measures.servingOption, { n: count })}</span>
@@ -155,9 +162,9 @@ export function IngredientChecklist({
           )}
 
           {convertible && (
-            <div role="group" aria-label={measures.label} className="flex items-center gap-2">
-              <span aria-hidden className="pl-1.5 text-xs font-medium text-note">{measures.label}</span>
-              <div className="segmented-track inline-flex">
+            <div role="group" aria-label={measures.label} className="flex items-center gap-2.5">
+              <span aria-hidden className="eyebrow-mono text-note">{measures.label}</span>
+              <div className="segmented-track inline-flex bg-elevated">
                 {MEASURE_KEYS.map((key) => {
                   const on = measure === key;
                   return (
@@ -166,16 +173,16 @@ export function IngredientChecklist({
                       type="button"
                       aria-pressed={on}
                       onClick={() => setMeasure(key)}
-                      className={`relative rounded-full px-2.5 py-1 text-xs font-medium transition-colors duration-[var(--dur-feedback)] ease-out ${
-                        on ? "text-ink" : "text-note hover:text-ink"
+                      className={`relative rounded-[1px] px-2.5 py-1 text-xs font-medium transition-[color,scale] duration-[var(--dur-feedback)] ease-out active:scale-[0.97] active:duration-[var(--dur-press)] ${
+                        on ? "text-elevated" : "text-note hover:text-ink"
                       }`}
                     >
                       {on && (
                         <motion.span
                           layoutId={reduce ? undefined : "unit-thumb"}
-                          transition={{ duration: DUR.feedback, ease: EASE_OUT }}
+                          transition={SPRING_TACTILE}
                           aria-hidden
-                          className="absolute inset-0 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.1)] ring-1 ring-black/[0.04]"
+                          className="absolute inset-0 rounded-[1px] bg-ink"
                         />
                       )}
                       <span className="relative z-10">{measures[key]}</span>
@@ -188,68 +195,83 @@ export function IngredientChecklist({
         </div>
       )}
 
-      <div data-no-print className="mt-3 flex flex-wrap items-center justify-between gap-2 px-1 text-xs">
-        <div className="flex items-center gap-3">
-          <AnimatePresence initial={false}>
-            {done.size > 0 && (
-              <motion.div key="progress" {...notice()} className="flex items-center gap-3">
-                <span
-                  className={`inline-flex items-center gap-1 font-medium num transition-colors duration-[var(--dur-feedback)] ${
-                    done.size === items.length ? "rounded-full bg-success px-2.5 py-0.5 text-white" : "text-note"
-                  }`}
-                >
-                  {done.size === items.length && <Check className="size-3" strokeWidth={2.2} aria-hidden />}
-                  {format(measures.checkedProgress, { done: done.size, total: items.length })}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setDone(new Set())}
-                  className="inline-flex items-center gap-1 text-note transition-colors hover:text-ink"
-                >
-                  <RotateCcw className="size-3" strokeWidth={1.65} aria-hidden />
-                  {measures.resetChecklist}
-                </button>
-              </motion.div>
+      <div data-no-print className="mt-3.5 space-y-2.5 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-3">
+            <AnimatePresence initial={false}>
+              {done.size > 0 && (
+                <motion.div key="progress" {...notice()} className="flex items-center gap-3">
+                  <span
+                    className={`inline-flex items-center gap-1.5 font-mono text-[11px] font-medium num transition-colors duration-[var(--dur-feedback)] ${
+                      allReady ? "text-success" : "text-note"
+                    }`}
+                  >
+                    {allReady && <Check className="size-3" strokeWidth={2.2} aria-hidden />}
+                    {format(measures.checkedProgress, { done: done.size, total: items.length })}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setDone(new Set())}
+                    className="inline-flex items-center gap-1 text-note transition-[color,scale] duration-[var(--dur-feedback)] hover:text-ink active:scale-95 active:duration-[var(--dur-press)]"
+                  >
+                    <RotateCcw className="size-3" strokeWidth={1.5} aria-hidden />
+                    {measures.resetChecklist}
+                  </button>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {wakeSupported && (
+              <button
+                type="button"
+                aria-pressed={awake}
+                onClick={() => setAwake((v) => !v)}
+                className={`inline-flex h-7.5 items-center gap-1.5 rounded-[2px] border px-2.5 text-xs font-medium transition-[background-color,border-color,color,scale] duration-[var(--dur-feedback)] active:scale-[0.97] active:duration-[var(--dur-press)] ${
+                  awake
+                    ? "border-ink bg-ink text-elevated"
+                    : "border-ink/18 bg-elevated text-ink/80 hover:border-ink/45 hover:text-ink"
+                }`}
+              >
+                <Sun className="size-3" strokeWidth={1.5} aria-hidden />
+                <span>{awake ? measures.awakeOn : measures.keepAwake}</span>
+              </button>
             )}
-          </AnimatePresence>
-        </div>
-        <div className="flex items-center gap-1.5">
-          {wakeSupported && (
             <button
               type="button"
-              aria-pressed={awake}
-              onClick={() => setAwake((v) => !v)}
-              className={`inline-flex h-7.5 items-center gap-1.5 rounded-full px-3 font-medium transition-[background-color,color,scale] duration-[var(--dur-feedback)] active:scale-[0.96] active:duration-[var(--dur-press)] ${
-                awake ? "bg-ink text-white" : "bg-surface text-ink/75 hover:bg-desk hover:text-ink"
-              }`}
+              onClick={() => void copyList()}
+              className="inline-flex h-7.5 items-center gap-1.5 rounded-[2px] border border-ink/18 bg-elevated px-2.5 text-xs font-medium text-ink/80 transition-[background-color,border-color,color,scale] duration-[var(--dur-feedback)] hover:border-ink/45 hover:text-ink active:scale-[0.97] active:duration-[var(--dur-press)]"
             >
-              <Sun className="size-3" strokeWidth={1.75} aria-hidden />
-              <span>{awake ? measures.awakeOn : measures.keepAwake}</span>
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.span
+                  key={copied ? "ok" : "copy"}
+                  {...iconSwap()}
+                  className="inline-flex items-center gap-1.5"
+                >
+                  {copied ? <Check className="size-3 text-success" strokeWidth={2} aria-hidden /> : <Copy className="size-3" strokeWidth={1.5} aria-hidden />}
+                  <span>{copied ? measures.ingredientsCopied : measures.copyIngredients}</span>
+                </motion.span>
+              </AnimatePresence>
             </button>
-          )}
-          <button
-            type="button"
-            onClick={() => void copyList()}
-            className="inline-flex h-7.5 items-center gap-1.5 rounded-full bg-surface px-3 font-medium text-ink/75 transition-[background-color,color,scale] duration-[var(--dur-feedback)] hover:bg-desk hover:text-ink active:scale-[0.96] active:duration-[var(--dur-press)]"
-          >
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.span
-                key={copied ? "ok" : "copy"}
-                initial={reduce ? false : { opacity: 0, scale: 0.8 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.8, transition: { duration: DUR.exit, ease: EASE_IN } }}
-                transition={{ duration: DUR.feedback, ease: EASE_OUT }}
-                className="inline-flex items-center gap-1.5"
-              >
-                {copied ? <Check className="size-3 text-success" strokeWidth={2.2} aria-hidden /> : <Copy className="size-3" strokeWidth={1.75} aria-hidden />}
-                <span>{copied ? measures.ingredientsCopied : measures.copyIngredients}</span>
-              </motion.span>
-            </AnimatePresence>
-          </button>
+          </div>
         </div>
+
+        <AnimatePresence initial={false}>
+          {done.size > 0 && (
+            <motion.div key="rail" {...notice()} className="h-[2px] w-full overflow-hidden bg-ink/[0.1]" aria-hidden>
+              <div
+                className={`h-full w-full origin-left transition-[transform,background-color] duration-[var(--dur-turn)] ease-out ${
+                  allReady ? "bg-success" : "bg-ink"
+                }`}
+                style={{ transform: `scaleX(${done.size / items.length})` }}
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
-      <ul className="mt-3 divide-y divide-black/[0.07] border-t border-black/[0.08]">
+      <ul className="mt-4 divide-y divide-ink/[0.1] border-y border-ink/[0.12]">
         {items.map((item, index) => {
           const checked = done.has(index);
           const shown = formatMeasure(item.amount, item.unit, measure, servings);
@@ -260,22 +282,22 @@ export function IngredientChecklist({
 
           return (
             <li key={`${item.name}-${index}`}>
-              <label className="-mx-2 flex min-h-14 cursor-pointer items-start justify-between gap-4 rounded-[14px] px-2 py-3.5 transition-colors hover:bg-surface/75">
+              <label className="flex min-h-14 cursor-pointer items-start justify-between gap-4 py-3.5 transition-colors hover:bg-elevated/65">
                 <span className="flex min-w-0 items-start gap-3.5">
-                  <span className="relative mt-0.5 size-5 shrink-0">
+                  <span className="relative mt-0.5 size-4.5 shrink-0">
                     <input
                       type="checkbox"
                       checked={checked}
                       onChange={() => toggle(index)}
-                      className="peer absolute inset-0 z-10 size-full cursor-pointer appearance-none rounded-full opacity-0"
+                      className="peer absolute inset-0 z-10 size-full cursor-pointer appearance-none rounded-[2px] opacity-0"
                     />
                     <span
                       aria-hidden
-                      className={`pointer-events-none grid size-full place-items-center rounded-full border transition-[background-color,border-color,scale] duration-[var(--dur-feedback)] ease-out peer-active:scale-90 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand ${
-                        checked ? "border-brand bg-brand" : "border-black/22 bg-white"
+                      className={`pointer-events-none grid size-full place-items-center rounded-[2px] border transition-[background-color,border-color,scale] duration-[var(--dur-feedback)] ease-out peer-active:scale-90 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink ${
+                        checked ? "border-ink bg-ink" : "border-ink/35 bg-elevated"
                       }`}
                     >
-                      <svg viewBox="0 0 10 10" className="size-3 text-white">
+                      <svg viewBox="0 0 10 10" className="size-2.5 text-elevated">
                         <path
                           d="M1.8 5.2 L4.1 7.3 L8.2 2.8"
                           fill="none"
@@ -292,7 +314,11 @@ export function IngredientChecklist({
                   </span>
                   <span className="min-w-0">
                     <span className={`block font-medium leading-snug ${strike}`}>{item.name}</span>
-                    {item.substitute && <span className="mt-0.5 block text-xs text-note">{substituteLabel} {item.substitute}</span>}
+                    {item.substitute && (
+                      <span className="mt-0.5 block text-xs text-note">
+                        {substituteLabel} {item.substitute}
+                      </span>
+                    )}
                   </span>
                 </span>
                 <motion.span
@@ -300,7 +326,7 @@ export function IngredientChecklist({
                   initial={reduce ? false : { opacity: 0.45, y: -2 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: DUR.feedback, ease: EASE_OUT }}
-                  className={`num shrink-0 pt-0.5 text-end text-small font-medium leading-snug ${strike}`}
+                  className={`num shrink-0 pt-0.5 text-end font-mono text-[0.8125rem] font-medium leading-snug ${strike}`}
                 >
                   {displayAmount}
                 </motion.span>

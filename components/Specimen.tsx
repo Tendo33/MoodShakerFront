@@ -7,10 +7,9 @@ import type { Mood } from "@/lib/domain/vocabulary";
 import { moodColor } from "@/lib/moods";
 
 /**
- * Pure Apple Studio Bay for seamless cocktail photography.
- * Uses high-resolution rendering (quality=90), tight optical framing (no double
- * padding), luminous white-centered cyclorama, and a calibrated physical table
- * contact shadow that responds smoothly when hovered.
+ * Architectural Mineral Pigment Bay for studio cocktail photography.
+ * Seamless white stills multiply directly onto the calibrated mood pigment field,
+ * eliminating white card frames and letting liquid translucency shine cleanly.
  */
 export function Specimen({
   src,
@@ -19,7 +18,6 @@ export function Specimen({
   sizes,
   priority,
   develop,
-  arched,
   className = "aspect-[4/5]",
   entrance,
   overlay,
@@ -44,28 +42,28 @@ export function Specimen({
   transitionName?: string;
   children?: React.ReactNode;
 }) {
-  const picture = "specimen scale-[1.06] p-0 sm:p-0.5";
+  const picture = "specimen scale-[0.92] p-3 sm:p-4";
   const hover =
-    "transition-[transform,scale] duration-[var(--dur-turn)] ease-out group-hover:-translate-y-1.5 group-hover:scale-[1.11]";
+    "transition-[translate,scale] duration-[var(--dur-turn)] ease-out group-hover:-translate-y-1.5 group-hover:scale-[0.96]";
 
   const field = (
     <motion.div
       {...entrance}
-      className={`studio-plinth overflow-hidden ${arched ? "rounded-[28px]" : "rounded-[24px]"} ${className}`}
+      className={`studio-plinth overflow-hidden rounded-[2px] ${className}`}
       style={{ "--plinth-mood": moodColor(mood) } as CSSProperties}
     >
       {src ? (
         <>
           <span
             aria-hidden
-            className="glass-shadow absolute inset-x-[20%] bottom-[8.5%] h-[5.5%]"
+            className="glass-shadow absolute inset-x-[26%] bottom-[13.5%] h-[4%]"
           />
           {develop ? (
             <DevelopedImage
               src={src}
               alt={alt}
               fill
-              quality={90}
+              quality={92}
               sizes={sizes}
               priority={priority}
               className={`${picture} ${hover}`}
@@ -75,7 +73,7 @@ export function Specimen({
               src={src}
               alt={alt}
               fill
-              quality={90}
+              quality={92}
               sizes={sizes}
               priority={priority}
               className={`${picture} ${hover}`}
@@ -86,18 +84,10 @@ export function Specimen({
         children
       )}
       {badge ? (
-        <div className="pointer-events-none absolute top-2 left-2 z-10 sm:top-3 sm:left-3">{badge}</div>
+        <div className="pointer-events-none absolute top-3 left-3 z-10">{badge}</div>
       ) : null}
       {action ? (
-        <div
-          className={
-            arched
-              ? "absolute right-4 bottom-4 z-20"
-              : "absolute top-2 right-2 z-20 sm:top-3 sm:right-3"
-          }
-        >
-          {action}
-        </div>
+        <div className="absolute right-3 bottom-3 z-20">{action}</div>
       ) : null}
       {overlay}
     </motion.div>

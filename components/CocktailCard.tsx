@@ -1,15 +1,13 @@
 import Link from "next/link";
-import { Check } from "lucide-react";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { Specimen } from "@/components/Specimen";
 import { localizePath, type Locale } from "@/lib/i18n";
-import { MOOD_COLORS } from "@/lib/moods";
 import type { DrinkSummary } from "@/lib/summaries";
 
 /**
- * Unified pure-white Apple Store cocktail tile shared across Home, Gallery,
- * and Detail "More drinks". FavoriteButton is a sibling overlay (never nested
- * inside `<Link>`), keeping interactive HTML semantics 100% valid.
+ * Unframed Gallery Plate cocktail tile shared across Home, Gallery, and Detail.
+ * Full-bleed mineral mood pigment bay on top, hairline-ruled editorial caption
+ * below — zero white card boxing, zero drop-shadow soup.
  */
 export function CocktailCard({
   drink,
@@ -41,13 +39,12 @@ export function CocktailCard({
   transitionName?: string;
 }) {
   const Title = titleAs;
-  const moodHex = drink.mood ? MOOD_COLORS[drink.mood] : MOOD_COLORS.reflect;
 
   return (
-    <div className="group relative flex h-full flex-col rounded-[26px] bg-white p-3.5 shadow-[0_2px_12px_rgba(0,0,0,0.03)] ring-1 ring-black/[0.035] transition-transform duration-[var(--dur-turn)] ease-out hover:-translate-y-1 active:scale-[0.985] active:duration-[var(--dur-press)] sm:p-4">
+    <div className="group relative flex h-full flex-col">
       <Link
         href={localizePath(`/cocktail/${drink.slug}`, locale)}
-        className="flex h-full flex-col rounded-[20px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand"
+        className="flex h-full flex-col transition-[scale] duration-[var(--dur-feedback)] ease-out active:scale-[0.992] active:duration-[var(--dur-press)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink"
       >
         <Specimen
           src={drink.imageUrl ?? drink.thumbnailUrl}
@@ -56,42 +53,39 @@ export function CocktailCard({
           transitionName={transitionName}
           sizes={sizes}
           priority={priority}
-          className={`${aspectClass} !rounded-[18px] !shadow-none`}
+          className={aspectClass}
           badge={
             readyInBar && inBarLabel ? (
               <span
                 title={inBarLabel}
-                className="inline-flex items-center gap-1 rounded-full bg-surface/95 p-1.5 text-[11px] font-medium text-ink ring-1 ring-black/[0.04] sm:px-2.5 sm:py-1"
+                className="inline-flex items-center gap-1.5 rounded-[2px] border border-ink/15 bg-elevated/88 px-2 py-0.5 text-[11px] font-medium text-ink backdrop-blur-sm"
               >
-                <Check className="size-3 text-success" strokeWidth={2.2} aria-hidden />
+                <span aria-hidden className="size-1.5 rounded-full bg-success" />
                 <span className="max-sm:sr-only">{inBarLabel}</span>
               </span>
             ) : null
           }
         />
-        <div className="mt-3.5 flex flex-1 flex-col gap-0.5 px-1 pb-0.5">
-          <Title className="caption w-fit text-balance text-ink transition-colors duration-[var(--dur-feedback)] group-hover:text-link">
-            {drink.name}
-          </Title>
-          {drink.altName && drink.altName !== drink.name && (
-            <p className="truncate text-[0.8125rem] text-note">{drink.altName}</p>
-          )}
-          <div className="mt-auto flex items-center justify-between gap-2 pt-2.5">
-            <p className="truncate text-xs text-note">{meta}</p>
+
+        <div className="mt-3.5 flex flex-1 flex-col border-t border-ink/[0.12] pt-3">
+          <div className="flex items-baseline justify-between gap-2">
+            <Title className="caption min-w-0 text-balance text-ink transition-opacity duration-[var(--dur-feedback)] group-hover:opacity-70">
+              {drink.name}
+            </Title>
             {drink.mood && moodLabel && (
-              <span
-                title={moodLabel}
-                className="inline-flex shrink-0 items-center gap-1.5 text-[11px] font-medium text-note"
-              >
-                <span aria-hidden className="size-2 rounded-full" style={{ backgroundColor: moodHex }} />
-                <span className="max-sm:hidden">{moodLabel}</span>
+              <span className="shrink-0 text-[11px] tracking-[0.02em] text-note max-sm:hidden">
+                {moodLabel}
               </span>
             )}
           </div>
+          {drink.altName && drink.altName !== drink.name && (
+            <p className="mt-0.5 truncate text-[0.75rem] tracking-[0.01em] text-note/85">{drink.altName}</p>
+          )}
+          <p className="mt-auto truncate pt-2 text-[0.75rem] text-note">{meta}</p>
         </div>
       </Link>
 
-      <div className="absolute top-5.5 right-5.5 z-20 sm:top-7 sm:right-7">
+      <div className="absolute top-3 right-3 z-20">
         <FavoriteButton
           drink={{
             slug: drink.slug,
@@ -105,7 +99,6 @@ export function CocktailCard({
           saveLabel={saveLabel}
           savedLabel={savedLabel}
           quiet
-          className="bg-surface/90 shadow-none hover:bg-desk"
         />
       </div>
     </div>

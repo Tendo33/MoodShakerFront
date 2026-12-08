@@ -6,11 +6,7 @@ import { Maximize2, X } from "lucide-react";
 import type { Mood } from "@/lib/domain/vocabulary";
 import { moodColor } from "@/lib/moods";
 
-/**
- * Apple Store-style full-resolution studio photo lightbox for the Cocktail
- * Detail page: unobtrusive zoom trigger on the studio bay opens a pure-light
- * full-bleed inspection sheet with Esc / backdrop dismiss.
- */
+/** Full-resolution museum inspection sheet for cocktail specimen stills. */
 export function SpecimenLightbox({
   src,
   alt,
@@ -28,16 +24,16 @@ export function SpecimenLightbox({
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
-  const [open, setOpen] = useState(false);
+  // Keep image mounted once opened so closing the native <dialog> never flashes a blank frame.
+  const [everOpened, setEverOpened] = useState(false);
 
   function openLightbox() {
-    setOpen(true);
+    setEverOpened(true);
     dialogRef.current?.showModal();
     dialogRef.current?.focus({ preventScroll: true });
   }
 
   function closeLightbox() {
-    setOpen(false);
     dialogRef.current?.close();
   }
 
@@ -48,22 +44,21 @@ export function SpecimenLightbox({
         data-no-print
         onClick={openLightbox}
         aria-label={zoomLabel}
-        className="absolute bottom-4 left-4 z-20 grid size-9 place-items-center rounded-full bg-white/88 text-note shadow-[0_2px_10px_rgba(0,0,0,0.06)] ring-1 ring-black/[0.04] backdrop-blur-md transition-[background-color,color,scale,opacity] duration-[var(--dur-feedback)] hover:bg-white hover:text-ink active:scale-95"
+        className="absolute bottom-3 left-3 z-20 grid size-8.5 place-items-center rounded-[2px] border border-ink/18 bg-elevated/65 text-ink/75 backdrop-blur-sm transition-[background-color,border-color,color,scale] duration-[var(--dur-feedback)] hover:border-ink/40 hover:bg-elevated/95 hover:text-ink active:scale-95 active:duration-[var(--dur-press)]"
       >
-        <Maximize2 className="size-3.5" strokeWidth={1.75} aria-hidden />
+        <Maximize2 className="size-3.5" strokeWidth={1.5} aria-hidden />
       </button>
 
       <dialog
         ref={dialogRef}
         tabIndex={-1}
         aria-labelledby={titleId}
-        onClose={() => setOpen(false)}
-        className="m-auto w-[min(40rem,calc(100vw-2rem))] overflow-hidden rounded-[32px] border border-black/[0.08] bg-white p-5 text-ink shadow-[0_32px_96px_rgba(0,0,0,0.22)] outline-none backdrop:bg-black/45 sm:p-7"
+        className="m-auto w-[min(42rem,calc(100vw-2rem))] overflow-hidden rounded-[2px] border border-ink/20 bg-elevated p-5 text-ink shadow-[0_32px_96px_rgba(18,18,17,0.22)] outline-none backdrop:bg-night/55 sm:p-7"
         {...({ closedby: "any" } as HTMLAttributes<HTMLDialogElement>)}
       >
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex items-start justify-between gap-4 border-b border-ink/[0.12] pb-4">
           <div className="min-w-0">
-            <h2 id={titleId} className="truncate font-display text-[1.125rem] font-semibold tracking-[-0.018em] text-ink">
+            <h2 id={titleId} className="truncate font-display text-[1.375rem] font-medium text-ink">
               {alt}
             </h2>
             {subtitle && <p className="mt-0.5 truncate text-xs text-note">{subtitle}</p>}
@@ -72,18 +67,18 @@ export function SpecimenLightbox({
             type="button"
             onClick={closeLightbox}
             aria-label={closeLabel}
-            className="grid size-8 shrink-0 place-items-center rounded-full bg-surface text-note transition-colors hover:bg-desk hover:text-ink"
+            className="grid size-8 shrink-0 place-items-center rounded-[2px] border border-ink/18 text-note transition-[border-color,color,scale] duration-[var(--dur-feedback)] hover:border-ink/45 hover:text-ink active:scale-95 active:duration-[var(--dur-press)]"
           >
-            <X className="size-4" strokeWidth={1.75} />
+            <X className="size-4" strokeWidth={1.5} />
           </button>
         </div>
 
         <div
-          className="studio-plinth relative mx-auto mt-5 aspect-square w-full max-w-[min(32rem,calc(100dvh-13rem))] overflow-hidden rounded-[24px]"
+          className="studio-plinth relative mx-auto mt-5 aspect-square w-full max-w-[min(32rem,calc(100dvh-13rem))] overflow-hidden rounded-[2px]"
           style={{ "--plinth-mood": moodColor(mood) } as CSSProperties}
         >
-          <span aria-hidden className="glass-shadow absolute inset-x-[20%] bottom-[8%] h-[5.5%]" />
-          {open && (
+          <span aria-hidden className="glass-shadow absolute inset-x-[24%] bottom-[12%] h-[4%]" />
+          {everOpened && (
             <Image
               src={src}
               alt={alt}
@@ -91,7 +86,7 @@ export function SpecimenLightbox({
               unoptimized
               loading="eager"
               sizes="(min-width: 768px) 512px, 90vw"
-              className="specimen p-2"
+              className="specimen p-4"
             />
           )}
         </div>

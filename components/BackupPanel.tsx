@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Download, Upload } from "lucide-react";
-import { swap } from "@/lib/motion";
+import { notice, swap } from "@/lib/motion";
 import { Button } from "@/components/action-button";
 import { exportDrinks, importDrinks } from "@/lib/client";
 import type { Dictionary } from "@/lib/dictionaries";
@@ -61,7 +61,11 @@ export function BackupPanel({
     if (!result.ok) {
       setMessage({ text: result.reason === "storage" ? labels.storage : labels.invalid, error: true });
     } else if (result.added > 0) {
-      setMessage({ text: labels.imported.replace("{n}", String(result.added)), error: false });
+      const formatted =
+        result.added === 1 && labels.imported === "Added {n} drinks"
+          ? "Added 1 drink"
+          : labels.imported.replace("{n}", String(result.added));
+      setMessage({ text: formatted, error: false });
     } else {
       setMessage({ text: labels.importedNone, error: false });
     }
@@ -78,21 +82,40 @@ export function BackupPanel({
       <div className="space-y-1">
         {mode === "full" && <h3 className="label text-[0.9375rem] text-ink">{labels.title}</h3>}
         <p className="measure text-small text-note">{mode === "full" ? labels.note : labels.importHint}</p>
-        {mode === "import" && message && (
-          <p role="status" className={`pt-1 text-small ${message.error ? "font-medium text-destructive" : "text-note"}`}>
-            {message.text}
-          </p>
+        {mode === "import" && (
+          <div className="min-h-5 pt-1">
+            <AnimatePresence initial={false} mode="wait">
+              {message && (
+                <motion.p
+                  key={message.text}
+                  role={message.error ? "alert" : "status"}
+                  {...notice()}
+                  className={`text-small ${message.error ? "font-medium text-destructive" : "text-note"}`}
+                >
+                  {message.text}
+                </motion.p>
+              )}
+            </AnimatePresence>
+          </div>
         )}
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2.5">
         {mode === "full" && (
           <Button type="button" variant="secondary" size="lg" onClick={exportFile}>
-            <Download className="size-4 text-note" strokeWidth={1.65} aria-hidden />
+            <Download className="size-4 text-note" strokeWidth={1.5} aria-hidden />
             {labels.export}
           </Button>
         )}
-        <Button type="button" variant="secondary" size="lg" onClick={() => input.current?.click()}>
-          <Upload className="size-4 text-note" strokeWidth={1.65} aria-hidden />
+        <Button
+          type="button"
+          variant="secondary"
+          size="lg"
+          onClick={() => {
+            setMessage(null);
+            input.current?.click();
+          }}
+        >
+          <Upload className="size-4 text-note" strokeWidth={1.5} aria-hidden />
           {labels.import}
         </Button>
         <input
@@ -108,7 +131,7 @@ export function BackupPanel({
         />
       </div>
       {mode === "full" && (
-        <p role="status" className="min-h-6 text-small">
+        <p role={message?.error ? "alert" : "status"} className="min-h-6 text-small">
           <AnimatePresence initial={false} mode="wait">
             <motion.span
               key={message?.text ?? "quiet"}

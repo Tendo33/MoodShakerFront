@@ -136,6 +136,7 @@ export interface Dictionary {
     | "timerDone"
     | "stepDone"
     | "stepsProgress"
+    | "resetSteps"
     | "copyIngredients"
     | "ingredientsCopied"
     | "keepAwake"
@@ -215,7 +216,10 @@ export interface Dictionary {
     | "myBarCount",
     string
   >;
-  detail: Record<"back" | "pouredFor" | "shakeYours" | "more" | "moreForMood" | "stamp" | "copyLink" | "copied", string>;
+  detail: Record<
+    "back" | "pouredFor" | "shakeYours" | "more" | "moreForMood" | "stamp" | "copyLink" | "copied" | "inspectPhoto",
+    string
+  >;
   footer: { disclaimer: string; credit: string };
   bar: {
     button: string;
@@ -233,10 +237,13 @@ export interface Dictionary {
     pantryExplore: string;
     saveDrink: string;
     savedDrink: string;
+    removeSaved: string;
     makeWithBar: string;
     inYourBar: string;
     loadPantry: string;
     pantryLoaded: string;
+    saveToPantry: string;
+    pantrySaved: string;
     stockPantry: string;
     madeIt: string;
     madeCount: string;
@@ -262,6 +269,7 @@ export interface Dictionary {
     prev: string;
     next: string;
     finish: string;
+    restart: string;
     cheersTitle: string;
     cheersBody: string;
     ingredientsShow: string;

@@ -50,7 +50,6 @@ export default async function CocktailPage({ params }: PageProps<"/[lang]/cockta
   const toSummaries = (rows: DrinkRow[]) =>
     rows.filter((other) => other.id !== row.id).map((other) => summarize(other, locale));
 
-  // Fetch same-mood & fallback recommendations in parallel (both hit O(1)/O(k) catalog cache).
   const [sameMood, allRecent] = await Promise.all([
     mood ? orEmpty(listPublishedDrinks({ mood, limit: 5 }).then((p) => toSummaries(p.drinks)), "cocktail") : Promise.resolve([]),
     orEmpty(listPublishedDrinks({ limit: 12 }).then((p) => toSummaries(p.drinks)), "cocktail"),
@@ -77,18 +76,18 @@ export default async function CocktailPage({ params }: PageProps<"/[lang]/cockta
         note={closestStrongGlass(row.order) ? dict.drink.closestStrong : undefined}
         breadcrumb={
           <nav aria-label={dict.nav.menu} className="flex flex-wrap items-center gap-2 text-xs text-note">
-            <Link href={localizePath("/gallery", locale)} className="inline-flex items-center gap-1 font-medium text-note transition-colors hover:text-ink">
-              <span aria-hidden>‹</span>
+            <Link href={localizePath("/gallery", locale)} className="inline-flex items-center gap-1.5 font-medium text-note transition-colors hover:text-ink">
+              <span aria-hidden>←</span>
               <span>{dict.nav.menu}</span>
             </Link>
             {mood && (
               <>
-                <span aria-hidden className="text-black/20">/</span>
+                <span aria-hidden className="text-ink/25">/</span>
                 <Link
                   href={`${localizePath("/gallery", locale)}?mood=${mood}`}
                   className="inline-flex items-center gap-1.5 font-medium text-note transition-colors hover:text-ink"
                 >
-                  <span aria-hidden className="size-1.5 rounded-full" style={{ backgroundColor: MOOD_COLORS[mood] }} />
+                  <span aria-hidden className="size-2 rounded-[1px] ring-1 ring-ink/10" style={{ backgroundColor: MOOD_COLORS[mood] }} />
                   <span>{dict.options.moods[mood].label}</span>
                 </Link>
               </>
@@ -111,13 +110,14 @@ export default async function CocktailPage({ params }: PageProps<"/[lang]/cockta
           />
         }
         actions={
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-3.5">
             <div className="flex flex-wrap items-center gap-2.5">
               <Button
                 render={<Link href={`${localizePath("/questions", locale)}${mood ? `?mood=${mood}` : ""}`} />}
-                className="h-11 px-6 text-[0.9375rem]"
+                className="min-h-11 px-6 text-[0.9375rem]"
               >
-                {dict.detail.shakeYours}
+                <span>{dict.detail.shakeYours}</span>
+                <span aria-hidden className="arrow">→</span>
               </Button>
               <ShareCardButton
                 recipe={recipe}
@@ -131,14 +131,14 @@ export default async function CocktailPage({ params }: PageProps<"/[lang]/cockta
             {mood && (
               <p className="text-small">
                 <Link href={`${localizePath("/gallery", locale)}?mood=${mood}`} className="link font-medium">
-                  {format(dict.detail.pouredFor, { mood: dict.options.moods[mood].label })} ›
+                  {format(dict.detail.pouredFor, { mood: dict.options.moods[mood].label })} →
                 </Link>
               </p>
             )}
           </div>
         }
         more={
-          <section className="sheet mt-16 border-t border-black/[0.08] pt-12 sm:mt-20 sm:pt-16" aria-labelledby="more-heading">
+          <section className="sheet mt-20 border-t border-ink/[0.12] pt-14 sm:mt-24 sm:pt-16" aria-labelledby="more-heading">
             <div className="flex flex-wrap items-baseline justify-between gap-4">
               <motion.h2 {...reveal(0)} id="more-heading" className="text-section text-ink">
                 {mood && onlySameMood
@@ -146,10 +146,10 @@ export default async function CocktailPage({ params }: PageProps<"/[lang]/cockta
                   : dict.detail.more}
               </motion.h2>
               <Link href={localizePath("/gallery", locale)} className="link group/link py-2 text-small font-medium">
-                {dict.detail.back} <span aria-hidden className="arrow">›</span>
+                {dict.detail.back} <span aria-hidden className="arrow">→</span>
               </Link>
             </div>
-            <ul className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-6">
+            <ul className="mt-8 grid grid-cols-2 gap-x-4 gap-y-9 lg:grid-cols-4 lg:gap-x-6">
               {others.map((other, index) => (
                 <motion.li key={other.slug} {...reveal(index)} className="min-w-0">
                   <CocktailCard

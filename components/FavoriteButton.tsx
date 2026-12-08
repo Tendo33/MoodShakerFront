@@ -4,10 +4,10 @@ import * as motion from "motion/react-client";
 import { useReducedMotion } from "motion/react";
 import { Heart } from "lucide-react";
 import { toggleFavorite, useFavorites, type FavoriteDrink } from "@/lib/bar-store";
-import { DUR, EASE_OUT } from "@/lib/motion";
+import { SPRING_TACTILE } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
-/** Apple tactile bookmark button with spring heart-pop state feedback synced to My Bar. */
+/** Architectural bookmark toggle synced with My Bar — interruptible spring heart physics. */
 export function FavoriteButton({
   drink,
   saveLabel,
@@ -35,13 +35,19 @@ export function FavoriteButton({
 
   const icon = (
     <motion.span
-      key={saved ? "saved" : "unsaved"}
       initial={false}
-      animate={!reduce && saved ? { scale: [1, 1.26, 1] } : { scale: 1 }}
-      transition={{ duration: DUR.feedback, ease: EASE_OUT }}
+      animate={reduce ? { scale: 1 } : { scale: saved ? [0.86, 1.18, 1] : 1 }}
+      transition={reduce ? { duration: 0 } : SPRING_TACTILE}
       className="inline-flex"
     >
-      <Heart className={cn("size-4", saved && "fill-current")} strokeWidth={1.65} aria-hidden />
+      <Heart
+        className={cn(
+          "size-3.5 transition-[fill,stroke] duration-[var(--dur-feedback)] ease-out",
+          saved && "fill-current",
+        )}
+        strokeWidth={1.55}
+        aria-hidden
+      />
     </motion.span>
   );
 
@@ -52,14 +58,14 @@ export function FavoriteButton({
         aria-pressed={saved}
         onClick={handleClick}
         className={cn(
-          "inline-flex h-11 items-center gap-2 rounded-full border px-4 text-[0.9375rem] font-medium transition-[background-color,border-color,color,scale] duration-[var(--dur-feedback)] ease-out active:scale-[0.97] active:duration-[var(--dur-press)]",
+          "inline-flex min-h-11 items-center gap-2 rounded-[2px] border px-4 text-[0.9375rem] font-medium transition-[background-color,border-color,color,scale] duration-[var(--dur-feedback)] ease-out active:scale-[0.98] active:duration-[var(--dur-press)]",
           saved
-            ? "border-[#ff3b30]/25 bg-[#ff3b30]/[0.07] text-[#d70015]"
-            : "border-black/[0.14] bg-white text-ink hover:border-black/[0.24] hover:bg-surface",
+            ? "border-destructive/35 bg-destructive/[0.06] text-destructive"
+            : "border-ink/22 bg-elevated text-ink hover:border-ink/48 hover:bg-surface",
           className,
         )}
       >
-        <span className={saved ? "text-[#ff3b30]" : "text-note"}>{icon}</span>
+        <span className={saved ? "text-destructive" : "text-note"}>{icon}</span>
         <span>{saved ? savedLabel : saveLabel}</span>
       </button>
     );
@@ -73,16 +79,16 @@ export function FavoriteButton({
       aria-label={saved ? savedLabel : saveLabel}
       onClick={handleClick}
       className={cn(
-        "grid size-9 place-items-center rounded-full transition-[background-color,color,opacity,scale,box-shadow] duration-[var(--dur-feedback)] ease-out active:scale-90 active:duration-[var(--dur-press)]",
+        "grid size-8.5 place-items-center rounded-[2px] border transition-[background-color,border-color,color,opacity,scale] duration-[var(--dur-feedback)] ease-out active:scale-95 active:duration-[var(--dur-press)]",
         dark
           ? saved
-            ? "bg-[#ff3b30]/20 text-[#ff453a]"
-            : "bg-white/[0.1] text-white/80 hover:bg-white/[0.18] hover:text-white"
+            ? "border-destructive/50 bg-destructive/20 text-[#f87171]"
+            : "border-white/18 bg-black/25 text-ivory/80 hover:border-white/40 hover:text-ivory"
           : saved
-            ? "bg-white text-[#ff3b30] opacity-100 shadow-[0_2px_10px_rgba(0,0,0,0.08)]"
+            ? "border-ink/25 bg-elevated/95 text-destructive opacity-100"
             : cn(
-                "bg-white/85 text-note shadow-[0_2px_8px_rgba(0,0,0,0.06)] backdrop-blur-md hover:bg-white hover:text-ink",
-                quiet && "lg:opacity-0 lg:group-hover:opacity-100 lg:focus-visible:opacity-100 hover:opacity-100",
+                "border-ink/18 bg-elevated/65 text-ink/75 backdrop-blur-sm hover:border-ink/40 hover:bg-elevated/95 hover:text-ink",
+                quiet && "lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100 lg:focus-visible:opacity-100 hover:opacity-100",
               ),
         className,
       )}

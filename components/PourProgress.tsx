@@ -3,7 +3,10 @@
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 
-/** Wait progress rail: eases asymptotically, closing to 100% only when done. */
+/**
+ * Razor-thin architectural wait rail: begins moving immediately on mount and
+ * eases asymptotically toward 94%, closing smoothly to 100% on completion.
+ */
 export function PourProgress({
   done = false,
   seconds = 30,
@@ -18,7 +21,13 @@ export function PourProgress({
   className?: string;
 }) {
   const [own, setOwn] = useState(0);
+  const [started, setStarted] = useState(false);
   const elapsed = shared ?? own;
+
+  useEffect(() => {
+    const raf = window.requestAnimationFrame(() => setStarted(true));
+    return () => window.cancelAnimationFrame(raf);
+  }, []);
 
   useEffect(() => {
     if (done || shared !== undefined) return;
@@ -26,19 +35,20 @@ export function PourProgress({
     return () => window.clearInterval(timer);
   }, [done, shared]);
 
-  const value = done ? 100 : 94 * (1 - Math.exp(-elapsed / seconds));
-
+  // Lead by +1s once mounted so the linear 1000ms sweep glides immediately without a 1s dead stall.
+  const effectiveElapsed = started ? elapsed + 1 : elapsed;
+  const value = done ? 100 : Math.max(started ? 3 : 0, 94 * (1 - Math.exp(-effectiveElapsed / seconds)));
   const scale = Math.max(0, Math.min(1, value / 100));
 
   return (
     <div
       aria-hidden
-      className={cn("h-1.5 w-full overflow-hidden rounded-full", inverted ? "bg-white/15" : "bg-black/[0.08]", className)}
+      className={cn("h-[2px] w-full overflow-hidden", inverted ? "bg-ivory/15" : "bg-ink/[0.12]", className)}
     >
       <div
         className={cn(
-          "h-full w-full origin-left rounded-full transition-transform",
-          inverted ? "bg-white" : "bg-brand",
+          "h-full w-full origin-left transition-transform",
+          inverted ? "bg-ivory" : "bg-ink",
           done ? "duration-[var(--dur-feedback)] ease-out" : "duration-1000 ease-linear",
         )}
         style={{ transform: `scaleX(${scale})` }}

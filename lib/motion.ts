@@ -40,6 +40,11 @@ export const EASE_IN: [number, number, number, number] = [0.4, 0, 1, 1];
 /** Symmetric loops and the plinth crossfade. */
 export const EASE_IN_OUT: [number, number, number, number] = [0.65, 0, 0.35, 1];
 
+/** Critically-damped tactile spring for micro-controls, hearts, and segmented thumbs (zero rubbery bounce). */
+export const SPRING_TACTILE = { type: "spring" as const, stiffness: 520, damping: 34, mass: 0.8 };
+/** Critically-damped architectural spring for spatial layout glides and active selection indicators. */
+export const SPRING_SETTLE = { type: "spring" as const, stiffness: 360, damping: 34, mass: 1 };
+
 /** The beat between items that arrive together. Nothing leaves in a stagger. */
 export const BEAT = 0.04;
 /**
@@ -71,7 +76,7 @@ export function reveal(index = 0) {
     ...TAG,
     initial: { opacity: 0, y: RISE },
     whileInView: { opacity: 1, y: 0 },
-    viewport: { once: true, margin: "0px 0px 10% 0px" },
+    viewport: { once: true, amount: "some" as const },
     transition: { duration: DUR.enter, delay: stagger(index, 3), ease: EASE_OUT },
   };
 }
@@ -82,7 +87,7 @@ export function revealPicture(index = 0) {
     ...TAG,
     initial: { opacity: 0, scale: 1.02 },
     whileInView: { opacity: 1, scale: 1 },
-    viewport: { once: true, margin: "0px 0px 10% 0px" },
+    viewport: { once: true, amount: "some" as const },
     transition: { duration: DUR.enter, delay: stagger(index, 3), ease: EASE_OUT },
   };
 }
@@ -96,7 +101,7 @@ export function card(index = 0) {
     ...TAG,
     initial: { opacity: 0, y: RISE },
     whileInView: { opacity: 1, y: 0 },
-    viewport: { once: true, margin: "0px 0px 10% 0px" },
+    viewport: { once: true, amount: "some" as const },
     transition: { duration: DUR.turn, delay: stagger(index, 3), ease: EASE_OUT },
   };
 }
@@ -131,6 +136,39 @@ export function swap() {
     initial: { opacity: 0 },
     animate: { opacity: 1 },
     exit: { opacity: 0, transition: { duration: DUR.exit, ease: EASE_IN } },
+    transition: { duration: DUR.feedback, ease: EASE_OUT },
+  };
+}
+
+/** Icon morph in place: subtle optical scale + opacity on the feedback/exit clock. */
+export function iconSwap() {
+  return {
+    ...TAG,
+    initial: { opacity: 0, scale: 0.84 },
+    animate: { opacity: 1, scale: 1 },
+    exit: { opacity: 0, scale: 0.84, transition: { duration: DUR.exit, ease: EASE_IN } },
+    transition: { duration: DUR.feedback, ease: EASE_OUT },
+  };
+}
+
+/** Tabular counter tick: slides subtly in the causal direction of change. */
+export function numberTick(dir: 1 | -1 = 1) {
+  return {
+    ...TAG,
+    initial: { opacity: 0, y: dir * -NUDGE },
+    animate: { opacity: 1, y: 0 },
+    exit: { opacity: 0, y: dir * NUDGE, transition: { duration: DUR.exit, ease: EASE_IN } },
+    transition: { duration: DUR.feedback, ease: EASE_OUT },
+  };
+}
+
+/** Directional tab-panel crossfade aligned with the sliding tab indicator. */
+export function panelSwitch(dir: 1 | -1 = 1) {
+  return {
+    ...TAG,
+    initial: { opacity: 0, x: dir * NUDGE },
+    animate: { opacity: 1, x: 0 },
+    exit: { opacity: 0, x: -dir * NUDGE, transition: { duration: DUR.exit, ease: EASE_IN } },
     transition: { duration: DUR.feedback, ease: EASE_OUT },
   };
 }

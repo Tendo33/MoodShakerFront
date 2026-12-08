@@ -11,18 +11,18 @@ import { MOODS } from "@/lib/domain/vocabulary";
 import { Button } from "@/components/action-button";
 
 /**
- * Apple-style translucent sticky global navigation bar: ultra-slim 48–52px height,
- * frosted white glass that reveals a crisp hairline on scroll, monochrome vector mark,
- * and zero heavy visual chrome competing with the product photography below.
+ * Architectural Gallery Global Header: 56px warm limestone bar with a razor-thin
+ * 1px bottom rule, fine-stroke coupe monogram, quiet text navigation, and a single
+ * sharp obsidian primary CTA. Zero wrapping down to 320px.
  */
 export function SiteHeader({ locale, dict }: { locale: Locale; dict: Dictionary }) {
   return (
-    <header className="apple-header sticky top-0 z-40 text-ink">
+    <header className="gallery-header sticky top-0 z-40 text-ink">
       <ScrollRule />
-      <div className="mx-auto flex h-11 w-full max-w-[1280px] items-center justify-between gap-1 px-3 sm:h-12 sm:gap-5 sm:px-[clamp(20px,4vw,48px)]">
+      <div className="mx-auto flex h-13 w-full max-w-[1440px] items-center justify-between gap-1.5 px-3 sm:h-14 sm:gap-6 sm:px-[clamp(20px,4vw,48px)]">
         <a
           href="#main"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-2.5 focus:left-4 focus:z-50 focus:rounded-full focus:bg-brand focus:px-4 focus:py-2 focus:text-xs focus:font-medium focus:text-white focus:shadow-lg"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-2.5 focus:left-4 focus:z-50 focus:rounded-[2px] focus:bg-ink focus:px-4 focus:py-2 focus:text-xs focus:font-medium focus:text-elevated"
         >
           {dict.nav.skip}
         </a>
@@ -30,22 +30,22 @@ export function SiteHeader({ locale, dict }: { locale: Locale; dict: Dictionary 
         <Link
           href={localizePath("/", locale)}
           aria-label={dict.nav.home}
-          className="group flex shrink-0 items-center gap-1.5 py-1 whitespace-nowrap text-ink transition-opacity duration-[var(--dur-feedback)] hover:opacity-75 sm:gap-2"
+          className="group flex shrink-0 items-center gap-1.5 py-1 whitespace-nowrap text-ink transition-opacity duration-[var(--dur-feedback)] hover:opacity-70 sm:gap-2.5"
         >
-          <BrandMark className="size-[1.0625rem] shrink-0 text-ink max-[359px]:hidden sm:size-5" />
-          <span className="font-display text-[0.875rem] font-semibold tracking-[-0.022em] text-ink sm:text-[1.0625rem]">
+          <BrandMark className="size-4.5 shrink-0 text-ink max-[359px]:hidden sm:size-[1.1875rem]" />
+          <span className="font-sans text-[0.75rem] font-semibold tracking-[0.06em] uppercase text-ink sm:text-[0.8125rem] sm:tracking-[0.16em]">
             MoodShaker
           </span>
         </Link>
 
-        <nav className="flex shrink-0 items-center gap-0 whitespace-nowrap sm:gap-1.5">
+        <nav className="flex shrink-0 items-center gap-0.5 whitespace-nowrap sm:gap-4">
           <MenuLink href={localizePath("/gallery", locale)}>{dict.nav.menu}</MenuLink>
           <LanguageSwitch locale={locale} label={dict.nav.switchTo} ariaLabel={dict.nav.switchLabel} />
           <MyBarDrawer locale={locale} dict={{ bar: dict.bar, vocab: dict.vocab, backup: dict.backup }} />
           <Button
             render={<Link href={localizePath("/questions", locale)} />}
             size="sm"
-            className="ml-0.5 h-7 shrink-0 px-2.5 text-[0.75rem] sm:ml-1.5 sm:h-8 sm:px-3.5 sm:text-[0.8125rem]"
+            className="ml-0.5 min-h-8 px-2.5 text-[0.75rem] sm:ml-2 sm:min-h-8.5 sm:px-4 sm:text-[0.8125rem]"
           >
             {dict.nav.shake}
           </Button>
@@ -56,60 +56,57 @@ export function SiteHeader({ locale, dict }: { locale: Locale; dict: Dictionary 
 }
 
 /**
- * Serene Apple-style light gray footer: footnote disclaimers above a hairline,
- * structured multi-column directory below, and clean legal colophon.
+ * Architectural Monograph Footer: structured 12-column hairline directory,
+ * calibrated pigment swatch legend, subtle giant wordmark, and colophon.
  */
 export function SiteFooter({ locale, dict }: { locale: Locale; dict: Dictionary }) {
   return (
-    <footer className="mt-16 border-t border-black/[0.08] bg-surface text-ink sm:mt-24">
-      <div className="frame pt-10 pb-10 sm:pt-12 sm:pb-12">
-        {/* Apple-style quiet footnotes */}
-        <div className="space-y-1.5 border-b border-black/[0.08] pb-6 text-[0.75rem] leading-relaxed text-note">
-          <p>{dict.footer.credit}</p>
-          <p>{dict.footer.disclaimer}</p>
-        </div>
-
-        {/* Structured directory */}
-        <div className="grid gap-8 border-b border-black/[0.08] py-8 sm:grid-cols-12">
+    <footer className="mt-20 border-t border-ink/[0.12] bg-canvas text-ink sm:mt-28">
+      <div className="frame pt-12 pb-10 sm:pt-16 sm:pb-12">
+        <div className="grid gap-10 border-b border-ink/[0.12] pb-12 sm:grid-cols-12">
           <div className="sm:col-span-5">
             <Link
               href={localizePath("/", locale)}
-              className="inline-flex items-center gap-2 text-ink transition-opacity hover:opacity-75"
+              className="inline-flex items-center gap-2.5 text-ink transition-opacity hover:opacity-70"
             >
               <BrandMark className="size-4 text-ink" />
-              <span className="font-display text-sm font-semibold tracking-[-0.018em]">MoodShaker</span>
+              <span className="font-sans text-xs font-semibold tracking-[0.16em] uppercase">MoodShaker</span>
             </Link>
-            <p className="mt-3 max-w-[38ch] text-[0.8125rem] leading-relaxed text-note">
+            <p className="mt-4 max-w-[38ch] text-small leading-relaxed text-note">
               {dict.meta.homeDescription}
             </p>
+            <div className="mt-6 space-y-1 text-xs leading-relaxed text-note/80">
+              <p>{dict.footer.credit}</p>
+              <p>{dict.footer.disclaimer}</p>
+            </div>
           </div>
 
-          <div className="sm:col-span-4">
-            <h2 className="text-[0.75rem] font-semibold text-ink">{dict.recipe.mood}</h2>
-            <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2">
+          <div className="sm:col-span-4 sm:border-l sm:border-ink/[0.1] sm:pl-8">
+            <h2 className="eyebrow-mono text-note">{dict.recipe.mood}</h2>
+            <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2.5">
               {MOODS.map((mood) => (
                 <li key={mood}>
                   <Link
                     href={`${localizePath("/gallery", locale)}?mood=${mood}`}
-                    className="inline-flex items-center gap-2 text-[0.8125rem] text-note transition-colors hover:text-ink hover:underline underline-offset-4"
+                    className="group inline-flex items-center gap-2.5 text-small text-note transition-colors hover:text-ink"
                   >
                     <span
                       aria-hidden
-                      className="size-2 shrink-0 rounded-full"
+                      className="size-2.5 shrink-0 rounded-[1px] ring-1 ring-ink/10"
                       style={{ backgroundColor: MOOD_COLORS[mood] }}
                     />
-                    <span>{dict.options.moods[mood].label}</span>
+                    <span className="group-hover:underline underline-offset-4">{dict.options.moods[mood].label}</span>
                   </Link>
                 </li>
               ))}
             </ul>
           </div>
 
-          <div className="sm:col-span-3">
-            <h2 className="text-[0.75rem] font-semibold text-ink">
+          <div className="sm:col-span-3 sm:border-l sm:border-ink/[0.1] sm:pl-8">
+            <h2 className="eyebrow-mono text-note">
               {locale === "cn" ? "探索" : "Explore"}
             </h2>
-            <ul className="mt-3 space-y-2 text-[0.8125rem]">
+            <ul className="mt-4 space-y-2.5 text-small">
               <li>
                 <Link
                   href={localizePath("/questions", locale)}
@@ -146,10 +143,14 @@ export function SiteFooter({ locale, dict }: { locale: Locale; dict: Dictionary 
           </div>
         </div>
 
-        {/* Clean colophon */}
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-4 text-[0.75rem] text-note">
-          <p>Copyright © {new Date().getFullYear()} MoodShaker.</p>
-          <p>{locale === "cn" ? "中英双语 AI 调酒工作室" : "Bilingual AI Mixology Studio"}</p>
+        <div className="mt-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <p aria-hidden className="wordmark leading-none">
+            MoodShaker
+          </p>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-xs text-note">
+            <p>© {new Date().getFullYear()} MoodShaker</p>
+            <p>{locale === "cn" ? "中英双语 AI 调酒工作室" : "Bilingual AI Mixology Studio"}</p>
+          </div>
         </div>
       </div>
     </footer>

@@ -29,7 +29,7 @@ export function CopyLink({ label, done }: { label: string; done: string }) {
       <Button
         type="button"
         variant="secondary"
-        className="h-11 px-4 text-[0.9375rem]"
+        className="min-h-11 px-4 text-[0.9375rem]"
         aria-label={copied ? done : label}
         onClick={() => void copy()}
       >
@@ -37,21 +37,25 @@ export function CopyLink({ label, done }: { label: string; done: string }) {
           <span
             aria-hidden
             className={cn(
-              "col-start-1 row-start-1 inline-flex items-center gap-2 transition-opacity duration-[var(--dur-feedback)]",
-              copied ? "opacity-0 ease-in" : "opacity-100 ease-out",
+              "col-start-1 row-start-1 inline-flex items-center gap-2 transition-[opacity,scale]",
+              copied
+                ? "scale-95 opacity-0 duration-[var(--dur-exit)] ease-in"
+                : "scale-100 opacity-100 duration-[var(--dur-feedback)] ease-out",
             )}
           >
-            <Link2 className="size-4 text-note" strokeWidth={1.65} />
+            <Link2 className="size-3.5 text-note" strokeWidth={1.5} />
             {label}
           </span>
           <span
             aria-hidden
             className={cn(
-              "col-start-1 row-start-1 inline-flex items-center gap-2 transition-opacity duration-[var(--dur-feedback)]",
-              copied ? "opacity-100 ease-out" : "opacity-0 ease-in",
+              "col-start-1 row-start-1 inline-flex items-center gap-2 transition-[opacity,scale]",
+              copied
+                ? "scale-100 opacity-100 duration-[var(--dur-feedback)] ease-out"
+                : "scale-95 opacity-0 duration-[var(--dur-exit)] ease-in",
             )}
           >
-            <Check className="size-4 text-success" strokeWidth={2} />
+            <Check className="size-3.5 text-success" strokeWidth={2} />
             {done}
           </span>
         </span>

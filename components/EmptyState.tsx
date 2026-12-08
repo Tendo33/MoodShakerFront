@@ -14,10 +14,7 @@ export interface Suggestion {
   mood: Mood | null;
 }
 
-/**
- * Clean Apple-style dead end with a centered studio shaker object and
- * curated menu recommendations below.
- */
+/** Architectural empty/dead-end view with studio shaker still and curated menu plates. */
 export function EmptyState({
   title,
   body,
@@ -33,12 +30,12 @@ export function EmptyState({
 }) {
   return (
     <div className="frame py-14 lg:py-20">
-      <div className="grid items-center gap-10 rounded-[28px] bg-white p-8 shadow-[0_2px_16px_rgba(0,0,0,0.03)] ring-1 ring-black/[0.04] sm:p-12 lg:grid-cols-12 lg:p-14">
+      <div className="grid items-center gap-10 border border-ink/[0.14] bg-elevated p-8 sm:p-12 lg:grid-cols-12 lg:p-16">
         <div className="lg:col-span-7">
-          <motion.h1 {...enter(0)} className="title title-measure text-ink">
+          <motion.h1 {...enter(0)} className="headline title-measure text-ink">
             {title}
           </motion.h1>
-          {body && <motion.p {...enter(1)} className="measure mt-4 text-lead text-note">{body}</motion.p>}
+          {body && <motion.p {...enter(1)} className="measure mt-5 text-lead text-note">{body}</motion.p>}
           <motion.div {...enter(2)} className="mt-8 flex flex-wrap gap-3">{children}</motion.div>
         </div>
         <motion.div
@@ -59,7 +56,7 @@ export function EmptyState({
 
       {suggestions.length > 0 && (
         <section className="section-gap" aria-labelledby="suggestions-heading">
-          <motion.h2 {...reveal(0)} id="suggestions-heading" className="text-head text-ink">
+          <motion.h2 {...reveal(0)} id="suggestions-heading" className="text-head border-b border-ink/[0.12] pb-5 text-ink">
             {suggestionsTitle}
           </motion.h2>
           <ul className="mt-8 grid grid-cols-2 gap-x-5 gap-y-10 lg:grid-cols-4 lg:gap-x-6">
@@ -73,7 +70,7 @@ export function EmptyState({
                     sizes="(min-width: 1024px) 22vw, 48vw"
                     className="aspect-[4/5]"
                   />
-                  <p className="caption mt-3.5 text-ink group-hover:text-link">
+                  <p className="caption mt-3.5 border-t border-ink/[0.12] pt-3 text-ink transition-opacity group-hover:opacity-70">
                     {drink.name}
                   </p>
                 </Link>

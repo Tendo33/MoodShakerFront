@@ -2,10 +2,11 @@ import * as motion from "motion/react-client";
 import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import { SlidersHorizontal, X } from "lucide-react";
+import { X } from "lucide-react";
 import { Button } from "@/components/action-button";
 import { GalleryGrid } from "@/components/GalleryGrid";
 import { LinkHint } from "@/components/LinkHint";
+import { MobileFilterDisclosure } from "@/components/MobileFilterDisclosure";
 import { SurpriseModal } from "@/components/SurpriseModal";
 import { listPublishedDrinks } from "@/lib/db/drinks";
 import { getDictionary } from "@/lib/dictionaries";
@@ -43,12 +44,20 @@ function FilterLink({
     <Link
       href={to}
       aria-current={active ? "page" : undefined}
-      className={`relative inline-flex min-h-7.5 items-center gap-1.5 rounded-full px-3 text-[0.8125rem] whitespace-nowrap transition-[background-color,color,box-shadow,scale] duration-[var(--dur-feedback)] ease-out active:scale-[0.96] active:duration-[var(--dur-press)] ${
-        active ? "bg-ink font-medium text-white shadow-[0_2px_6px_rgba(0,0,0,0.14)]" : "text-note hover:bg-surface hover:text-ink"
+      className={`relative inline-flex min-h-8 items-center gap-1.5 px-1.5 text-[0.8125rem] whitespace-nowrap transition-colors duration-[var(--dur-feedback)] ease-out ${
+        active
+          ? "font-semibold text-ink after:absolute after:inset-x-1.5 after:bottom-0 after:h-[1.5px] after:bg-ink"
+          : "text-note hover:text-ink"
       }`}
     >
       <LinkHint />
-      {swatch && <span aria-hidden className="size-1.5 shrink-0 rounded-full" style={{ backgroundColor: swatch }} />}
+      {swatch && (
+        <span
+          aria-hidden
+          className="size-2 shrink-0 rounded-[1px] ring-1 ring-ink/12"
+          style={{ backgroundColor: swatch }}
+        />
+      )}
       {children}
     </Link>
   );
@@ -58,7 +67,12 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/gallery">)
   const { lang } = await params;
   const locale: Locale = isLocale(lang) ? lang : "cn";
   const dict = getDictionary(locale);
-  return pageMetadata({ locale, path: "/gallery", title: dict.meta.galleryTitle, description: dict.meta.galleryDescription });
+  return pageMetadata({
+    locale,
+    path: "/gallery",
+    title: dict.meta.galleryTitle,
+    description: dict.meta.galleryDescription,
+  });
 }
 
 export default async function GalleryPage({ params, searchParams }: PageProps<"/[lang]/gallery">) {
@@ -142,19 +156,16 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
     },
   ];
 
-  const axisLabelWidth = locale === "en" ? "sm:w-20" : "sm:w-14";
+  const axisLabelWidth = locale === "en" ? "sm:w-24" : "sm:w-16";
 
   const filterIndex = (
-    <div className="divide-y divide-black/[0.06]">
-      {axisRows.map((row, idx) => (
-        <div
-          key={row.label}
-          className={`flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-4 ${
-            idx === 0 ? "pb-2" : idx === axisRows.length - 1 ? "pt-2" : "py-2"
-          }`}
-        >
-          <span aria-hidden className={`${axisLabelWidth} shrink-0 text-xs font-semibold text-note`}>{row.label}</span>
-          <nav aria-label={row.label} className="flex flex-wrap gap-1">
+    <div className="divide-y divide-ink/[0.1] border-y border-ink/[0.12]">
+      {axisRows.map((row) => (
+        <div key={row.label} className="flex flex-col gap-1.5 py-2.5 sm:flex-row sm:items-center sm:gap-5">
+          <span aria-hidden className={`${axisLabelWidth} eyebrow-mono shrink-0 text-note`}>
+            {row.label}
+          </span>
+          <nav aria-label={row.label} className="flex flex-wrap gap-x-3 gap-y-1">
             {row.items.map((item) => (
               <FilterLink key={item.key} href={item.href} active={item.active} swatch={item.swatch}>
                 {item.text}
@@ -167,12 +178,19 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
   );
 
   return (
-    <div className="frame pt-7 pb-12 sm:pt-9">
-      <header className="flex flex-col gap-4 pb-5 lg:flex-row lg:items-end lg:justify-between">
-        <motion.h1 {...enter(0)} className="title max-w-4xl text-ink">
-          <span>{dict.gallery.title}{locale === "cn" ? "。" : "."}</span>{" "}
-          <span className="text-note">{dict.gallery.lede}</span>
-        </motion.h1>
+    <div className="frame pt-10 pb-16 sm:pt-14">
+      <header className="flex flex-col gap-5 pb-8 lg:flex-row lg:items-end lg:justify-between">
+        <div>
+          <p className="eyebrow-mono text-note">
+            {locale === "cn" ? "馆藏酒单" : "HOUSE ARCHIVE"}
+          </p>
+          <motion.h1 {...enter(0)} className="headline mt-2 text-ink">
+            {dict.gallery.title}
+          </motion.h1>
+          <motion.p {...enter(1)} className="measure mt-3 text-body text-note">
+            {dict.gallery.lede}
+          </motion.p>
+        </div>
         {drinks.length > 1 && (
           <motion.div {...enter(1)} className="shrink-0">
             <SurpriseModal
@@ -187,60 +205,72 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
 
       <motion.div {...enter(2)}>
         <div className="sm:hidden">
-          <details className="group w-full rounded-[22px] bg-white shadow-[0_2px_12px_rgba(0,0,0,0.03)] ring-1 ring-black/[0.04]">
-            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 text-small font-medium text-ink [&::-webkit-details-marker]:hidden">
-              <span className="inline-flex items-center gap-2">
-                <SlidersHorizontal className="size-4 text-note" strokeWidth={1.65} aria-hidden />
-                <span>{dict.gallery.filter}</span>
-                {activeCount > 0 && <span className="rounded-full bg-brand px-2 py-0.5 text-xs font-semibold text-white num">{activeCount}</span>}
-              </span>
-              <span aria-hidden className="text-base text-note group-open:hidden">+</span>
-              <span aria-hidden className="hidden text-base text-note group-open:inline">−</span>
-            </summary>
-            <div className="border-t border-black/[0.06] px-4 pt-4 pb-5">{filterIndex}</div>
-          </details>
+          <MobileFilterDisclosure label={dict.gallery.filter} activeCount={activeCount}>
+            {filterIndex}
+          </MobileFilterDisclosure>
           {activeChips.length > 0 && (
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-1.5">
                 {activeChips.map((chip) => (
-                  <Link key={chip.label} href={chip.removeHref} className="inline-flex h-7 items-center gap-1.5 rounded-full bg-white px-3 text-xs font-medium text-ink shadow-[0_1px_3px_rgba(0,0,0,0.05)] ring-1 ring-black/[0.05]">
-                    {chip.swatch && <span aria-hidden className="size-1.5 rounded-full" style={{ backgroundColor: chip.swatch }} />}
+                  <Link
+                    key={chip.label}
+                    href={chip.removeHref}
+                    className="relative inline-flex h-7 items-center gap-1.5 rounded-[2px] border border-ink/20 bg-elevated px-2.5 text-xs font-medium text-ink transition-[border-color,scale] duration-[var(--dur-feedback)] active:scale-95 active:duration-[var(--dur-press)]"
+                  >
+                    <LinkHint />
+                    {chip.swatch && <span aria-hidden className="size-2 rounded-[1px]" style={{ backgroundColor: chip.swatch }} />}
                     <span>{chip.label}</span>
-                    <X className="size-3 text-note" strokeWidth={2} aria-hidden />
+                    <X className="size-3 text-note" strokeWidth={1.75} aria-hidden />
                   </Link>
                 ))}
               </div>
-              {filtered && <Link href={href({})} className="link text-xs font-medium">{dict.gallery.reset}</Link>}
+              {filtered && (
+                <Link href={href({})} className="link relative text-xs font-medium">
+                  <LinkHint />
+                  {dict.gallery.reset}
+                </Link>
+              )}
             </div>
           )}
         </div>
 
-        <div className="hidden rounded-[22px] bg-white px-5 py-3.5 shadow-[0_2px_14px_rgba(0,0,0,0.03)] ring-1 ring-black/[0.04] sm:block">
+        <div className="hidden sm:block">
           {filterIndex}
           {filtered && (
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-black/[0.06] pt-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/[0.1] py-3">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs font-medium text-note num">{dict.gallery.filter} · {activeCount}</span>
+                <span className="eyebrow-mono text-note num">{dict.gallery.filter} · {activeCount}</span>
                 {activeChips.map((chip) => (
-                  <Link key={chip.label} href={chip.removeHref} className="inline-flex h-7 items-center gap-1.5 rounded-full bg-surface px-3 text-xs font-medium text-ink transition-colors hover:bg-desk">
-                    {chip.swatch && <span aria-hidden className="size-1.5 rounded-full" style={{ backgroundColor: chip.swatch }} />}
+                  <Link
+                    key={chip.label}
+                    href={chip.removeHref}
+                    className="relative inline-flex h-7 items-center gap-1.5 rounded-[2px] border border-ink/18 bg-elevated px-2.5 text-xs font-medium text-ink transition-[border-color,scale] duration-[var(--dur-feedback)] hover:border-ink/45 active:scale-95 active:duration-[var(--dur-press)]"
+                  >
+                    <LinkHint />
+                    {chip.swatch && <span aria-hidden className="size-2 rounded-[1px]" style={{ backgroundColor: chip.swatch }} />}
                     <span>{chip.label}</span>
-                    <X className="size-3 text-note" strokeWidth={2} aria-hidden />
+                    <X className="size-3 text-note" strokeWidth={1.75} aria-hidden />
                   </Link>
                 ))}
               </div>
-              <Link href={href({})} className="link inline-flex items-center text-small font-medium">{dict.gallery.reset}</Link>
+              <Link href={href({})} className="link relative inline-flex items-center text-xs font-medium">
+                <LinkHint />
+                {dict.gallery.reset}
+              </Link>
             </div>
           )}
         </div>
       </motion.div>
 
       {drinks.length === 0 ? (
-        <motion.div {...enter(0)} className="mt-10 grid items-center gap-10 rounded-[28px] bg-white p-8 shadow-[0_2px_14px_rgba(0,0,0,0.03)] ring-1 ring-black/[0.04] sm:p-12 lg:grid-cols-12">
+        <motion.div
+          {...enter(0)}
+          className="mt-10 grid items-center gap-10 border border-ink/[0.12] bg-elevated p-8 sm:p-12 lg:grid-cols-12"
+        >
           <div className="lg:col-span-6">
             <motion.p {...enter(1)} className="measure text-lead text-ink">{dict.gallery.empty}</motion.p>
             <motion.div {...enter(2)} className="mt-6 flex flex-wrap gap-3">
-              <Button render={<Link href={localizePath("/questions", locale)} />}>{dict.nav.shake}</Button>
+              <Button render={<Link href={localizePath("/questions", locale)} />}>{dict.nav.shake} →</Button>
               {filtered && <Button variant="secondary" render={<Link href={href({})} />}>{dict.gallery.reset}</Button>}
             </motion.div>
           </div>
@@ -262,11 +292,11 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
       )}
 
       {(page.nextCursor || page.prevCursor || cursor) && (
-        <div className="mt-14 flex items-center justify-between gap-4 border-t border-black/[0.08] pt-8">
-          <div className="flex flex-wrap items-center gap-4">
+        <div className="mt-16 flex items-center justify-between gap-4 border-t border-ink/[0.12] pt-8">
+          <div className="flex flex-wrap items-center gap-5">
             {page.prevCursor && (
               <Button variant="secondary" size="lg" render={<Link href={href({ ...keep, cursor: page.prevCursor })} />}>
-                <span aria-hidden>‹</span> {dict.gallery.prev}
+                <span aria-hidden>←</span> {dict.gallery.prev}
                 <LinkHint />
               </Button>
             )}
@@ -274,7 +304,7 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
           </div>
           {page.nextCursor && (
             <Button variant="secondary" size="lg" render={<Link href={href({ ...keep, cursor: page.nextCursor })} />}>
-              {dict.gallery.next} <span className="arrow" aria-hidden>›</span>
+              {dict.gallery.next} <span className="arrow" aria-hidden>→</span>
               <LinkHint />
             </Button>
           )}
