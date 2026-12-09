@@ -20,7 +20,9 @@ services:
       TRUST_CLOUDFLARE: ${TRUST_CLOUDFLARE:-true}
     ports:
       - "${HOST_PORT:-3000}:3000"
-    depends_on: [db]
+    depends_on:
+      db:
+        condition: service_healthy
     restart: unless-stopped
     logging: *logging
 
@@ -32,6 +34,11 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-moodshaker}
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-moodshaker}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
     restart: unless-stopped
     logging: *logging
 

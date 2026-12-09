@@ -1,6 +1,6 @@
 {
   "name": "moodshaker",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "private": true,
   "scripts": {
     "build": "next build",
@@ -56,7 +56,7 @@
       "brace-expansion@>=1.0 <1.1.16": "^1.1.16",
       "browserslist@>=4.0 <4.28.7": "^4.28.7",
       "@esbuild-kit/core-utils>esbuild": "^0.25.0",
-      "minimatch@<11.0.1": "^11.0.1",
+      "minimatch@<11.0.8": "^11.0.8",
       "cross-spawn@<7.1.0": "^7.1.0"
     }
   }

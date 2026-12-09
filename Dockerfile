@@ -11,7 +11,11 @@ RUN pnpm build
 
 FROM node:22-alpine AS runner
 WORKDIR /app
-RUN apk add --no-cache libc6-compat && corepack enable && corepack prepare pnpm@10.9.0 --activate
+ENV COREPACK_HOME=/usr/local/share/corepack
+RUN apk add --no-cache libc6-compat \
+    && corepack enable \
+    && corepack prepare pnpm@10.9.0 --activate \
+    && chmod -R a+rX /usr/local/share/corepack
 
 ENV NODE_ENV=production PORT=3000
 

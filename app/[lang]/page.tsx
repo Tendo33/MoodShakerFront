@@ -22,6 +22,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]">) {
     path: "/",
     title: dict.meta.homeTitle,
     description: dict.meta.homeDescription,
+    absoluteTitle: true,
   });
 }
 
@@ -94,9 +95,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
           <div className="frame">
             <div className="flex flex-col gap-5 border-b border-ink/[0.12] pb-6 lg:flex-row lg:items-end lg:justify-between">
               <div className="max-w-2xl">
-                <p className="eyebrow-mono text-note">
-                  {locale === "cn" ? "馆藏酒单" : "CURATED ARCHIVE"}
-                </p>
+                <p className="eyebrow-mono text-note">{dict.home.archiveEyebrow}</p>
                 <motion.h2 {...reveal(0)} id="menu-title" className="text-head mt-2 text-ink">
                   {dict.home.menuTitle}
                 </motion.h2>
@@ -129,7 +128,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
         <div className="frame grid items-stretch gap-12 lg:grid-cols-12 lg:gap-16">
           <div className="lg:col-span-5">
             <p className="eyebrow-mono text-ivory/55">
-              {locale === "cn" ? `调制方法 · ${dict.home.ctaNote}` : `THE METHOD · ${dict.home.ctaNote}`}
+              {`${dict.home.methodEyebrow} · ${dict.home.ctaNote}`}
             </p>
             <motion.h2 {...reveal(0)} id="steps-title" className="text-head mt-3 text-ivory">
               {dict.home.stepsTitle}
@@ -193,9 +192,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
                   "radial-gradient(circle at 50% 52%, rgba(244, 241, 234, 0.09) 0%, rgba(24, 24, 22, 0) 64%), #181816",
               }}
             >
-              <span className="eyebrow-mono text-ivory/50">
-                {locale === "cn" ? "摇酒壶 · 现调" : "ATELIER SHAKER"}
-              </span>
+              <span className="eyebrow-mono text-ivory/50">{dict.home.shakerEyebrow}</span>
               <div className="relative mx-auto my-6 h-[17rem] w-full max-w-[16rem] transition-[translate,scale] duration-[var(--dur-turn)] ease-out group-hover:-translate-y-1.5 group-hover:scale-[1.02]">
                 <Image
                   src="/stages/shaker.webp"
@@ -316,7 +313,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
               }
             >
               <div className="eyebrow-mono flex items-center justify-between text-ink/70">
-                <span>{locale === "cn" ? "今晚推荐" : "TONIGHT'S POUR"}</span>
+                <span>{dict.home.tonightsPour}</span>
                 <span>{finale.mood ? dict.options.moods[finale.mood].label : ""}</span>
               </div>
               <Link

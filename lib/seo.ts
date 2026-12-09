@@ -15,6 +15,7 @@ export function pageMetadata(options: {
   description: string;
   image?: string | null;
   noIndex?: boolean;
+  absoluteTitle?: boolean;
 }): Metadata {
   // Pages without a picture of their own share the site card (scripts/build-og.mjs).
   const image = options.image ?? "/og.png";
@@ -22,7 +23,7 @@ export function pageMetadata(options: {
   for (const locale of LOCALES) languages[HTML_LANG[locale]] = absoluteUrl(options.path, locale);
 
   return {
-    title: options.title,
+    title: options.absoluteTitle ? { absolute: options.title } : options.title,
     description: options.description,
     alternates: { canonical: absoluteUrl(options.path, options.locale), languages },
     openGraph: {

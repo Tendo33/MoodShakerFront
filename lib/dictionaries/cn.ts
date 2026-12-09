@@ -47,6 +47,10 @@ export const cn: Dictionary = {
     ],
     menuTitle: "酒单",
     menuStatement: "这里的每一杯，都为某个人、某个晚上的心情而调，又被他们留在了酒单上。",
+    archiveEyebrow: "馆藏酒单",
+    methodEyebrow: "调制方法",
+    shakerEyebrow: "摇酒壶 · 现调",
+    tonightsPour: "今晚推荐",
     viewMenu: "看完整酒单",
     closeEyebrow: "今晚的最后一问",
     closeTitle: "轮到你了。",
@@ -263,6 +267,8 @@ export const cn: Dictionary = {
     sortLightFirst: "由淡到烈",
     sortStrongFirst: "由烈到淡",
     myBarCount: "家里可调 {n} 款",
+    archiveEyebrow: "馆藏酒单",
+    pageScopeNote: "当前筛选与搜索作用于本页酒谱",
   },
   detail: {
     back: "返回酒单",
@@ -278,6 +284,8 @@ export const cn: Dictionary = {
   footer: {
     credit: "酒的照片由 AI 生成。",
     disclaimer: "配方由 AI 生成，未必完全准确。请理性饮酒，未成年人请勿饮酒。",
+    explore: "探索",
+    studioLine: "中英双语 AI 调酒工作室",
   },
   bar: {
     button: "我的吧台",

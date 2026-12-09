@@ -46,6 +46,10 @@ export interface Dictionary {
     steps: { title: string; body: string }[];
     menuTitle: string;
     menuStatement: string;
+    archiveEyebrow: string;
+    methodEyebrow: string;
+    shakerEyebrow: string;
+    tonightsPour: string;
     viewMenu: string;
     closeEyebrow: string;
     closeTitle: string;
@@ -213,14 +217,16 @@ export interface Dictionary {
     | "sortDefault"
     | "sortLightFirst"
     | "sortStrongFirst"
-    | "myBarCount",
+    | "myBarCount"
+    | "archiveEyebrow"
+    | "pageScopeNote",
     string
   >;
   detail: Record<
     "back" | "pouredFor" | "shakeYours" | "more" | "moreForMood" | "stamp" | "copyLink" | "copied" | "inspectPhoto",
     string
   >;
-  footer: { disclaimer: string; credit: string };
+  footer: { disclaimer: string; credit: string; explore: string; studioLine: string };
   bar: {
     button: string;
     title: string;

@@ -31,11 +31,13 @@ export function GalleryGrid({
   locale,
   drinks,
   initialMyBar = false,
+  hasMorePages = false,
   dict,
 }: {
   locale: Locale;
   drinks: DrinkSummary[];
   initialMyBar?: boolean;
+  hasMorePages?: boolean;
   dict: Pick<Dictionary, "gallery" | "options" | "vocab" | "bar">;
 }) {
   const [query, setQuery] = useState("");
@@ -215,6 +217,10 @@ export function GalleryGrid({
           </motion.p>
         </div>
       </div>
+
+      {hasMorePages && (trimmed || onlyMyBar || sort !== "default") && (
+        <p className="mt-3 text-xs text-note">{dict.gallery.pageScopeNote}</p>
+      )}
 
       <AnimatePresence mode="wait" initial={false}>
         {filtered.length === 0 ? (

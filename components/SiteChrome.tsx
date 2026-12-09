@@ -103,9 +103,7 @@ export function SiteFooter({ locale, dict }: { locale: Locale; dict: Dictionary 
           </div>
 
           <div className="sm:col-span-3 sm:border-l sm:border-ink/[0.1] sm:pl-8">
-            <h2 className="eyebrow-mono text-note">
-              {locale === "cn" ? "探索" : "Explore"}
-            </h2>
+            <h2 className="eyebrow-mono text-note">{dict.footer.explore}</h2>
             <ul className="mt-4 space-y-2.5 text-small">
               <li>
                 <Link
@@ -132,12 +130,12 @@ export function SiteFooter({ locale, dict }: { locale: Locale; dict: Dictionary 
                 </Link>
               </li>
               <li>
-                <Link
-                  href={localizePath("/", locale === "cn" ? "en" : "cn")}
-                  className="text-note transition-colors hover:text-ink hover:underline underline-offset-4"
-                >
-                  {dict.nav.switchTo}
-                </Link>
+                <LanguageSwitch
+                  locale={locale}
+                  label={dict.nav.switchTo}
+                  ariaLabel={dict.nav.switchLabel}
+                  variant="footer"
+                />
               </li>
             </ul>
           </div>
@@ -149,7 +147,7 @@ export function SiteFooter({ locale, dict }: { locale: Locale; dict: Dictionary 
           </p>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-xs text-note">
             <p>© {new Date().getFullYear()} MoodShaker</p>
-            <p>{locale === "cn" ? "中英双语 AI 调酒工作室" : "Bilingual AI Mixology Studio"}</p>
+            <p>{dict.footer.studioLine}</p>
           </div>
         </div>
       </div>

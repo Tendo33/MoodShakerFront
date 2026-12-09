@@ -398,6 +398,7 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
                                       src={moodImages[mood][0]}
                                       alt=""
                                       fill
+                                      loading="eager"
                                       quality={92}
                                       sizes="(min-width: 1024px) 20vw, (min-width: 640px) 30vw, 45vw"
                                       className="specimen scale-[0.9] p-3 transition-[translate,scale] duration-[var(--dur-turn)] ease-out group-hover:-translate-y-1.5 group-hover:scale-[0.95]"
@@ -930,6 +931,7 @@ function Choice({
           src={image}
           alt=""
           fill
+          loading="eager"
           quality={90}
           sizes={wide ? "(min-width: 640px) 30vw, 100vw" : "(min-width: 1024px) 22vw, 48vw"}
           className="specimen p-2 transition-[translate,scale] duration-[var(--dur-turn)] ease-out group-hover:-translate-y-1 group-hover:scale-[1.04]"

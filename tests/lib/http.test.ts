@@ -47,6 +47,10 @@ describe("getClientIp", () => {
 describe("isSameOrigin", () => {
   it("allows same-host and origin-less requests, rejects others", () => {
     assert.equal(isSameOrigin(request({ host: "moodshaker.de", origin: "https://moodshaker.de" })), true);
+    assert.equal(
+      isSameOrigin(request({ "x-forwarded-host": "moodshaker.de, internal.local", origin: "https://moodshaker.de" })),
+      true,
+    );
     assert.equal(isSameOrigin(request({ host: "moodshaker.de" })), true);
     assert.equal(isSameOrigin(request({ host: "moodshaker.de", origin: "https://evil.example" })), false);
     assert.equal(isSameOrigin(request({ host: "moodshaker.de", origin: "null" })), false);

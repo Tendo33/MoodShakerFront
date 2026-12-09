@@ -92,7 +92,8 @@ export function getClientIp(
 export function isSameOrigin(request: HeaderCarrier): boolean {
   const origin = request.headers.get("origin");
   if (!origin) return true;
-  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
+  const rawHost = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
+  const host = rawHost?.split(",")[0]?.trim();
   try {
     return Boolean(host) && new URL(origin).host === host;
   } catch {

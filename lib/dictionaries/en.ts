@@ -47,6 +47,10 @@ export const en: Dictionary = {
     ],
     menuTitle: "The menu",
     menuStatement: "Every drink here was poured for one person's mood on one night, and they left it on the menu.",
+    archiveEyebrow: "CURATED ARCHIVE",
+    methodEyebrow: "THE METHOD",
+    shakerEyebrow: "ATELIER SHAKER",
+    tonightsPour: "TONIGHT'S POUR",
     viewMenu: "See the whole menu",
     closeEyebrow: "Your turn at the bar",
     closeTitle: "Your turn.",
@@ -263,6 +267,8 @@ export const en: Dictionary = {
     sortLightFirst: "Lightest first",
     sortStrongFirst: "Strongest first",
     myBarCount: "{n} ready in your bar",
+    archiveEyebrow: "HOUSE ARCHIVE",
+    pageScopeNote: "Search and quick filters apply to this page",
   },
   detail: {
     back: "Back to the menu",
@@ -278,6 +284,8 @@ export const en: Dictionary = {
   footer: {
     credit: "Drink photographs are AI-generated.",
     disclaimer: "Recipes are written by AI and may not be perfect. Drink responsibly, and only if you're of legal drinking age.",
+    explore: "Explore",
+    studioLine: "Bilingual AI Mixology Studio",
   },
   bar: {
     button: "My Bar",

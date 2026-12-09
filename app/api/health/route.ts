@@ -10,10 +10,13 @@ export const dynamic = "force-dynamic";
  */
 export async function GET() {
   const startedAt = Date.now();
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     await Promise.race([
       pingDatabase(),
-      new Promise((_, reject) => setTimeout(() => reject(new Error("timed out")), 12_000)),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error("timed out")), 12_000);
+      }),
     ]);
     return Response.json(
       { status: "ok", durationMs: Date.now() - startedAt },
@@ -25,5 +28,7 @@ export async function GET() {
       { status: "unavailable", durationMs: Date.now() - startedAt },
       { status: 503, headers: { "Cache-Control": "no-store" } },
     );
+  } finally {
+    if (timer) clearTimeout(timer);
   }
 }

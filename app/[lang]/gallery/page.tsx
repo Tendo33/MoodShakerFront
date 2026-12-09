@@ -181,9 +181,7 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
     <div className="frame pt-10 pb-16 sm:pt-14">
       <header className="flex flex-col gap-5 pb-8 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <p className="eyebrow-mono text-note">
-            {locale === "cn" ? "馆藏酒单" : "HOUSE ARCHIVE"}
-          </p>
+          <p className="eyebrow-mono text-note">{dict.gallery.archiveEyebrow}</p>
           <motion.h1 {...enter(0)} className="headline mt-2 text-ink">
             {dict.gallery.title}
           </motion.h1>
@@ -287,6 +285,7 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
           locale={locale}
           drinks={drinks}
           initialMyBar={mybar}
+          hasMorePages={Boolean(page.nextCursor || page.prevCursor || cursor)}
           dict={{ gallery: dict.gallery, options: dict.options, vocab: dict.vocab, bar: dict.bar }}
         />
       )}
