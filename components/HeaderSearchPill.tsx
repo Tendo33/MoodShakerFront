@@ -238,7 +238,7 @@ export function HeaderSearchPill({
               </span>
             )}
             <span className="min-w-0">
-              <span className="block truncate text-sm font-semibold text-ink">{item.label}</span>
+              <span className="block truncate font-editorial text-[0.96875rem] font-medium text-ink">{item.label}</span>
               {item.sublabel && <span className="block truncate text-xs text-note">{item.sublabel}</span>}
             </span>
           </span>
@@ -277,15 +277,17 @@ export function HeaderSearchPill({
           MOODSHAKER
         </Link>
       ) : (
-        <div className="hidden w-full max-w-[410px] items-center justify-between gap-2 rounded-full border border-ink/[0.06] bg-surface px-1.5 py-1 pl-3.5 transition-[background-color,box-shadow] duration-[var(--dur-feedback)] hover:bg-desk/75 md:flex">
+        <div className="hidden w-full max-w-[360px] items-center justify-between gap-2 rounded-full border border-ink/[0.085] bg-white/92 px-1.5 py-1 pl-3.5 shadow-[0_1px_2px_rgba(18,18,16,0.03)] transition-[background-color,border-color,box-shadow] duration-[var(--dur-feedback)] hover:border-ink/16 hover:bg-white md:flex">
           <button
             type="button"
             onClick={() => setOpen(true)}
             className="flex min-w-0 flex-1 items-center gap-2 text-left text-[0.8125rem] text-note outline-none"
           >
-            <Search className="size-3.5 shrink-0 text-note/80" strokeWidth={1.75} aria-hidden />
-            <span className="truncate">{dict.gallery.searchPlaceholder}</span>
-            <Kbd className="ml-auto shrink-0 border border-ink/[0.08] bg-white/95 text-[10px] text-note">⌘K</Kbd>
+            <Search className="size-3.5 shrink-0 text-note/80" strokeWidth={1.65} aria-hidden />
+            <span className="truncate">
+              {locale === "cn" ? "快捷搜索与跳转…" : "Quick search & jump…"}
+            </span>
+            <Kbd className="ml-auto shrink-0 border border-ink/[0.08] bg-canvas text-[10px] text-note">⌘K</Kbd>
           </button>
 
           <Tooltip>
@@ -295,7 +297,7 @@ export function HeaderSearchPill({
                   type="button"
                   onClick={jumpRandomMood}
                   aria-label={locale === "cn" ? "按随机心情探索酒单" : "Explore a random mood"}
-                  className="grid size-7 shrink-0 place-items-center rounded-full bg-white shadow-xs transition-transform duration-[var(--dur-feedback)] hover:scale-105 active:scale-95"
+                  className="grid size-7 shrink-0 place-items-center rounded-full border border-ink/[0.06] bg-canvas transition-transform duration-[var(--dur-feedback)] hover:scale-105 active:scale-95"
                 />
               }
             >
@@ -422,7 +424,7 @@ export function HeaderSearchPill({
             )}
           </div>
 
-          <div className="hidden items-center justify-between border-t border-ink/[0.06] bg-surface/50 px-4 py-2 text-[11px] text-note sm:flex">
+          <div className="hidden items-center justify-between border-t border-ink/[0.07] bg-canvas px-4 py-2 text-[11px] text-note sm:flex">
             <span className="inline-flex items-center gap-2">
               <Kbd className="border border-ink/[0.08] bg-white text-[10px]">↑</Kbd>
               <Kbd className="border border-ink/[0.08] bg-white text-[10px]">↓</Kbd>

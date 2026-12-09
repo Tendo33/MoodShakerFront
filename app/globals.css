@@ -203,9 +203,16 @@
 
   .cosmos-plate {
     box-shadow:
-      0 0 0 1px rgb(18 18 16 / 0.065),
-      inset 0 0 0 4px rgb(255 255 255 / 0.94),
-      0 14px 36px -10px rgb(18 18 16 / 0.09);
+      0 0 0 1px rgb(18 18 16 / 0.06),
+      inset 0 1px 0 rgb(255 255 255 / 0.9),
+      0 14px 36px -12px rgb(18 18 16 / 0.085);
+  }
+
+  .cosmos-float-drift {
+    animation: cosmos-drift var(--drift-dur, 10s) var(--ease-in-out) var(--drift-delay, 0s) infinite;
+  }
+  .cosmos-float-drift:hover {
+    animation-play-state: paused;
   }
 
   .cosmos-composer {
@@ -376,6 +383,10 @@
 @keyframes skeleton-pulse {
   0%, 100% { opacity: 0.45; }
   50% { opacity: 0.85; }
+}
+@keyframes cosmos-drift {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -5px; }
 }
 
 @view-transition { navigation: auto; }

@@ -113,23 +113,24 @@ export function HomeMenuGrid({
         </div>
       )}
 
-      {/* Interactive Filter Tabs powered by coss ui (@base-ui/react) Tabs */}
+      {/* Interactive Open Hairline Filter Tabs powered by coss ui (@base-ui/react) Tabs */}
       {availableMoods.length > 1 && (
-        <div className="mt-14 flex flex-wrap items-center justify-between gap-4">
+        <div className="mt-14 flex flex-wrap items-center justify-between gap-4 border-b border-ink/[0.085]">
           <Tabs
             value={filterMood}
             onValueChange={(value) => setFilterMood(value as Mood | "all")}
             className="max-w-full"
           >
             <TabsList
+              variant="underline"
               aria-label={dict.home.moodPrompt}
-              className="no-scrollbar max-w-full justify-start overflow-x-auto rounded-full bg-surface p-1"
+              className="no-scrollbar max-w-full justify-start gap-2 overflow-x-auto bg-transparent p-0"
             >
               {(["all", ...availableMoods] as const).map((code) => (
                 <TabsTab
                   key={code}
                   value={code}
-                  className="rounded-full px-3.5 text-[0.8125rem] data-active:font-semibold"
+                  className="rounded-none px-2.5 pb-3 text-[0.84375rem] data-active:font-semibold"
                 >
                   {code !== "all" && (
                     <span
@@ -146,10 +147,10 @@ export function HomeMenuGrid({
 
           <AnimatePresence initial={false} mode="wait">
             {filterMood !== "all" && (
-              <motion.div key={filterMood} {...notice()}>
+              <motion.div key={filterMood} {...notice()} className="pb-2.5">
                 <Link
                   href={`${localizePath("/gallery", locale)}?mood=${filterMood}`}
-                  className="group/link inline-flex items-center gap-1 text-xs font-semibold text-ink hover:opacity-75"
+                  className="group/link inline-flex items-center gap-1 text-xs font-medium text-ink hover:opacity-75"
                 >
                   <span>{format(dict.home.exploreMood, { mood: dict.options.moods[filterMood].label })}</span>
                   <ArrowRight className="size-3.5 arrow" strokeWidth={1.75} aria-hidden />

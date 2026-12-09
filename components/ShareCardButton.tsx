@@ -147,7 +147,7 @@ export function ShareCardButton({ recipe, imageUrl, mood, slug, dict }: Props) {
           className="max-w-[28rem] overflow-hidden rounded-[24px] border border-ink/[0.08] bg-white p-6 text-ink shadow-2xl"
         >
           <DialogHeader className="p-0">
-            <DialogTitle className="font-sans text-[1.1875rem] font-bold">{t.sharePreview}</DialogTitle>
+            <DialogTitle className="font-editorial text-[1.375rem] font-medium">{t.sharePreview}</DialogTitle>
             <DialogDescription className="text-small text-note">{t.shareHint}</DialogDescription>
           </DialogHeader>
 

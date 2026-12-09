@@ -35,18 +35,18 @@ const noSubscription = () => () => {};
  * plus curated 4-corner slots for mobile so cards never collide with center typography.
  */
 const ORBIT_SLOTS = [
-  { pos: "top-[24px] -left-[22px] w-[134px] h-[168px]", rot: -8, depth: 0.4, ring: "mid", mobile: "" },
-  { pos: "top-[52px] left-[9.5%] w-[142px] h-[156px]", rot: -5, depth: 0.9, ring: "near", mobile: "mob-tl" },
-  { pos: "top-[26px] left-[26%] w-[98px] h-[126px]", rot: 7, depth: 0.3, ring: "far", mobile: "" },
-  { pos: "top-[22px] right-[27%] w-[94px] h-[114px]", rot: -6, depth: 0.25, ring: "far", mobile: "" },
-  { pos: "top-[44px] right-[10%] w-[140px] h-[170px]", rot: 7, depth: 0.95, ring: "near", mobile: "mob-tr" },
-  { pos: "top-[92px] -right-[20px] w-[126px] h-[160px]", rot: -7, depth: 0.5, ring: "mid", mobile: "" },
-  { pos: "top-[42%] left-[2.8%] w-[128px] h-[142px]", rot: 6, depth: 0.7, ring: "mid", mobile: "" },
-  { pos: "top-[40%] right-[3.2%] w-[148px] h-[164px]", rot: -5, depth: 1.0, ring: "near", mobile: "" },
-  { pos: "bottom-[42px] left-[10.5%] w-[144px] h-[160px]", rot: -6, depth: 0.85, ring: "near", mobile: "mob-bl" },
-  { pos: "bottom-[28px] left-[30%] w-[104px] h-[128px]", rot: 8, depth: 0.35, ring: "far", mobile: "" },
-  { pos: "bottom-[32px] right-[28.5%] w-[106px] h-[134px]", rot: -7, depth: 0.35, ring: "far", mobile: "" },
-  { pos: "bottom-[40px] right-[9.5%] w-[140px] h-[170px]", rot: 6, depth: 0.8, ring: "mid", mobile: "mob-br" },
+  { pos: "top-[28px] -left-[26px] w-[124px] h-[156px]", rot: -7, depth: 0.4, ring: "mid", dur: "11.5s", delay: "-1.2s", mobile: "" },
+  { pos: "top-[58px] left-[10.5%] w-[144px] h-[164px]", rot: -4, depth: 0.9, ring: "near", dur: "9.8s", delay: "-4.1s", mobile: "mob-tl" },
+  { pos: "top-[22px] left-[27.5%] w-[98px] h-[126px]", rot: 6, depth: 0.3, ring: "far", dur: "12.4s", delay: "-2.7s", mobile: "" },
+  { pos: "top-[20px] right-[27.5%] w-[96px] h-[120px]", rot: -5, depth: 0.25, ring: "far", dur: "13.1s", delay: "-6.3s", mobile: "" },
+  { pos: "top-[54px] right-[10.5%] w-[142px] h-[168px]", rot: 5, depth: 0.95, ring: "near", dur: "10.2s", delay: "-0.8s", mobile: "mob-tr" },
+  { pos: "top-[94px] -right-[24px] w-[122px] h-[154px]", rot: -6, depth: 0.5, ring: "mid", dur: "11.8s", delay: "-5.5s", mobile: "" },
+  { pos: "top-[43%] left-[2.6%] w-[132px] h-[152px]", rot: 5, depth: 0.7, ring: "mid", dur: "10.8s", delay: "-3.4s", mobile: "" },
+  { pos: "top-[41%] right-[2.8%] w-[148px] h-[170px]", rot: -4, depth: 1.0, ring: "near", dur: "9.5s", delay: "-7.2s", mobile: "" },
+  { pos: "bottom-[42px] left-[10.5%] w-[146px] h-[164px]", rot: -5, depth: 0.85, ring: "near", dur: "10.6s", delay: "-2.1s", mobile: "mob-bl" },
+  { pos: "bottom-[26px] left-[29.5%] w-[104px] h-[130px]", rot: 7, depth: 0.35, ring: "far", dur: "12.8s", delay: "-8.0s", mobile: "" },
+  { pos: "bottom-[28px] right-[29%] w-[106px] h-[134px]", rot: -6, depth: 0.35, ring: "far", dur: "12.2s", delay: "-4.9s", mobile: "" },
+  { pos: "bottom-[40px] right-[10%] w-[142px] h-[168px]", rot: 5, depth: 0.8, ring: "mid", dur: "10.4s", delay: "-1.6s", mobile: "mob-br" },
 ] as const;
 
 const MOBILE_SLOT_CLASSES: Record<string, string> = {
@@ -81,7 +81,9 @@ export function MoodPlinth({
     () => "unwind" as Mood,
   );
   const [picked, setPicked] = useState<Mood | null>(null);
+  const [hoveredMood, setHoveredMood] = useState<Mood | null>(null);
   const mood = picked ?? hourMood;
+  const spotlightMood = hoveredMood ?? picked;
   const heroRef = useRef<HTMLElement | null>(null);
   const cardRefs = useRef<(HTMLAnchorElement | null)[]>([]);
 
@@ -156,12 +158,17 @@ export function MoodPlinth({
           const drink = orbitDrinks[idx];
           if (!drink) return null;
           const mobClass = slot.mobile ? MOBILE_SLOT_CLASSES[slot.mobile] : "max-lg:hidden";
-          const ringDepth =
-            slot.ring === "far"
-              ? "lg:opacity-75 lg:blur-[0.35px] lg:hover:blur-none lg:hover:opacity-100"
-              : slot.ring === "mid"
-                ? "lg:opacity-90 lg:hover:opacity-100"
-                : "lg:opacity-100";
+          const isMatched = Boolean(spotlightMood && drink.mood === spotlightMood);
+          const isDimmed = Boolean(spotlightMood && drink.mood !== spotlightMood);
+          const ringDepth = isMatched
+            ? "lg:opacity-100 lg:blur-none lg:z-15"
+            : isDimmed
+              ? "lg:opacity-42 lg:blur-[0.6px] lg:hover:opacity-100 lg:hover:blur-none"
+              : slot.ring === "far"
+                ? "lg:opacity-78 lg:blur-[0.3px] lg:hover:blur-none lg:hover:opacity-100"
+                : slot.ring === "mid"
+                  ? "lg:opacity-92 lg:hover:opacity-100"
+                  : "lg:opacity-100";
           const tipLabel = drink.mood
             ? `${drink.name} · ${dict.options.moods[drink.mood].label}`
             : drink.name;
@@ -177,7 +184,8 @@ export function MoodPlinth({
                     href={localizePath(`/cocktail/${drink.slug}`, locale)}
                     aria-label={drink.name}
                     className={cn(
-                      "cosmos-plate pointer-events-auto absolute flex items-center justify-center rounded-[18px] p-3 transition-[transform,translate,box-shadow,opacity,filter] duration-[460ms] ease-out hover:z-30 hover:scale-[1.06] hover:shadow-[0_24px_52px_-12px_rgba(18,18,16,0.16)] focus-visible:z-30",
+                      "cosmos-plate pointer-events-auto absolute flex items-center justify-center rounded-[18px] p-2 transition-[transform,translate,box-shadow,opacity,filter] duration-[460ms] ease-out hover:z-30 hover:scale-[1.07] hover:shadow-[0_24px_52px_-12px_rgba(18,18,16,0.16)] focus-visible:z-30",
+                      isMatched && "ring-1 ring-ink/14 shadow-[0_22px_48px_-10px_rgba(18,18,16,0.14)]",
                       slot.pos,
                       ringDepth,
                       mobClass,
@@ -185,13 +193,16 @@ export function MoodPlinth({
                     style={
                       {
                         backgroundColor: MOOD_COLORS[drink.mood ?? "reflect"],
-                        transform: `rotate(${slot.rot}deg)`,
+                        transform: `rotate(${slot.rot}deg)${isMatched ? " scale(1.045)" : ""}`,
                       } as CSSProperties
                     }
                   />
                 }
               >
-                <div className="relative size-[84%]">
+                <div
+                  className="cosmos-float-drift relative size-[90%]"
+                  style={{ "--drift-dur": slot.dur, "--drift-delay": slot.delay } as CSSProperties}
+                >
                   <Image
                     src={drink.imageUrl}
                     alt={drink.name}
@@ -341,6 +352,8 @@ export function MoodPlinth({
                   type="button"
                   aria-pressed={selected}
                   onClick={() => setPicked(code)}
+                  onMouseEnter={() => setHoveredMood(code)}
+                  onMouseLeave={() => setHoveredMood(null)}
                   className={cn(
                     "relative inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-2 text-[0.78125rem] font-medium whitespace-nowrap transition-colors duration-[var(--dur-feedback)] sm:gap-1.5 sm:py-2",
                     locale === "en" ? "sm:px-2.5 sm:text-[0.8125rem]" : "sm:px-3 sm:text-[0.84375rem]",

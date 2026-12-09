@@ -42,9 +42,9 @@ export function Specimen({
   transitionName?: string;
   children?: React.ReactNode;
 }) {
-  const picture = "specimen scale-[0.9] p-3 sm:p-4";
+  const picture = "specimen scale-[0.98] p-2 sm:p-2.5";
   const hover =
-    "transition-[translate,scale] duration-[var(--dur-turn)] ease-out group-hover:-translate-y-1 group-hover:scale-[0.95]";
+    "transition-[translate,scale] duration-[var(--dur-turn)] ease-out group-hover:-translate-y-1 group-hover:scale-[1.03]";
 
   const field = (
     <motion.div

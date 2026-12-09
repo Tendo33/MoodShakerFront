@@ -15,10 +15,10 @@ import { moodColor, moodDot } from "@/lib/moods";
 const WIDTH = 1080;
 const HEIGHT = 1350;
 const PAD = 64;
-const PAPER = "#ffffff";
-const INK = "#0b0b0d";
-const NOTE = "#5c5c63";
-const RULE = "rgba(11, 11, 13, 0.08)";
+const PAPER = "#fcfbf9";
+const INK = "#121210";
+const NOTE = "#62605b";
+const RULE = "rgba(18, 18, 16, 0.085)";
 const HAS_CJK = /[\u3000-\u9fff\uf900-\ufaff]/;
 
 function cssFamily(variable: string, fallback: string): string {
@@ -81,7 +81,7 @@ export async function renderShareCard(
   dict: Pick<Dictionary, "vocab"> & { detail?: Pick<Dictionary["detail"], "stamp">; gallery?: Pick<Dictionary["gallery"], "stamp"> },
   publicUrl?: string | null,
 ): Promise<Blob> {
-  const serif = `${cssFamily("--font-inter", "Inter")}, "PingFang SC", ${cssFamily("--font-noto-sans-sc", "Noto Sans SC")}, sans-serif`;
+  const serif = `${cssFamily("--font-cormorant", "Cormorant Garamond")}, ${cssFamily("--font-noto-serif-sc", "Noto Serif SC")}, "Songti SC", Georgia, serif`;
   const sans = `${cssFamily("--font-inter", "Inter")}, "PingFang SC", ${cssFamily("--font-noto-sans-sc", "Noto Sans SC")}, sans-serif`;
   const mono = `${cssFamily("--font-ticket", "JetBrains Mono")}, ui-monospace, monospace`;
 

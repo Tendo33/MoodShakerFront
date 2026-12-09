@@ -225,7 +225,7 @@ export function GuidedMixMode({
         <div
           className="relative flex h-full flex-col overflow-hidden"
           style={{
-            background: `radial-gradient(circle at 50% 48%, color-mix(in srgb, ${moodDotHex} 14%, transparent) 0%, transparent 52%), #0b0b0d`,
+            background: `radial-gradient(circle at 50% 48%, color-mix(in srgb, ${moodDotHex} 14%, transparent) 0%, transparent 52%), #10100f`,
           }}
         >
           {/* Top 3px continuous darkroom progress bar */}
@@ -242,7 +242,7 @@ export function GuidedMixMode({
           <div className="frame relative z-20 flex h-18 items-center justify-between gap-4">
             <div className="flex min-w-0 items-center gap-3">
               <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ backgroundColor: moodDotHex }} />
-              <h2 id={titleId} className="truncate font-sans text-[0.96875rem] font-semibold text-ivory">
+              <h2 id={titleId} className="truncate font-editorial text-[1.125rem] font-medium text-ivory">
                 {recipe.name}
               </h2>
               {!finished && (
@@ -311,7 +311,7 @@ export function GuidedMixMode({
                         />
                       </svg>
                     </span>
-                    <motion.p {...enter(0)} className="mt-6 font-sans text-[clamp(2rem,4vw,3.25rem)] font-bold leading-tight text-white">
+                    <motion.p {...enter(0)} className="mt-6 font-editorial text-[clamp(2.2rem,4.2vw,3.5rem)] font-medium leading-tight text-white">
                       {dict.guided.cheersTitle}
                     </motion.p>
                     <motion.p {...enter(1)} className="mx-auto mt-4 max-w-[34ch] text-lead text-ivory/65">
@@ -367,11 +367,11 @@ export function GuidedMixMode({
                     <p className="eyebrow-mono num" style={{ color: accentColor }}>
                       {format(dict.guided.stepOf, { n: activeStep.stepNumber, total })}
                     </p>
-                    <p className="mt-5 font-sans text-[clamp(1.75rem,3.4vw,3rem)] font-semibold leading-[1.34] text-pretty text-white">
+                    <p className="mt-5 font-editorial text-[clamp(1.85rem,3.6vw,3.15rem)] font-normal leading-[1.34] text-pretty text-white">
                       {activeStep.description}
                     </p>
                     {activeStep.tips && (
-                      <p className="mx-auto mt-6 max-w-2xl rounded-2xl bg-white/[0.06] px-5 py-3.5 text-base text-ivory/70">
+                      <p className="mx-auto mt-7 max-w-xl border-t border-white/[0.12] pt-4 text-base text-ivory/68">
                         {activeStep.tips}
                       </p>
                     )}

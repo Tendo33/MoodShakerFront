@@ -151,7 +151,7 @@ export function SurpriseModal({
                       loading="eager"
                       quality={92}
                       sizes="400px"
-                      className="specimen p-5"
+                      className="specimen p-3"
                     />
                   </motion.div>
                 )}
@@ -164,9 +164,9 @@ export function SurpriseModal({
                   animate={{ opacity: 1 }}
                   transition={{ duration: DUR.feedback, ease: EASE_OUT }}
                 >
-                  <p className="font-sans text-[1.5rem] font-bold leading-tight text-ink">{picked.name}</p>
+                  <p className="font-editorial text-[1.875rem] font-medium leading-tight text-ink">{picked.name}</p>
                   {picked.altName && picked.altName !== picked.name && (
-                    <p className="mt-1 text-small text-note">{picked.altName}</p>
+                    <p className="mt-1 font-editorial text-[1.0625rem] italic text-note">{picked.altName}</p>
                   )}
                   <p className="mt-2 text-xs text-note">
                     {Array.from(

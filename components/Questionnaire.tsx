@@ -608,10 +608,10 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
                                   type="button"
                                   aria-pressed={active}
                                   onClick={() => toggleQuickNote(chip)}
-                                  className={`inline-flex h-8.5 items-center gap-1.5 rounded-full px-3.5 text-xs font-medium transition-[background-color,color,scale] duration-[var(--dur-feedback)] active:scale-[0.97] ${
+                                  className={`inline-flex h-8.5 items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium transition-[background-color,border-color,color,scale] duration-[var(--dur-feedback)] active:scale-[0.97] ${
                                     active
-                                      ? "bg-ink text-white"
-                                      : "bg-surface text-ink hover:bg-desk"
+                                      ? "border-ink bg-ink text-white"
+                                      : "border-ink/[0.09] bg-white text-ink hover:border-ink/20 hover:bg-surface/60"
                                   }`}
                                 >
                                   {active && <Check className="size-3" strokeWidth={2.2} aria-hidden />}
@@ -627,7 +627,7 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
                             value={draft.notes}
                             onChange={(e) => update({ notes: e.target.value })}
                             placeholder={t.style.notesPlaceholder}
-                            className="mt-3.5 w-full resize-y rounded-[16px] border border-ink/[0.1] bg-surface/65 px-4 py-3 text-body text-ink transition-[background-color,border-color,box-shadow] duration-[var(--dur-feedback)] placeholder:text-note/65 focus:border-ink/35 focus:bg-white focus:shadow-sm focus:outline-none"
+                            className="mt-3.5 w-full resize-y rounded-[16px] border border-ink/[0.1] bg-white px-4 py-3 text-body text-ink shadow-[0_1px_2px_rgba(18,18,16,0.025)] transition-[border-color,box-shadow] duration-[var(--dur-feedback)] placeholder:text-note/60 focus:border-ink/35 focus:shadow-sm focus:outline-none"
                           />
                         </div>
                       </Question>
@@ -942,7 +942,7 @@ function Choice({
     <motion.label
       {...stepEnter(direction, index)}
       onClick={onClick}
-      className={`group relative flex cursor-pointer flex-col overflow-hidden rounded-[18px] border-[1.5px] border-transparent bg-surface p-3.5 transition-[border-color,background-color,box-shadow,transform] duration-[var(--dur-feedback)] ease-out hover:-translate-y-0.5 hover:bg-desk/70 active:scale-[0.985] has-checked:border-ink has-checked:bg-white has-checked:shadow-[0_14px_34px_-8px_rgba(11,11,13,0.12)] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink sm:p-4 ${
+      className={`group relative flex cursor-pointer flex-col overflow-hidden rounded-[18px] border border-ink/[0.08] bg-white p-3.5 shadow-[0_1px_2px_rgba(18,18,16,0.025)] transition-[border-color,background-color,box-shadow,transform] duration-[var(--dur-feedback)] ease-out hover:-translate-y-0.5 hover:border-ink/20 hover:shadow-[0_12px_28px_-10px_rgba(18,18,16,0.09)] active:scale-[0.985] has-checked:border-ink has-checked:ring-1 has-checked:ring-ink has-checked:shadow-[0_16px_36px_-10px_rgba(18,18,16,0.12)] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink sm:p-4 ${
         wide === "skill" ? "max-sm:flex-row max-sm:items-center max-sm:gap-4" : ""
       }`}
     >
@@ -954,7 +954,7 @@ function Choice({
         0{index + 1}
       </span>
       <span
-        className={`relative block overflow-hidden rounded-[12px] bg-white/75 ${
+        className={`relative block overflow-hidden rounded-[12px] bg-canvas ${
           wide === "skill" ? "aspect-[4/3] max-sm:aspect-square max-sm:w-[30%] max-sm:shrink-0" : "aspect-[4/3.1]"
         }`}
       >
@@ -994,7 +994,7 @@ function SpiritToggle({
         aria-pressed={pressed}
         data-pressed={pressed ? "" : undefined}
         onClick={() => onPressedChange(!pressed)}
-        className="group relative flex h-auto w-full min-w-0 cursor-pointer flex-col items-center gap-2 rounded-[14px] border-[1.5px] border-transparent bg-surface p-2.5 pb-3 text-[0.8125rem] font-medium text-ink whitespace-normal transition-[border-color,background-color,box-shadow,scale] duration-[var(--dur-feedback)] ease-out hover:bg-desk/75 active:scale-[0.97] data-pressed:border-ink data-pressed:bg-white data-pressed:font-semibold data-pressed:shadow-sm"
+        className="group relative flex h-auto w-full min-w-0 cursor-pointer flex-col items-center gap-2 rounded-[14px] border border-ink/[0.08] bg-white p-2.5 pb-3 text-[0.8125rem] font-medium text-ink whitespace-normal shadow-[0_1px_2px_rgba(18,18,16,0.025)] transition-[border-color,background-color,box-shadow,scale] duration-[var(--dur-feedback)] ease-out hover:border-ink/20 active:scale-[0.97] data-pressed:border-ink data-pressed:ring-1 data-pressed:ring-ink data-pressed:font-semibold data-pressed:shadow-sm"
       >
         <span className="relative block aspect-[3/4] w-full overflow-hidden rounded-[10px]">
           <MotionImage
@@ -1037,7 +1037,7 @@ function Shaking({
     <div
       className="bg-night text-ivory"
       style={{
-        background: `radial-gradient(circle at 74% 46%, color-mix(in srgb, ${moodDotHex} 20%, transparent) 0%, transparent 52%), #0b0b0d`,
+        background: `radial-gradient(circle at 74% 46%, color-mix(in srgb, ${moodDotHex} 20%, transparent) 0%, transparent 52%), #10100f`,
       }}
     >
       <div className="frame grid min-h-[calc(100svh-4.5rem)] content-center gap-12 py-14 lg:grid-cols-12 lg:items-center" role="status">
@@ -1065,7 +1065,7 @@ function Shaking({
                 role="group"
                 aria-label={printed.name}
               >
-                <motion.p {...enter(0)} className="font-sans text-[1.5rem] font-bold leading-snug text-ivory">
+                <motion.p {...enter(0)} className="font-editorial text-[1.75rem] font-medium leading-snug text-ivory">
                   {printed.name}
                 </motion.p>
                 <ul className="mt-4 space-y-2 border-t border-white/10 pt-4">

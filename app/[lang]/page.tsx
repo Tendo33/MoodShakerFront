@@ -138,23 +138,34 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
           <div className="mt-8 grid grid-cols-1 gap-5 lg:grid-cols-12">
             {/* Lead Nocturnal Atelier Card (7 cols, 2 rows) */}
             <div
-              className="group relative flex min-h-[400px] flex-col justify-between overflow-hidden rounded-[24px] border border-white/[0.08] bg-night p-8 text-white shadow-[0_24px_60px_-16px_rgba(18,18,16,0.28)] sm:p-11 lg:col-span-7 lg:row-span-2"
+              className="group relative flex min-h-[430px] flex-col justify-between overflow-hidden rounded-[24px] border border-white/[0.08] bg-night p-8 text-white shadow-[0_24px_60px_-16px_rgba(18,18,16,0.28)] sm:p-11 lg:col-span-7 lg:row-span-2"
               style={{
                 backgroundImage:
-                  "radial-gradient(circle at 80% 54%, rgba(204, 144, 32, 0.14), transparent 52%), radial-gradient(circle at 20% 90%, rgba(43, 148, 106, 0.11), transparent 48%)",
+                  "radial-gradient(circle at 82% 48%, rgba(204, 144, 32, 0.16), transparent 50%), radial-gradient(circle at 18% 92%, rgba(43, 148, 106, 0.12), transparent 46%)",
               }}
             >
-              <div className="relative z-10 max-w-[390px]">
+              <div className="relative z-10 max-w-[400px]">
                 <p className="eyebrow-mono text-white/50">{dict.home.methodEyebrow}</p>
-                <h3 className="mt-3.5 font-editorial text-[1.9rem] font-medium leading-[1.18] text-white sm:text-[2.35rem]">
-                  {stepOne?.title ?? dict.home.closeTitle}
+                <h3 className="mt-3.5 font-editorial text-[2rem] font-medium leading-[1.16] text-white sm:text-[2.5rem]">
+                  {dict.home.closeTitle}
                 </h3>
                 <p className="mt-4 text-small leading-relaxed text-white/65 sm:text-[0.9375rem]">
-                  {stepOne?.body ?? dict.home.closeBody}
+                  {dict.home.closeBody}
                 </p>
+
+                {stepOne && (
+                  <div className="mt-6 border-t border-white/[0.1] pt-5">
+                    <p className="eyebrow-mono text-white/45">
+                      01 · {stepOne.title}
+                    </p>
+                    <p className="mt-1.5 text-small leading-relaxed text-white/75">
+                      {stepOne.body}
+                    </p>
+                  </div>
+                )}
               </div>
 
-              <div className="relative z-10 mt-9">
+              <div className="relative z-10 mt-8 flex flex-wrap items-center gap-4">
                 <Button
                   render={<Link href={localizePath("/questions", locale)} />}
                   className="bg-white text-ink hover:bg-white/90"
@@ -162,9 +173,12 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
                   <span>{dict.home.cta}</span>
                   <ArrowRight className="size-4 arrow" strokeWidth={1.75} aria-hidden />
                 </Button>
+                <span className="font-mono text-[11px] tracking-[0.08em] text-white/45">
+                  {locale === "cn" ? "约 60 秒 · 免费定制" : "~60 SEC · NO SIGN-UP"}
+                </span>
               </div>
 
-              <div className="pointer-events-none absolute right-4 bottom-2 h-[220px] w-[160px] opacity-40 transition-transform duration-500 ease-out group-hover:-translate-y-1.5 sm:right-8 sm:bottom-5 sm:h-[300px] sm:w-[220px] sm:opacity-95">
+              <div className="pointer-events-none absolute right-2 bottom-4 h-[230px] w-[170px] opacity-35 transition-transform duration-500 ease-out group-hover:-translate-y-1.5 sm:right-6 sm:bottom-6 sm:h-[310px] sm:w-[220px] sm:opacity-95">
                 <Image
                   src="/stages/shaker.webp"
                   alt=""
@@ -176,34 +190,50 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
               </div>
             </div>
 
-            {/* Side Card 02 */}
+            {/* Side Card 02 — Craft & Bilingual Recipe */}
             {stepTwo && (
-              <div className="flex min-h-[192px] flex-col justify-between rounded-[24px] border border-ink/[0.08] bg-white p-7 shadow-[0_1px_2px_rgba(18,18,16,0.03)] sm:p-8 lg:col-span-5">
+              <div className="flex min-h-[205px] flex-col justify-between rounded-[24px] border border-ink/[0.08] bg-white p-7 shadow-[0_1px_2px_rgba(18,18,16,0.03)] sm:p-8 lg:col-span-5">
                 <div className="flex items-center justify-between border-b border-ink/[0.06] pb-3.5">
-                  <p className="eyebrow-mono text-note">STEP 02</p>
-                  <span aria-hidden className="size-1.5 rounded-full bg-ink/25" />
+                  <p className="eyebrow-mono text-note">02 · {stepTwo.title}</p>
+                  <span className="font-mono text-[10.5px] tracking-[0.08em] text-note/70">CN / EN</span>
                 </div>
                 <div className="pt-5">
                   <h3 className="font-editorial text-[1.45rem] font-medium leading-snug text-ink">
-                    {stepTwo.title}
+                    {locale === "cn" ? "中英双语配方与定妆酒单卡" : "Bilingual recipe & studio card"}
                   </h3>
                   <p className="mt-2 text-small leading-relaxed text-note">{stepTwo.body}</p>
+                  <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[10.5px] tracking-[0.06em] text-note/75">
+                    <span>1× / 2× / 4×</span>
+                    <span aria-hidden className="text-ink/20">·</span>
+                    <span>ML / OZ / TBSP</span>
+                    <span aria-hidden className="text-ink/20">·</span>
+                    <span>1080×1350 PNG</span>
+                  </div>
                 </div>
               </div>
             )}
 
-            {/* Side Card 03 */}
+            {/* Side Card 03 — Home Pantry & Darkroom Guided Mix */}
             {stepThree && (
-              <div className="flex min-h-[192px] flex-col justify-between rounded-[24px] border border-ink/[0.08] bg-white p-7 shadow-[0_1px_2px_rgba(18,18,16,0.03)] sm:p-8 lg:col-span-5">
+              <div className="flex min-h-[205px] flex-col justify-between rounded-[24px] border border-ink/[0.08] bg-white p-7 shadow-[0_1px_2px_rgba(18,18,16,0.03)] sm:p-8 lg:col-span-5">
                 <div className="flex items-center justify-between border-b border-ink/[0.06] pb-3.5">
-                  <p className="eyebrow-mono text-note">STEP 03</p>
-                  <span aria-hidden className="size-1.5 rounded-full bg-ink/25" />
+                  <p className="eyebrow-mono text-note">03 · {stepThree.title}</p>
+                  <span className="font-mono text-[10.5px] tracking-[0.08em] text-note/70">
+                    {locale === "cn" ? "暗房跟调" : "GUIDED MODE"}
+                  </span>
                 </div>
                 <div className="pt-5">
                   <h3 className="font-editorial text-[1.45rem] font-medium leading-snug text-ink">
-                    {stepThree.title}
+                    {locale === "cn" ? "家庭酒柜匹配，全屏步进跟调" : "Stock your pantry, pour step by step"}
                   </h3>
                   <p className="mt-2 text-small leading-relaxed text-note">{stepThree.body}</p>
+                  <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[10.5px] tracking-[0.06em] text-note/75">
+                    <span>{locale === "cn" ? "7 款常备基酒" : "7 PANTRY SPIRITS"}</span>
+                    <span aria-hidden className="text-ink/20">·</span>
+                    <span>{locale === "cn" ? "内置步骤计时" : "STEP TIMERS"}</span>
+                    <span aria-hidden className="text-ink/20">·</span>
+                    <span>{locale === "cn" ? "屏幕常亮" : "WAKE LOCK"}</span>
+                  </div>
                 </div>
               </div>
             )}

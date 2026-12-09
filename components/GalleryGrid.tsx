@@ -105,13 +105,13 @@ export function GalleryGrid({
         : format(dict.gallery.resultCount, { n: filtered.length });
 
   return (
-    <div className="mt-8">
-      <div className="flex flex-wrap items-center justify-between gap-3.5 pb-6">
-        <div className="flex flex-1 flex-wrap items-center gap-2.5">
-          <div className="relative w-full sm:max-w-[19rem]">
+    <div className="mt-10">
+      <div className="mb-7 flex flex-wrap items-center justify-between gap-x-5 gap-y-3 border-b border-ink/[0.085] pb-3.5">
+        <div className="flex flex-1 flex-wrap items-center gap-3.5">
+          <div className="relative w-full sm:max-w-[15rem]">
             <Search
-              className="pointer-events-none absolute top-1/2 left-3.5 size-3.5 -translate-y-1/2 text-note"
-              strokeWidth={1.75}
+              className="pointer-events-none absolute top-1/2 left-0 size-3.5 -translate-y-1/2 text-note/75"
+              strokeWidth={1.65}
               aria-hidden
             />
             <input
@@ -125,9 +125,9 @@ export function GalleryGrid({
                   inputRef.current?.blur();
                 }
               }}
-              placeholder={dict.gallery.searchPlaceholder}
+              placeholder={locale === "cn" ? "过滤本页酒单…" : "Filter this list…"}
               aria-label={dict.gallery.searchPlaceholder}
-              className="h-10 w-full rounded-full border border-ink/[0.06] bg-surface pr-9 pl-9 text-small text-ink transition-[background-color,border-color,box-shadow] duration-[var(--dur-feedback)] placeholder:text-note/75 focus:border-ink/25 focus:bg-white focus:shadow-sm focus:outline-none"
+              className="h-9 w-full bg-transparent pr-7 pl-6 text-small text-ink transition-colors duration-[var(--dur-feedback)] placeholder:text-note/65 focus:outline-none"
             />
             <AnimatePresence initial={false} mode="wait">
               {query ? (
@@ -137,33 +137,35 @@ export function GalleryGrid({
                   {...iconSwap()}
                   onClick={() => setQuery("")}
                   aria-label={dict.gallery.clearSearch}
-                  className="absolute top-1/2 right-2.5 grid size-6 -translate-y-1/2 place-items-center rounded-full text-note transition-[color,scale] duration-[var(--dur-feedback)] hover:text-ink active:scale-90"
+                  className="absolute top-1/2 right-0 grid size-6 -translate-y-1/2 place-items-center rounded-full text-note transition-[color,scale] duration-[var(--dur-feedback)] hover:text-ink active:scale-90"
                 >
                   <X className="size-3.5" strokeWidth={1.75} />
                 </motion.button>
               ) : (
-                <span className="pointer-events-none absolute top-1/2 right-2.5 hidden -translate-y-1/2 sm:inline-flex">
-                  <Kbd className="border border-ink/[0.08] bg-white text-[10px] text-note">/</Kbd>
+                <span className="pointer-events-none absolute top-1/2 right-0 hidden -translate-y-1/2 sm:inline-flex">
+                  <Kbd className="border border-ink/[0.09] bg-white text-[10px] text-note">/</Kbd>
                 </span>
               )}
             </AnimatePresence>
           </div>
 
+          <span aria-hidden className="hidden h-4 w-px bg-ink/[0.1] sm:inline-block" />
+
           <button
             type="button"
             aria-pressed={pantry.length > 0 ? onlyMyBar : false}
             onClick={() => (pantry.length === 0 ? openMyBarDrawer("pantry") : setOnlyMyBar((v) => !v))}
-            className={`inline-flex h-10 items-center gap-2 rounded-full px-4 text-[0.8125rem] font-medium whitespace-nowrap transition-[background-color,color,scale] duration-[var(--dur-feedback)] active:scale-[0.97] ${
+            className={`inline-flex h-8.5 items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium whitespace-nowrap transition-[background-color,border-color,color,scale] duration-[var(--dur-feedback)] active:scale-[0.97] ${
               onlyMyBar && pantry.length > 0
-                ? "bg-ink text-white"
-                : "bg-surface text-ink hover:bg-desk"
+                ? "border-ink bg-ink text-white"
+                : "border-ink/[0.09] bg-white text-ink hover:border-ink/20 hover:bg-surface/60"
             }`}
           >
-            <Sparkles className="size-3.5" strokeWidth={1.75} aria-hidden />
+            <Sparkles className="size-3" strokeWidth={1.65} aria-hidden />
             <span>{pantry.length > 0 ? dict.bar.makeWithBar : dict.bar.stockPantry}</span>
             {pantry.length > 0 && (
               <span
-                className={`font-mono text-[11px] leading-none num ${
+                className={`font-mono text-[10.5px] leading-none num ${
                   onlyMyBar ? "text-white/75" : "text-note"
                 }`}
               >
@@ -173,20 +175,21 @@ export function GalleryGrid({
           </button>
         </div>
 
-        <div className="flex max-w-full flex-wrap items-center gap-3.5">
+        <div className="flex max-w-full flex-wrap items-center gap-4">
           {drinks.length > 1 && (
             <Tabs value={sort} onValueChange={(value) => setSort(value as SortMode)}>
               <TabsList
+                variant="underline"
                 aria-label={dict.gallery.sortLabel}
-                className="rounded-full bg-surface p-0.5"
+                className="gap-1 bg-transparent p-0"
               >
-                <TabsTab value="default" size="sm" className="rounded-full px-3 text-xs">
+                <TabsTab value="default" size="sm" className="rounded-none px-2 py-1 text-xs">
                   {dict.gallery.sortDefault}
                 </TabsTab>
-                <TabsTab value="light" size="sm" className="rounded-full px-3 text-xs">
+                <TabsTab value="light" size="sm" className="rounded-none px-2 py-1 text-xs">
                   {dict.gallery.sortLightFirst}
                 </TabsTab>
-                <TabsTab value="strong" size="sm" className="rounded-full px-3 text-xs">
+                <TabsTab value="strong" size="sm" className="rounded-none px-2 py-1 text-xs">
                   {dict.gallery.sortStrongFirst}
                 </TabsTab>
               </TabsList>
@@ -198,7 +201,7 @@ export function GalleryGrid({
             initial={reduce ? false : { opacity: 0.55, y: -2 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: DUR.feedback, ease: EASE_OUT }}
-            className="eyebrow-mono text-note num"
+            className="eyebrow-mono text-note/80 num"
           >
             {countLabel}
           </motion.p>
