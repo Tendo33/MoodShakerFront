@@ -64,10 +64,10 @@ export function DrinkSheet({
   const moodDotHex = mood ? MOOD_DOTS[mood] : MOOD_DOTS.reflect;
 
   return (
-    <article className="bg-white">
+    <article className="bg-canvas">
       <section className={breadcrumb ? "sheet pt-6 sm:pt-9" : "sheet pt-9 sm:pt-12"}>
         {breadcrumb && <div data-no-print className="mb-6 sm:mb-8">{breadcrumb}</div>}
-        <div className="grid items-start gap-10 lg:grid-cols-12 lg:gap-14">
+        <div className="grid items-start gap-10 lg:grid-cols-12 lg:gap-16">
           <div className="mx-auto w-full max-w-[30rem] lg:sticky lg:top-24 lg:col-span-5 lg:max-w-none">
             <Specimen
               src={imageUrl}
@@ -81,7 +81,7 @@ export function DrinkSheet({
               className="aspect-[4/4.7] w-full rounded-[24px] lg:aspect-[4/4.9]"
               badge={
                 moodLabel ? (
-                  <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white/90 px-3 py-1.5 text-xs font-medium text-ink shadow-xs backdrop-blur-md">
+                  <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-ink/[0.06] bg-white/92 px-3 py-1.5 text-xs font-medium text-ink shadow-xs backdrop-blur-md">
                     <span aria-hidden className="size-1.5 rounded-full" style={{ backgroundColor: moodDotHex }} />
                     <span>{moodLabel}</span>
                   </span>
@@ -100,7 +100,7 @@ export function DrinkSheet({
                       closeLabel={dict.bar.close}
                     />
                   )}
-                  <div className="pointer-events-none absolute inset-x-5 bottom-4 flex items-center justify-between font-mono text-[10.5px] tracking-[0.08em] uppercase text-ink/35">
+                  <div className="pointer-events-none absolute inset-x-5 bottom-4 flex items-center justify-between font-mono text-[10px] tracking-[0.12em] uppercase text-ink/40">
                     <span className="truncate">{recipe.servingGlass || "SPECIMEN"}</span>
                     <span className="shrink-0 pr-10 num">{recipe.timeRequired || ""}</span>
                   </div>
@@ -111,95 +111,133 @@ export function DrinkSheet({
           </div>
 
           <div className="lg:col-span-7">
-            <motion.h1 {...enter(1)} tabIndex={-1} className="drink-name text-ink focus:outline-none">
+            <motion.p {...enter(0)} className="eyebrow-mono text-note/75">
+              {locale === "cn" ? "COCKTAIL SPECIMEN · 配方档案" : "COCKTAIL SPECIMEN"}
+            </motion.p>
+
+            <motion.h1 {...enter(1)} tabIndex={-1} className="drink-name mt-2 text-ink focus:outline-none">
               {recipe.name}
             </motion.h1>
 
             {recipe.altName && recipe.altName !== recipe.name && (
-              <motion.p {...enter(1)} className="mt-1.5 text-[0.9375rem] text-note">
+              <motion.p {...enter(1)} className="mt-1.5 font-editorial text-[1.25rem] italic text-note/85">
                 {recipe.altName}
               </motion.p>
             )}
 
-            <motion.p {...enter(2)} className="measure mt-4 text-body leading-relaxed text-note sm:text-[1.0625rem]">
+            <motion.p {...enter(2)} className="measure mt-5 text-body leading-relaxed text-ink/75 sm:text-[1.0625rem]">
               {recipe.description}
             </motion.p>
 
-            {/* Soft Cosmos Spec & Flavor Pills */}
-            <motion.div {...enter(2)} className="mt-5 flex flex-wrap gap-2">
+            {/* Architectural Spec Ledger — replaces pill soup with crisp hairline-ruled specs */}
+            <motion.dl
+              {...enter(2)}
+              className="mt-7 grid grid-cols-2 gap-x-6 gap-y-4 border-y border-ink/[0.09] py-5 sm:grid-cols-4"
+            >
               {moodLabel && mood && (
-                <Link
-                  href={`${localizePath("/gallery", locale)}?mood=${mood}`}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-desk"
-                >
-                  <span aria-hidden className="size-1.5 rounded-full" style={{ backgroundColor: moodDotHex }} />
-                  <span>{moodLabel}</span>
-                </Link>
+                <div>
+                  <dt className="eyebrow-mono text-note/70">{dict.recipe.mood}</dt>
+                  <dd className="mt-1.5 flex items-center text-small font-medium text-ink">
+                    <Link
+                      href={`${localizePath("/gallery", locale)}?mood=${mood}`}
+                      className="group inline-flex items-center gap-1.5 transition-opacity hover:opacity-70"
+                    >
+                      <span aria-hidden className="size-1.5 rounded-full" style={{ backgroundColor: moodDotHex }} />
+                      <span className="group-hover:underline underline-offset-4">{moodLabel}</span>
+                    </Link>
+                  </dd>
+                </div>
               )}
-              {spirit &&
-                (recipe.baseSpirit !== "other" ? (
-                  <Link
-                    href={`${localizePath("/gallery", locale)}?spirit=${recipe.baseSpirit}`}
-                    className="inline-flex items-center rounded-full bg-surface px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-desk"
-                  >
-                    {spirit}
-                  </Link>
-                ) : (
-                  <span className="inline-flex items-center rounded-full bg-surface px-3 py-1.5 text-xs font-medium text-ink">
-                    {spirit}
+
+              {spirit && (
+                <div>
+                  <dt className="eyebrow-mono text-note/70">{dict.recipe.spirit}</dt>
+                  <dd className="mt-1.5 flex items-center text-small font-medium text-ink">
+                    {recipe.baseSpirit !== "other" ? (
+                      <Link
+                        href={`${localizePath("/gallery", locale)}?spirit=${recipe.baseSpirit}`}
+                        className="transition-opacity hover:underline hover:opacity-70 underline-offset-4"
+                      >
+                        {spirit}
+                      </Link>
+                    ) : (
+                      spirit
+                    )}
+                  </dd>
+                </div>
+              )}
+
+              <div>
+                <dt className="eyebrow-mono text-note/70">{dict.recipe.strength}</dt>
+                <dd className="mt-1.5 flex items-center gap-2 text-small font-medium text-ink">
+                  <span>{vocab.alcohol[recipe.alcoholLevel]}</span>
+                  <span aria-hidden className="flex items-center gap-0.5">
+                    {[1, 2, 3].map((bar) => (
+                      <span
+                        key={bar}
+                        className={`h-[3px] w-2.5 rounded-full ${bar <= strengthLevel ? "bg-ink" : "bg-ink/15"}`}
+                      />
+                    ))}
+                  </span>
+                </dd>
+              </div>
+
+              {(recipe.servingGlass || recipe.timeRequired) && (
+                <div>
+                  <dt className="eyebrow-mono text-note/70">
+                    {locale === "cn" ? "杯具 · 耗时" : "SERVE"}
+                  </dt>
+                  <dd className="mt-1.5 flex items-center text-small font-medium text-ink num">
+                    {[recipe.servingGlass, recipe.timeRequired].filter(Boolean).join(" · ")}
+                  </dd>
+                </div>
+              )}
+            </motion.dl>
+
+            {/* Quiet Typographic Flavor Notes — zero badge clutter */}
+            {recipe.flavorProfiles.length > 0 && (
+              <motion.div {...enter(3)} className="mt-4 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-small">
+                <span className="eyebrow-mono mr-2 text-note/70">{dict.recipe.flavor}</span>
+                {recipe.flavorProfiles.map((flavor, idx) => (
+                  <span key={flavor} className="inline-flex items-baseline gap-2">
+                    {idx > 0 && <span aria-hidden className="text-ink/25">·</span>}
+                    <Link
+                      href={`${localizePath("/gallery", locale)}?flavor=${flavor}`}
+                      className="text-ink/85 transition-colors hover:text-ink hover:underline underline-offset-4"
+                    >
+                      {vocab.flavors[flavor]}
+                    </Link>
                   </span>
                 ))}
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1.5 text-xs font-medium text-ink">
-                <span>{vocab.alcohol[recipe.alcoholLevel]}</span>
-                <span aria-hidden className="flex items-center gap-0.5">
-                  {[1, 2, 3].map((bar) => (
-                    <span
-                      key={bar}
-                      className={`h-1.5 w-2 rounded-full ${bar <= strengthLevel ? "bg-ink" : "bg-ink/15"}`}
-                    />
-                  ))}
-                </span>
-              </span>
-              {recipe.servingGlass && (
-                <span className="inline-flex items-center rounded-full bg-surface px-3 py-1.5 text-xs font-medium text-note">
-                  {recipe.servingGlass}
-                </span>
-              )}
-              {recipe.timeRequired && (
-                <span className="inline-flex items-center rounded-full bg-surface px-3 py-1.5 text-xs font-medium text-note num">
-                  {recipe.timeRequired}
-                </span>
-              )}
-              {recipe.flavorProfiles.map((flavor) => (
-                <Link
-                  key={flavor}
-                  href={`${localizePath("/gallery", locale)}?flavor=${flavor}`}
-                  className="inline-flex items-center rounded-full bg-surface px-3 py-1.5 text-xs font-medium text-note transition-colors hover:bg-desk hover:text-ink"
-                >
-                  {vocab.flavors[flavor]}
-                </Link>
-              ))}
-            </motion.div>
+              </motion.div>
+            )}
 
-            {/* Bartender Note — inset vertical accent bar, zero corner curvature artifact */}
+            {/* Signed Editorial Bartender Note — open hairline quote instead of SaaS gray callout */}
             {(note || recipe.matchReason) && (
               <motion.blockquote
                 {...enter(4)}
-                className="relative mt-6 overflow-hidden rounded-[18px] bg-surface/80 py-4 pr-5 pl-6 text-small leading-relaxed text-ink/85"
+                className="relative mt-7 pl-5"
               >
                 <span
                   aria-hidden
-                  className="absolute inset-y-3.5 left-3 w-[2.5px] rounded-full"
+                  className="absolute inset-y-0.5 left-0 w-[2px]"
                   style={{ backgroundColor: moodDotHex }}
                 />
-                <div className="space-y-1">
-                  {note ? <p className="font-semibold text-ink">{note}</p> : null}
-                  {recipe.matchReason ? <p className="text-pretty text-note">{recipe.matchReason}</p> : null}
+                <p className="eyebrow-mono text-note/70">
+                  {locale === "cn" ? "BARTENDER'S NOTE · 调酒师手记" : "BARTENDER'S NOTE"}
+                </p>
+                <div className="mt-2 space-y-1.5">
+                  {note ? <p className="font-editorial text-[1.0625rem] font-medium text-ink">{note}</p> : null}
+                  {recipe.matchReason ? (
+                    <p className="text-pretty font-editorial text-[1.0625rem] leading-relaxed text-ink/75">
+                      “{recipe.matchReason}”
+                    </p>
+                  ) : null}
                 </div>
               </motion.blockquote>
             )}
 
-            {actions && <motion.div {...enter(5)} data-no-print className="mt-7">{actions}</motion.div>}
+            {actions && <motion.div {...enter(5)} data-no-print className="mt-8">{actions}</motion.div>}
           </div>
         </div>
       </section>

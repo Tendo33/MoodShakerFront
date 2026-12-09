@@ -181,12 +181,12 @@ export function MethodSteps({ steps, labels }: { steps: Step[]; labels?: TimerLa
                       e.stopPropagation();
                       toggleStep(step.stepNumber);
                     }}
-                    className={`relative grid size-8 shrink-0 place-items-center rounded-full font-mono text-xs font-medium transition-[background-color,color,scale] duration-[var(--dur-feedback)] active:scale-95 ${
+                    className={`relative grid size-8 shrink-0 place-items-center rounded-full border font-mono text-[11px] font-medium transition-[background-color,border-color,color,scale] duration-[var(--dur-feedback)] active:scale-95 ${
                       isDone
-                        ? "bg-ink text-white"
+                        ? "border-ink bg-ink text-white"
                         : hovered === step.stepNumber
-                          ? "bg-desk text-ink"
-                          : "bg-surface text-note"
+                          ? "border-ink/30 bg-white text-ink shadow-xs"
+                          : "border-ink/[0.11] bg-white text-note"
                     }`}
                   >
                     <span
@@ -225,7 +225,7 @@ export function MethodSteps({ steps, labels }: { steps: Step[]; labels?: TimerLa
                       {step.description}
                     </p>
                     {step.tips && (
-                      <p className="mt-2 rounded-lg bg-surface/80 px-3 py-2 text-small text-pretty text-note">
+                      <p className="mt-2.5 border-l border-ink/20 pl-3 text-small text-pretty text-note">
                         {step.tips}
                       </p>
                     )}

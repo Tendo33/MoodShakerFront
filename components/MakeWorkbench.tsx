@@ -65,9 +65,14 @@ export function MakeWorkbench({
         {/* Left: Ingredients, Tools & Private Bar Diary */}
         <div className="lg:col-span-5">
           <section aria-labelledby="ingredients-heading">
-            <h2 id="ingredients-heading" className="text-[1.25rem] font-bold text-ink">
-              {t.ingredients}
-            </h2>
+            <div className="flex items-baseline justify-between gap-2">
+              <h2 id="ingredients-heading" className="font-editorial text-[1.5rem] font-medium text-ink">
+                {t.ingredients}
+              </h2>
+              <span className="eyebrow-mono text-note/70 num">
+                {String(recipe.ingredients.length).padStart(2, "0")}
+              </span>
+            </div>
             <IngredientChecklist
               drinkName={recipe.name}
               items={recipe.ingredients}
@@ -116,7 +121,7 @@ export function MakeWorkbench({
           {/* Local Personal Bar Diary */}
           <section
             data-no-print
-            className="mt-9 rounded-[20px] bg-surface p-5"
+            className="mt-9 rounded-[20px] border border-ink/[0.08] bg-white p-5 shadow-[0_1px_2px_rgba(18,18,16,0.03)]"
             aria-labelledby="bar-diary-heading"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -181,9 +186,14 @@ export function MakeWorkbench({
         {/* Right: Method & Guided Focus Mode */}
         <section className="lg:col-span-7" aria-labelledby="method-heading">
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <h2 id="method-heading" className="text-[1.25rem] font-bold text-ink">
-              {t.method}
-            </h2>
+            <div className="flex items-baseline gap-3">
+              <h2 id="method-heading" className="font-editorial text-[1.5rem] font-medium text-ink">
+                {t.method}
+              </h2>
+              <span className="eyebrow-mono text-note/70 num">
+                {String(recipe.steps.length).padStart(2, "0")}
+              </span>
+            </div>
             <GuidedMixMode
               ticketKey={ticketKey}
               recipe={recipe}

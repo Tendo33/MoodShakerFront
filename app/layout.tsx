@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono, Noto_Sans_SC } from "next/font/google";
+import { Cormorant_Garamond, Inter, JetBrains_Mono, Noto_Sans_SC, Noto_Serif_SC } from "next/font/google";
 import { headers } from "next/headers";
 import { MotionRoot } from "@/components/MotionRoot";
 import { ToastProvider } from "@/components/ui/toast";
@@ -15,10 +15,25 @@ const inter = Inter({
   display: "swap",
 });
 
+const cormorant = Cormorant_Garamond({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  style: ["normal", "italic"],
+  variable: "--font-cormorant",
+  display: "swap",
+});
+
 const notoSansSC = Noto_Sans_SC({
   weight: ["400", "500", "600", "700"],
   preload: false,
   variable: "--font-noto-sans-sc",
+  display: "swap",
+});
+
+const notoSerifSC = Noto_Serif_SC({
+  weight: ["400", "500", "600"],
+  preload: false,
+  variable: "--font-noto-serif-sc",
   display: "swap",
 });
 
@@ -39,7 +54,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#ffffff",
+  themeColor: "#fcfbf9",
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
@@ -49,7 +64,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html
       lang={HTML_LANG[isLocale(locale) ? locale : DEFAULT_LOCALE]}
       data-scroll-behavior="smooth"
-      className={`${inter.variable} ${notoSansSC.variable} ${jetbrainsMono.variable}`}
+      className={`${inter.variable} ${cormorant.variable} ${notoSansSC.variable} ${notoSerifSC.variable} ${jetbrainsMono.variable}`}
     >
       <body>
         <noscript>

@@ -98,21 +98,21 @@ export function SiteHeader({
  */
 export function SiteFooter({ locale, dict }: { locale: Locale; dict: Dictionary }) {
   return (
-    <footer className="mt-20 border-t border-ink/[0.08] bg-white text-ink sm:mt-24">
-      <div className="frame pt-12 pb-10 sm:pt-14 sm:pb-12">
-        <div className="grid gap-10 border-b border-ink/[0.07] pb-10 sm:grid-cols-12">
+    <footer className="mt-20 border-t border-ink/[0.085] bg-canvas text-ink sm:mt-28">
+      <div className="frame pt-14 pb-10 sm:pt-16 sm:pb-12">
+        <div className="grid gap-10 border-b border-ink/[0.075] pb-12 sm:grid-cols-12">
           <div className="sm:col-span-5">
             <Link
               href={localizePath("/", locale)}
               className="inline-flex items-center gap-2.5 text-ink transition-opacity hover:opacity-70"
             >
               <BrandMark className="size-4.5 text-ink" />
-              <span className="font-sans text-[0.8125rem] font-bold tracking-[0.16em] uppercase">MoodShaker</span>
+              <span className="font-sans text-[0.75rem] font-semibold tracking-[0.22em] uppercase">MoodShaker</span>
             </Link>
-            <p className="mt-3.5 max-w-[38ch] text-small leading-relaxed text-note">
+            <p className="mt-4 max-w-[36ch] font-editorial text-[1.0625rem] leading-relaxed text-ink/80">
               {dict.meta.homeDescription}
             </p>
-            <div className="mt-5 space-y-1 text-xs leading-relaxed text-note/80">
+            <div className="mt-6 space-y-1 text-xs leading-relaxed text-note/80">
               <p>{dict.footer.credit}</p>
               <p>{dict.footer.disclaimer}</p>
             </div>

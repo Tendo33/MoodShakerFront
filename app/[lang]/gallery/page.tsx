@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { ArrowLeft, ArrowRight, X } from "lucide-react";
 import { Button } from "@/components/action-button";
+import { GalleryFacetToggle } from "@/components/GalleryFacetToggle";
 import { GalleryGrid } from "@/components/GalleryGrid";
 import { LinkHint } from "@/components/LinkHint";
 import { MobileFilterDisclosure } from "@/components/MobileFilterDisclosure";
@@ -215,9 +216,11 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
       : [];
 
   const axisLabelWidth = locale === "en" ? "sm:w-20" : "sm:w-14";
+  const [moodRow, ...secondaryAxisRows] = axisRows;
+  const secondaryActiveCount = [spirit, alcohol, flavor].filter(Boolean).length;
 
   const filterIndex = (
-    <div className="divide-y divide-ink/[0.05] rounded-[20px] bg-surface/65 px-3.5 py-1.5 sm:px-4">
+    <div className="divide-y divide-ink/[0.06] rounded-[18px] border border-ink/[0.08] bg-white px-3.5 py-1.5 sm:px-4">
       {axisRows.map((row) => (
         <div key={row.label} className="flex flex-col gap-1.5 py-2 sm:flex-row sm:items-center sm:gap-4">
           <span aria-hidden className={`${axisLabelWidth} eyebrow-mono shrink-0 text-note/80`}>
@@ -241,11 +244,51 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
     </div>
   );
 
+  const desktopMoodRail = (
+    <nav aria-label={moodRow.label} className="no-scrollbar flex items-center gap-1 overflow-x-auto">
+      {moodRow.items.map((item) => (
+        <FilterLink
+          key={item.key}
+          href={item.href}
+          active={item.active}
+          isAll={item.key === "all"}
+          dot={item.dot}
+        >
+          {item.text}
+        </FilterLink>
+      ))}
+    </nav>
+  );
+
+  const desktopSecondaryFacets = secondaryAxisRows.map((row) => (
+    <div key={row.label} className="flex flex-col gap-1.5 py-2.5 sm:flex-row sm:items-center sm:gap-5">
+      <span aria-hidden className={`${axisLabelWidth} eyebrow-mono shrink-0 text-note/75`}>
+        {row.label}
+      </span>
+      <nav aria-label={row.label} className="flex flex-wrap gap-1">
+        {row.items.map((item) => (
+          <FilterLink
+            key={item.key}
+            href={item.href}
+            active={item.active}
+            isAll={item.key === "all"}
+            dot={item.dot}
+          >
+            {item.text}
+          </FilterLink>
+        ))}
+      </nav>
+    </div>
+  ));
+
   return (
     <div className="frame pt-8 pb-20 sm:pt-12">
       <header className="flex flex-col gap-4 pb-6 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <motion.h1 {...enter(0)} className="title text-ink">
+          <p className="eyebrow-mono text-note/75">
+            {locale === "cn" ? "COCKTAIL ARCHIVE · 在架典藏" : "COCKTAIL ARCHIVE"}
+          </p>
+          <motion.h1 {...enter(0)} className="title mt-2 text-ink">
             {dict.gallery.title}
           </motion.h1>
           <motion.p {...enter(1)} className="measure mt-2 text-small text-note sm:text-body">
@@ -276,7 +319,7 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
                   <Link
                     key={chip.label}
                     href={chip.removeHref}
-                    className="relative inline-flex h-7 items-center gap-1.5 rounded-full bg-surface px-3 text-xs font-medium text-ink transition-colors hover:bg-desk"
+                    className="relative inline-flex h-7 items-center gap-1.5 rounded-full border border-ink/[0.08] bg-white px-3 text-xs font-medium text-ink transition-colors hover:bg-surface"
                   >
                     <LinkHint />
                     {chip.dot && <span aria-hidden className="size-1.5 rounded-full" style={{ backgroundColor: chip.dot }} />}
@@ -296,16 +339,21 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
         </div>
 
         <div className="hidden sm:block">
-          {filterIndex}
+          <GalleryFacetToggle
+            label={locale === "cn" ? "基酒 · 风味筛选" : "Refine"}
+            activeSecondaryCount={secondaryActiveCount}
+            moodRail={desktopMoodRail}
+            secondaryFacets={desktopSecondaryFacets}
+          />
           {filtered && (
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 px-1">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 px-0.5">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="eyebrow-mono text-note num">{dict.gallery.filter} · {activeCount}</span>
                 {activeChips.map((chip) => (
                   <Link
                     key={chip.label}
                     href={chip.removeHref}
-                    className="relative inline-flex h-7 items-center gap-1.5 rounded-full bg-surface px-3 text-xs font-medium text-ink transition-colors hover:bg-desk"
+                    className="relative inline-flex h-7 items-center gap-1.5 rounded-full border border-ink/[0.08] bg-white px-3 text-xs font-medium text-ink transition-colors hover:bg-surface"
                   >
                     <LinkHint />
                     {chip.dot && <span aria-hidden className="size-1.5 rounded-full" style={{ backgroundColor: chip.dot }} />}
@@ -325,21 +373,23 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
 
       {/* Cosmos Curated Theme Triptych Clusters */}
       {clusters.length > 0 && (
-        <section className="mt-9" aria-label={locale === "cn" ? "精选主题合集" : "Curated clusters"}>
+        <section className="mt-8" aria-label={locale === "cn" ? "精选主题合集" : "Curated clusters"}>
           <div className="mb-4 flex items-baseline justify-between">
-            <h2 className="text-[1.125rem] font-bold text-ink">
+            <h2 className="font-editorial text-[1.25rem] font-medium text-ink">
               {locale === "cn" ? "精选主题合集" : "Curated clusters"}
             </h2>
-            <span className="eyebrow-mono text-note">{clusters.length} CLUSTERS</span>
+            <span className="eyebrow-mono text-note/75">{clusters.length} COLLECTIONS</span>
           </div>
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {clusters.map((cluster) => (
+            {clusters.map((cluster, idx) => (
               <Link key={cluster.title} href={cluster.href} className="group block">
-                <div className="grid h-[142px] grid-cols-3 gap-[2px] overflow-hidden rounded-[18px] bg-white shadow-[inset_0_0_0_1px_rgba(11,11,13,0.045)] transition-[transform,box-shadow] duration-300 ease-out group-hover:-translate-y-0.5 group-hover:shadow-[0_0_0_1px_rgba(11,11,13,0.06),0_12px_28px_-6px_rgba(11,11,13,0.08)]">
-                  {cluster.items.map((item) => (
+                <div className="grid h-[146px] grid-cols-3 gap-[2px] overflow-hidden rounded-[20px] border border-ink/[0.07] bg-white p-[3px] shadow-[0_1px_2px_rgba(18,18,16,0.03)] transition-[transform,box-shadow,border-color] duration-300 ease-out group-hover:-translate-y-0.5 group-hover:border-ink/[0.12] group-hover:shadow-[0_16px_36px_-12px_rgba(18,18,16,0.1)]">
+                  {cluster.items.map((item, paneIdx) => (
                     <div
                       key={`${cluster.title}-${item.slug}`}
-                      className="relative flex items-center justify-center p-2.5"
+                      className={`relative flex items-center justify-center p-2.5 ${
+                        paneIdx === 0 ? "rounded-l-[16px]" : paneIdx === 2 ? "rounded-r-[16px]" : ""
+                      }`}
                       style={{ backgroundColor: MOOD_COLORS[item.mood ?? "reflect"] }}
                     >
                       {item.imageUrl && (
@@ -358,7 +408,10 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
                     </div>
                   ))}
                 </div>
-                <p className="mt-2.5 px-0.5 text-[0.9375rem] font-semibold text-ink">{cluster.title}</p>
+                <div className="mt-2.5 flex items-baseline justify-between gap-2 px-0.5">
+                  <p className="font-editorial text-[1.03125rem] font-medium text-ink">{cluster.title}</p>
+                  <span className="font-mono text-[10px] tracking-[0.08em] text-note/70 num">0{idx + 1}</span>
+                </div>
                 <p className="mt-0.5 px-0.5 text-xs text-note">{cluster.sub}</p>
               </Link>
             ))}

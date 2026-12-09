@@ -9,7 +9,6 @@ import { ArrowLeft, ArrowRight, Check, RotateCcw, Wine } from "lucide-react";
 import { Button } from "@/components/action-button";
 import { MotionImage } from "@/components/MotionImage";
 import { PourProgress } from "@/components/PourProgress";
-import { Kbd } from "@/components/ui/kbd";
 import { setPantrySpirits, usePantry } from "@/lib/bar-store";
 import { callApi, parseLastOrder, readLastOrderRaw, saveDrink, saveLastOrder } from "@/lib/client";
 import type { DrinkView } from "@/lib/db/drinks";
@@ -326,7 +325,7 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
   const notesRatio = draft.notes.length;
 
   return (
-    <div data-bleed-end className="relative min-h-[calc(100svh-4.5rem)] bg-white">
+    <div data-bleed-end className="relative min-h-[calc(100svh-4.5rem)] bg-canvas">
       <AnimatePresence mode="wait" initial={false}>
         {pouring && draft.mood ? (
           <motion.div
@@ -355,8 +354,8 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
             className="frame grid grid-cols-1 gap-x-10 pt-7 pb-16 sm:pt-9 lg:grid-cols-12"
           >
             <div className="flex min-w-0 flex-col lg:col-span-8">
-              <div className="mb-5 flex max-w-full flex-wrap items-center justify-between gap-3">
-                <div className="no-scrollbar inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-full bg-surface p-1" role="list" aria-label={progressText}>
+              <div className="mb-6 flex max-w-full flex-wrap items-center justify-between gap-3">
+                <div className="no-scrollbar inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-ink/[0.07] bg-white p-1 shadow-[0_1px_2px_rgba(18,18,16,0.03)]" role="list" aria-label={progressText}>
                   {STEPS.map((key, idx) => {
                     const active = idx === step;
                     const reachable = idx < step;
@@ -376,19 +375,18 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
                         onClick={() => reachable && go(idx)}
                         className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap transition-all duration-[var(--dur-feedback)] ${
                           active
-                            ? "bg-white font-semibold text-ink shadow-[0_1px_2px_rgba(11,11,13,0.07)]"
+                            ? "bg-ink font-medium text-white"
                             : reachable
-                              ? "cursor-pointer text-ink/75 hover:text-ink"
+                              ? "cursor-pointer text-ink/75 hover:bg-surface hover:text-ink"
                               : "cursor-default text-note/60"
                         }`}
                       >
-                        <span className="font-mono text-[10.5px] opacity-70 num">0{idx + 1}</span>
+                        <span className="font-mono text-[10px] opacity-70 num">0{idx + 1}</span>
                         <span>{label}</span>
                       </button>
                     );
                   })}
                 </div>
-                <span className="hidden font-mono text-[11px] text-note/70 sm:inline-block">{t.keyboardHint}</span>
               </div>
 
               <form
@@ -424,10 +422,11 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
                               style={{ backgroundColor: MOOD_COLORS[mood] }}
                             >
                               <input type="radio" name="mood" className="sr-only" checked={draft.mood === mood} onChange={() => update({ mood })} />
-                              <span className="absolute top-3 right-3 z-10 flex items-center gap-1.5">
-                                <Kbd className="size-5.5 justify-center rounded-md border border-ink/[0.06] bg-white/85 font-mono text-[11px] text-note shadow-xs group-has-checked:hidden">
-                                  {index + 1}
-                                </Kbd>
+                              <span
+                                aria-hidden
+                                className="absolute top-3.5 right-3.5 z-10 font-mono text-[10.5px] tracking-[0.08em] text-ink/35 num group-has-checked:hidden"
+                              >
+                                0{index + 1}
                               </span>
                               <Picked />
                               <span className="relative flex h-[132px] w-full items-center justify-center overflow-hidden p-1 sm:h-[144px]">
@@ -444,7 +443,7 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
                                 )}
                               </span>
                               <span className="mt-2.5 flex flex-col gap-0.5">
-                                <span className="flex items-center gap-1.5 font-sans text-[1rem] font-semibold text-ink">
+                                <span className="flex items-center gap-1.5 font-editorial text-[1.09375rem] font-medium text-ink">
                                   <span
                                     aria-hidden
                                     className="size-1.5 shrink-0 rounded-full"
@@ -780,11 +779,11 @@ function TastingBrief({
           : "cosmos-float rounded-[24px] p-6 text-ink"
       }
     >
-      <div className="flex items-center justify-between gap-3">
+      <div className={`flex items-center justify-between gap-3 border-b pb-3.5 ${inverted ? "border-white/[0.09]" : "border-ink/[0.08]"}`}>
         <div className="flex items-center gap-2">
           <span
             aria-hidden
-            className="size-2 rounded-full transition-colors duration-[var(--dur-field)]"
+            className="size-1.5 rounded-full transition-colors duration-[var(--dur-field)]"
             style={{ backgroundColor: dot }}
           />
           <span className="eyebrow-mono">{title}</span>
@@ -900,10 +899,8 @@ function Question({
 }) {
   return (
     <div id="question-top" className="scroll-mt-24">
-      <motion.p {...stepEnter(direction, 0)} className="eyebrow-mono text-note">
-        {progressLabel}
-      </motion.p>
-      <motion.h1 {...stepEnter(direction)} id="question-title" tabIndex={-1} className="title mt-2 text-ink focus:outline-none">
+      <p className="sr-only">{progressLabel}</p>
+      <motion.h1 {...stepEnter(direction)} id="question-title" tabIndex={-1} className="title text-ink focus:outline-none">
         {title}
       </motion.h1>
       <motion.p {...stepEnter(direction, 1)} className="measure question-hint mt-2 text-small text-note sm:text-body">
@@ -950,10 +947,11 @@ function Choice({
       }`}
     >
       <input type="radio" name={name} className="sr-only" checked={checked} onChange={onChange} />
-      <span className="absolute top-3 right-3 z-10">
-        <Kbd className="size-5.5 justify-center rounded-md border border-ink/[0.06] bg-white/85 font-mono text-[11px] text-note shadow-xs group-has-checked:hidden">
-          {index + 1}
-        </Kbd>
+      <span
+        aria-hidden
+        className="absolute top-3.5 right-3.5 z-10 font-mono text-[10.5px] tracking-[0.08em] text-ink/35 num group-has-checked:hidden"
+      >
+        0{index + 1}
       </span>
       <span
         className={`relative block overflow-hidden rounded-[12px] bg-white/75 ${
@@ -976,7 +974,7 @@ function Choice({
       </span>
       <Picked />
       <span className={`block pt-3 ${wide === "skill" ? "max-sm:pt-0" : ""}`}>
-        <span className="block font-sans text-[0.96875rem] font-semibold leading-snug text-ink">{label}</span>
+        <span className="block font-editorial text-[1.0625rem] font-medium leading-snug text-ink">{label}</span>
         <span className="mt-0.5 block text-xs leading-relaxed text-note">{note}</span>
       </span>
     </motion.label>

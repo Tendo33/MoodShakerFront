@@ -61,18 +61,20 @@ export function HomeMenuGrid({
     <div>
       {/* Authentic Cosmos 3-Panel Mood Triptych Clusters */}
       {clusters.length > 0 && (
-        <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {clusters.map((cluster) => (
+        <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {clusters.map((cluster, clusterIndex) => (
             <Link
               key={cluster.mood}
               href={`${localizePath("/gallery", locale)}?mood=${cluster.mood}`}
               className="group block"
             >
-              <div className="grid h-[168px] grid-cols-3 gap-[2px] overflow-hidden rounded-[18px] bg-white shadow-[inset_0_0_0_1px_rgba(11,11,13,0.045)] transition-[transform,box-shadow] duration-300 ease-out group-hover:-translate-y-0.5 group-hover:shadow-[0_0_0_1px_rgba(11,11,13,0.06),0_12px_28px_-6px_rgba(11,11,13,0.08)]">
+              <div className="grid h-[172px] grid-cols-3 gap-[2px] overflow-hidden rounded-[20px] border border-ink/[0.07] bg-white p-[3px] shadow-[0_1px_2px_rgba(18,18,16,0.03)] transition-[transform,box-shadow,border-color] duration-300 ease-out group-hover:-translate-y-0.5 group-hover:border-ink/[0.12] group-hover:shadow-[0_16px_36px_-12px_rgba(18,18,16,0.1)]">
                 {cluster.panes.map((drink, i) => (
                   <div
                     key={`${cluster.mood}-${drink.slug}-${i}`}
-                    className="relative flex items-center justify-center p-3"
+                    className={`relative flex items-center justify-center p-3 ${
+                      i === 0 ? "rounded-l-[16px]" : i === 2 ? "rounded-r-[16px]" : ""
+                    }`}
                     style={{ backgroundColor: MOOD_COLORS[drink.mood ?? cluster.mood] }}
                   >
                     {drink.imageUrl && (
@@ -90,12 +92,12 @@ export function HomeMenuGrid({
                   </div>
                 ))}
               </div>
-              <div className="mt-2.5 flex items-center justify-between gap-2 px-0.5">
-                <p className="text-[0.9375rem] font-semibold text-ink">
+              <div className="mt-3 flex items-baseline justify-between gap-2 px-0.5">
+                <p className="font-editorial text-[1.0625rem] font-medium text-ink">
                   {dict.options.moods[cluster.mood].label}
                 </p>
-                <span className="font-mono text-[11px] text-note num">
-                  {cluster.count}
+                <span className="font-mono text-[10.5px] tracking-[0.08em] text-note/80 num">
+                  {String(clusterIndex + 1).padStart(2, "0")} · {cluster.count}
                 </span>
               </div>
               <p className="mt-0.5 flex items-center gap-1.5 px-0.5 text-xs text-note">

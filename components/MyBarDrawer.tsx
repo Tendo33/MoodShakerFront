@@ -111,11 +111,14 @@ export function MyBarDrawer({
           closeProps={{ className: "absolute top-5 end-5 rounded-full" }}
           className="max-w-[29rem] rounded-[24px] border border-ink/[0.08] bg-white text-ink shadow-2xl max-sm:rounded-none"
         >
-          <SheetHeader className="border-b border-ink/[0.07] px-6 pt-6 pb-4">
-            <SheetTitle className="font-sans text-[1.375rem] font-bold tracking-tight text-ink">
+          <SheetHeader className="border-b border-ink/[0.08] px-6 pt-6 pb-4">
+            <p className="eyebrow-mono text-note/70">
+              {locale === "cn" ? "PRIVATE CELLAR · 私人酒单" : "PRIVATE CELLAR"}
+            </p>
+            <SheetTitle className="mt-1 font-editorial text-[1.625rem] font-medium tracking-tight text-ink">
               {dict.bar.title}
             </SheetTitle>
-            <SheetDescription className="font-mono text-[11px] text-note num">
+            <SheetDescription className="sr-only">
               {format(dict.bar.drawerStats, {
                 saved: favorites.length,
                 poured: poured.length,
@@ -123,6 +126,21 @@ export function MyBarDrawer({
                 made: madeTotal,
               })}
             </SheetDescription>
+            <div className="mt-3.5 grid grid-cols-4 gap-2 border-t border-ink/[0.07] pt-3">
+              {[
+                { label: locale === "cn" ? "收藏" : "Saved", value: favorites.length },
+                { label: locale === "cn" ? "定制" : "Poured", value: poured.length },
+                { label: locale === "cn" ? "基酒" : "Pantry", value: pantry.length },
+                { label: locale === "cn" ? "已调" : "Made", value: madeTotal },
+              ].map((stat) => (
+                <div key={stat.label}>
+                  <p className="font-mono text-[0.9375rem] font-medium text-ink num">
+                    <NumberFlow value={stat.value} />
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-note">{stat.label}</p>
+                </div>
+              ))}
+            </div>
           </SheetHeader>
 
           <Tabs
@@ -156,8 +174,8 @@ export function MyBarDrawer({
             <div className="flex-1 overflow-y-auto px-6 py-4">
               <TabsPanel value="favorites">
                 {favorites.length === 0 ? (
-                  <div className="rounded-[20px] bg-surface/70 px-6 py-12 text-center">
-                    <Bookmark className="mx-auto size-6 text-note/55" strokeWidth={1.5} aria-hidden />
+                  <div className="rounded-[20px] border border-ink/[0.075] bg-canvas px-6 py-12 text-center">
+                    <Bookmark className="mx-auto size-5 text-note/55" strokeWidth={1.5} aria-hidden />
                     <p className="mx-auto mt-3.5 max-w-[26ch] text-small text-note">{dict.bar.emptyFavorites}</p>
                     <Button
                       variant="default"
@@ -262,7 +280,7 @@ export function MyBarDrawer({
 
               <TabsPanel value="poured">
                 {poured.length === 0 ? (
-                  <div className="rounded-[20px] bg-surface/70 px-6 py-10 text-center">
+                  <div className="rounded-[20px] border border-ink/[0.075] bg-canvas px-6 py-10 text-center">
                     <p className="mx-auto max-w-[26ch] text-small text-note">{dict.bar.emptyPoured}</p>
                     <Button
                       size="default"

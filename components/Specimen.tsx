@@ -49,14 +49,14 @@ export function Specimen({
   const field = (
     <motion.div
       {...entrance}
-      className={`studio-plinth overflow-hidden rounded-[14px] group-hover:shadow-[inset_0_0_0_1px_rgba(11,11,13,0.08),0_14px_30px_-10px_rgba(11,11,13,0.09)] ${className}`}
+      className={`studio-plinth overflow-hidden rounded-[16px] group-hover:shadow-[inset_0_0_0_1px_rgba(18,18,16,0.11),0_18px_38px_-14px_rgba(18,18,16,0.11)] ${className}`}
       style={{ "--plinth-mood": moodColor(mood) } as CSSProperties}
     >
       {src ? (
         <>
           <span
             aria-hidden
-            className="glass-shadow absolute inset-x-[26%] bottom-[13%] h-[4%]"
+            className="glass-shadow absolute inset-x-[22%] bottom-[11.5%] h-[4.5%]"
           />
           {develop ? (
             <DevelopedImage

@@ -184,6 +184,7 @@ test("menu filters combine, and each link keeps the others", async ({ page }) =>
   const total = await tiles.count();
   expect(total).toBeGreaterThan(0);
 
+  await page.getByRole("button", { name: "Refine" }).click();
   await page.getByRole("navigation", { name: "Strength" }).getByRole("link", { name: "Light", exact: true }).click();
   await expect(page).toHaveURL(/alcohol=low/);
   await expect.poll(() => tiles.count()).toBeLessThan(total);

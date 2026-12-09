@@ -138,16 +138,30 @@ export function MoodPlinth({
     <section
       ref={heroRef}
       aria-labelledby="home-title"
-      className="relative grid min-h-[calc(100svh-56px)] place-items-center overflow-hidden bg-white text-ink max-lg:py-[134px] max-lg:pb-[158px] sm:min-h-[calc(100svh-72px)] lg:h-[min(calc(100svh-72px),860px)] lg:min-h-[720px]"
+      className="relative grid min-h-[calc(100svh-56px)] place-items-center overflow-hidden bg-canvas text-ink max-lg:py-[134px] max-lg:pb-[158px] sm:min-h-[calc(100svh-72px)] lg:h-[min(calc(100svh-72px),860px)] lg:min-h-[720px]"
     >
+      {/* Whisper gallery softbox behind the focal typography */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            "radial-gradient(ellipse 56% 52% at 50% 48%, rgba(255, 255, 255, 0.96) 0%, rgba(252, 251, 249, 0.35) 55%, transparent 78%)",
+        }}
+      />
+
       {/* 3-Depth Floating Cocktail Cosmos */}
       <div className="pointer-events-none absolute inset-0" aria-hidden={false}>
         {ORBIT_SLOTS.map((slot, idx) => {
           const drink = orbitDrinks[idx];
           if (!drink) return null;
           const mobClass = slot.mobile ? MOBILE_SLOT_CLASSES[slot.mobile] : "max-lg:hidden";
-          const ringOpacity =
-            slot.ring === "far" ? "lg:opacity-78" : slot.ring === "mid" ? "lg:opacity-90" : "lg:opacity-100";
+          const ringDepth =
+            slot.ring === "far"
+              ? "lg:opacity-75 lg:blur-[0.35px] lg:hover:blur-none lg:hover:opacity-100"
+              : slot.ring === "mid"
+                ? "lg:opacity-90 lg:hover:opacity-100"
+                : "lg:opacity-100";
           const tipLabel = drink.mood
             ? `${drink.name} · ${dict.options.moods[drink.mood].label}`
             : drink.name;
@@ -163,9 +177,9 @@ export function MoodPlinth({
                     href={localizePath(`/cocktail/${drink.slug}`, locale)}
                     aria-label={drink.name}
                     className={cn(
-                      "cosmos-plate pointer-events-auto absolute flex items-center justify-center rounded-[16px] p-2.5 transition-[transform,translate,box-shadow,opacity] duration-[420ms] ease-out hover:z-30 hover:scale-[1.08] hover:shadow-[0_22px_48px_-8px_rgba(11,11,13,0.14)] focus-visible:z-30",
+                      "cosmos-plate pointer-events-auto absolute flex items-center justify-center rounded-[18px] p-3 transition-[transform,translate,box-shadow,opacity,filter] duration-[460ms] ease-out hover:z-30 hover:scale-[1.06] hover:shadow-[0_24px_52px_-12px_rgba(18,18,16,0.16)] focus-visible:z-30",
                       slot.pos,
-                      ringOpacity,
+                      ringDepth,
                       mobClass,
                     )}
                     style={
@@ -205,6 +219,20 @@ export function MoodPlinth({
           locale === "en" ? "max-w-[880px]" : "max-w-[740px]",
         )}
       >
+        <motion.p
+          {...enter(0)}
+          className="eyebrow-mono mb-4 inline-flex items-center gap-2 text-note/80 sm:mb-5"
+        >
+          <span
+            aria-hidden
+            className="size-1.5 rounded-full transition-colors duration-[var(--dur-field)]"
+            style={{ backgroundColor: MOOD_DOTS[mood] }}
+          />
+          <span>
+            {locale === "cn" ? "情绪鸡尾酒典藏 · 私人吧台" : "CURATED COCKTAIL ARCHIVE · PRIVATE BAR"}
+          </span>
+        </motion.p>
+
         <motion.h1 {...enter(0)} id="home-title" className="headline text-ink">
           {locale === "cn" ? (
             <>
@@ -215,11 +243,11 @@ export function MoodPlinth({
                 <Link
                   href={localizePath(`/cocktail/${leadDrink.slug}`, locale)}
                   aria-label={leadDrink.name}
-                  className="group/fan relative mx-2 inline-flex h-[48px] w-[68px] -translate-y-1 align-middle sm:mx-2.5 sm:h-[68px] sm:w-[96px]"
+                  className="group/fan relative mx-2.5 inline-flex h-[48px] w-[68px] -translate-y-1 align-middle sm:mx-3 sm:h-[68px] sm:w-[96px]"
                 >
                   {backDrink && (
                     <span
-                      className="absolute top-[3px] left-[24px] grid h-[44px] w-[38px] rotate-10 place-items-center rounded-[10px] border-[1.5px] border-white p-1 shadow-[0_0_0_1px_rgba(11,11,13,0.06),0_10px_22px_-4px_rgba(11,11,13,0.12)] transition-transform duration-300 ease-out group-hover/fan:translate-x-1 group-hover/fan:rotate-14 sm:left-[36px] sm:h-[64px] sm:w-[54px] sm:rounded-[14px]"
+                      className="absolute top-[3px] left-[24px] grid h-[44px] w-[38px] rotate-9 place-items-center rounded-[11px] border-[2.5px] border-white p-1 shadow-[0_0_0_1px_rgba(18,18,16,0.08),0_12px_24px_-6px_rgba(18,18,16,0.14)] transition-transform duration-300 ease-out group-hover/fan:translate-x-1 group-hover/fan:rotate-13 sm:left-[36px] sm:h-[64px] sm:w-[54px] sm:rounded-[14px]"
                       style={{ backgroundColor: MOOD_COLORS[backDrink.mood ?? "reflect"] }}
                     >
                       <span className="relative block size-[92%]">
@@ -228,7 +256,7 @@ export function MoodPlinth({
                     </span>
                   )}
                   <span
-                    className="absolute top-0 left-[2px] grid h-[44px] w-[38px] -rotate-7 place-items-center rounded-[10px] border-[1.5px] border-white p-1 shadow-[0_0_0_1px_rgba(11,11,13,0.06),0_10px_22px_-4px_rgba(11,11,13,0.12)] transition-[transform,background-color] duration-300 ease-out group-hover/fan:-translate-x-1 group-hover/fan:-rotate-11 sm:h-[64px] sm:w-[54px] sm:rounded-[14px]"
+                    className="absolute top-0 left-[2px] grid h-[44px] w-[38px] -rotate-6 place-items-center rounded-[11px] border-[2.5px] border-white p-1 shadow-[0_0_0_1px_rgba(18,18,16,0.08),0_12px_24px_-6px_rgba(18,18,16,0.14)] transition-[transform,background-color] duration-300 ease-out group-hover/fan:-translate-x-1 group-hover/fan:-rotate-10 sm:h-[64px] sm:w-[54px] sm:rounded-[14px]"
                     style={{ backgroundColor: moodTint }}
                   >
                     <AnimatePresence mode="wait" initial={false}>
@@ -264,11 +292,11 @@ export function MoodPlinth({
                   <Link
                     href={localizePath(`/cocktail/${leadDrink.slug}`, locale)}
                     aria-label={leadDrink.name}
-                    className="group/fan relative mr-2.5 inline-flex h-[46px] w-[66px] -translate-y-0.5 align-middle sm:mr-3 sm:h-[64px] sm:w-[92px]"
+                    className="group/fan relative mr-3 inline-flex h-[46px] w-[66px] -translate-y-0.5 align-middle sm:mr-3.5 sm:h-[64px] sm:w-[92px]"
                   >
                     {backDrink && (
                       <span
-                        className="absolute top-[3px] left-[22px] grid h-[42px] w-[36px] rotate-10 place-items-center rounded-[10px] border-[1.5px] border-white p-1 shadow-[0_0_0_1px_rgba(11,11,13,0.06),0_10px_22px_-4px_rgba(11,11,13,0.12)] transition-transform duration-300 ease-out group-hover/fan:translate-x-1 group-hover/fan:rotate-14 sm:left-[34px] sm:h-[60px] sm:w-[52px] sm:rounded-[14px]"
+                        className="absolute top-[3px] left-[22px] grid h-[42px] w-[36px] rotate-9 place-items-center rounded-[11px] border-[2.5px] border-white p-1 shadow-[0_0_0_1px_rgba(18,18,16,0.08),0_12px_24px_-6px_rgba(18,18,16,0.14)] transition-transform duration-300 ease-out group-hover/fan:translate-x-1 group-hover/fan:rotate-13 sm:left-[34px] sm:h-[60px] sm:w-[52px] sm:rounded-[14px]"
                         style={{ backgroundColor: MOOD_COLORS[backDrink.mood ?? "reflect"] }}
                       >
                         <span className="relative block size-[92%]">
@@ -277,7 +305,7 @@ export function MoodPlinth({
                       </span>
                     )}
                     <span
-                      className="absolute top-0 left-[2px] grid h-[42px] w-[36px] -rotate-7 place-items-center rounded-[10px] border-[1.5px] border-white p-1 shadow-[0_0_0_1px_rgba(11,11,13,0.06),0_10px_22px_-4px_rgba(11,11,13,0.12)] transition-[transform,background-color] duration-300 ease-out group-hover/fan:-translate-x-1 group-hover/fan:-rotate-11 sm:h-[60px] sm:w-[52px] sm:rounded-[14px]"
+                      className="absolute top-0 left-[2px] grid h-[42px] w-[36px] -rotate-6 place-items-center rounded-[11px] border-[2.5px] border-white p-1 shadow-[0_0_0_1px_rgba(18,18,16,0.08),0_12px_24px_-6px_rgba(18,18,16,0.14)] transition-[transform,background-color] duration-300 ease-out group-hover/fan:-translate-x-1 group-hover/fan:-rotate-10 sm:h-[60px] sm:w-[52px] sm:rounded-[14px]"
                       style={{ backgroundColor: moodTint }}
                     >
                       <span className="relative block size-[92%]">
@@ -286,7 +314,7 @@ export function MoodPlinth({
                     </span>
                   </Link>
                 )}
-                <span>{dict.home.headline[1]}</span>
+                <span className="italic">{dict.home.headline[1]}</span>
               </span>
             </>
           )}

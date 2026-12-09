@@ -77,15 +77,19 @@ export function CocktailCard({
           }
         />
 
-        <div className="mt-2.5 flex flex-1 flex-col px-0.5">
+        <div className="mt-3 flex flex-1 flex-col px-0.5">
           <div className="flex items-baseline justify-between gap-2">
             <Title className="caption min-w-0 truncate text-ink transition-opacity duration-[var(--dur-feedback)] group-hover:opacity-70">
               {drink.name}
             </Title>
-            <span className="shrink-0 truncate text-[11.5px] text-note max-sm:hidden">{meta}</span>
+            <span className="shrink-0 truncate text-[11px] tracking-[0.02em] text-note/85 max-sm:hidden">
+              {meta}
+            </span>
           </div>
           {drink.altName && drink.altName !== drink.name && (
-            <p className="mt-0.5 truncate text-[0.75rem] text-note/80">{drink.altName}</p>
+            <p className="mt-0.5 truncate font-editorial text-[0.875rem] italic text-note/85">
+              {drink.altName}
+            </p>
           )}
           <p className="mt-0.5 truncate text-[0.75rem] text-note sm:hidden">{meta}</p>
         </div>

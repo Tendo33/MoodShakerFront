@@ -76,22 +76,25 @@ export default async function CocktailPage({ params }: PageProps<"/[lang]/cockta
         ticketKey={slug}
         note={closestStrongGlass(row.order) ? dict.drink.closestStrong : undefined}
         breadcrumb={
-          <nav aria-label={dict.nav.menu} className="flex flex-wrap items-center gap-2 text-xs text-note">
+          <nav aria-label={dict.nav.menu} className="flex flex-wrap items-center gap-2.5 text-xs text-note">
             <Link
               href={localizePath("/gallery", locale)}
-              className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1.5 font-medium text-ink transition-colors hover:bg-desk"
+              className="group inline-flex items-center gap-1.5 font-medium text-ink/80 transition-colors hover:text-ink"
             >
-              <ArrowLeft className="size-3" strokeWidth={1.75} aria-hidden />
+              <ArrowLeft className="size-3.5 transition-transform duration-200 group-hover:-translate-x-0.5" strokeWidth={1.6} aria-hidden />
               <span>{dict.nav.menu}</span>
             </Link>
             {mood && (
-              <Link
-                href={`${localizePath("/gallery", locale)}?mood=${mood}`}
-                className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1.5 font-medium text-note transition-colors hover:bg-desk hover:text-ink"
-              >
-                <span aria-hidden className="size-1.5 rounded-full" style={{ backgroundColor: MOOD_DOTS[mood] }} />
-                <span>{dict.options.moods[mood].label}</span>
-              </Link>
+              <>
+                <span aria-hidden className="text-ink/20">/</span>
+                <Link
+                  href={`${localizePath("/gallery", locale)}?mood=${mood}`}
+                  className="inline-flex items-center gap-1.5 font-medium text-note transition-colors hover:text-ink"
+                >
+                  <span aria-hidden className="size-1.5 rounded-full" style={{ backgroundColor: MOOD_DOTS[mood] }} />
+                  <span>{dict.options.moods[mood].label}</span>
+                </Link>
+              </>
             )}
           </nav>
         }

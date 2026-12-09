@@ -31,12 +31,12 @@ export const MOOD_OKLCH: Record<Mood, string> = {
  * nocturnal stage highlights (<2% screen area).
  */
 export const MOOD_DOTS: Record<Mood, string> = {
-  unwind: "#2ea072",
-  celebrate: "#d99b26",
-  blue: "#4b7fd1",
-  romantic: "#d94c6a",
-  spark: "#7ab32e",
-  reflect: "#6b6e75",
+  unwind: "#2b946a",
+  celebrate: "#cc9020",
+  blue: "#4676c4",
+  romantic: "#cc4765",
+  spark: "#71a629",
+  reflect: "#686a70",
 };
 
 /** Seed and legacy drinks without an order receive the archival slate optical paper. */

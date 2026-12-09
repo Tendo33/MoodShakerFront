@@ -85,15 +85,20 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
 
       {/* 2. Cosmos 3-Panel Mood Triptychs & Curated Menu */}
       {pictured.length > 0 && (
-        <section id="home-clusters" className="bg-white py-16 sm:py-22" aria-labelledby="menu-title">
+        <section id="home-clusters" className="border-t border-ink/[0.075] bg-canvas py-16 sm:py-24" aria-labelledby="menu-title">
           <div className="frame">
-            <div className="flex flex-wrap items-baseline justify-between gap-4">
-              <motion.h2 {...reveal(0)} id="menu-title" className="text-section text-ink">
-                {locale === "cn" ? "按今晚的心情" : dict.home.menuTitle}
-              </motion.h2>
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="eyebrow-mono text-note/75">
+                  {locale === "cn" ? "CURATED ARCHIVE · 按情绪策展" : "CURATED BY MOOD"}
+                </p>
+                <motion.h2 {...reveal(0)} id="menu-title" className="text-section mt-2 text-ink">
+                  {locale === "cn" ? "按今晚的心情" : dict.home.menuTitle}
+                </motion.h2>
+              </div>
               <Link
                 href={localizePath("/gallery", locale)}
-                className="group/link inline-flex items-center gap-1.5 text-small font-medium text-note transition-colors hover:text-ink"
+                className="group/link inline-flex items-center gap-1.5 border-b border-ink/20 pb-0.5 text-small font-medium text-ink transition-colors hover:border-ink"
               >
                 <span>{dict.home.viewMenu}</span>
                 <ArrowRight className="size-3.5 arrow" strokeWidth={1.75} aria-hidden />
@@ -110,51 +115,56 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
       )}
 
       {/* 3. Asymmetric 1-Lead Nocturnal + 2-Side Optical Method Bento */}
-      <section className="bg-white py-10 sm:py-16" aria-labelledby="steps-title">
+      <section className="border-t border-ink/[0.075] bg-canvas py-14 sm:py-20" aria-labelledby="steps-title">
         <div className="frame">
-          <div className="flex flex-wrap items-baseline justify-between gap-4">
-            <motion.h2 {...reveal(0)} id="steps-title" className="text-section text-ink">
-              {dict.home.stepsTitle}
-            </motion.h2>
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="eyebrow-mono text-note/75">
+                {locale === "cn" ? "THE RITUAL · 定制流程" : "THE ATELIER METHOD"}
+              </p>
+              <motion.h2 {...reveal(0)} id="steps-title" className="text-section mt-2 text-ink">
+                {dict.home.stepsTitle}
+              </motion.h2>
+            </div>
             <Link
               href={localizePath("/questions", locale)}
-              className="group/link inline-flex items-center gap-1.5 text-small font-medium text-note transition-colors hover:text-ink"
+              className="group/link inline-flex items-center gap-1.5 border-b border-ink/20 pb-0.5 text-small font-medium text-ink transition-colors hover:border-ink"
             >
               <span>{dict.home.cta}</span>
               <ArrowRight className="size-3.5 arrow" strokeWidth={1.75} aria-hidden />
             </Link>
           </div>
 
-          <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-12">
-            {/* Lead Nocturnal Studio Card (7 cols, 2 rows) */}
+          <div className="mt-8 grid grid-cols-1 gap-5 lg:grid-cols-12">
+            {/* Lead Nocturnal Atelier Card (7 cols, 2 rows) */}
             <div
-              className="group relative flex min-h-[380px] flex-col justify-between overflow-hidden rounded-[24px] bg-night p-8 text-white sm:p-10 lg:col-span-7 lg:row-span-2"
+              className="group relative flex min-h-[400px] flex-col justify-between overflow-hidden rounded-[24px] border border-white/[0.08] bg-night p-8 text-white shadow-[0_24px_60px_-16px_rgba(18,18,16,0.28)] sm:p-11 lg:col-span-7 lg:row-span-2"
               style={{
                 backgroundImage:
-                  "radial-gradient(circle at 78% 58%, rgba(46, 160, 114, 0.16), transparent 54%)",
+                  "radial-gradient(circle at 80% 54%, rgba(204, 144, 32, 0.14), transparent 52%), radial-gradient(circle at 20% 90%, rgba(43, 148, 106, 0.11), transparent 48%)",
               }}
             >
-              <div className="relative z-10 max-w-[360px]">
-                <p className="eyebrow-mono text-white/55">{dict.home.methodEyebrow}</p>
-                <h3 className="mt-3 font-sans text-[1.75rem] font-bold leading-[1.22] text-white sm:text-[2rem]">
+              <div className="relative z-10 max-w-[390px]">
+                <p className="eyebrow-mono text-white/50">{dict.home.methodEyebrow}</p>
+                <h3 className="mt-3.5 font-editorial text-[1.9rem] font-medium leading-[1.18] text-white sm:text-[2.35rem]">
                   {stepOne?.title ?? dict.home.closeTitle}
                 </h3>
-                <p className="mt-3.5 text-small leading-relaxed text-white/65 sm:text-[0.9375rem]">
+                <p className="mt-4 text-small leading-relaxed text-white/65 sm:text-[0.9375rem]">
                   {stepOne?.body ?? dict.home.closeBody}
                 </p>
               </div>
 
-              <div className="relative z-10 mt-8">
+              <div className="relative z-10 mt-9">
                 <Button
                   render={<Link href={localizePath("/questions", locale)} />}
                   className="bg-white text-ink hover:bg-white/90"
                 >
                   <span>{dict.home.cta}</span>
-                  <ArrowRight className="size-4 arrow" strokeWidth={2} aria-hidden />
+                  <ArrowRight className="size-4 arrow" strokeWidth={1.75} aria-hidden />
                 </Button>
               </div>
 
-              <div className="pointer-events-none absolute right-4 bottom-2 h-[220px] w-[160px] opacity-40 transition-transform duration-500 ease-out group-hover:-translate-y-1.5 sm:right-8 sm:bottom-5 sm:h-[290px] sm:w-[210px] sm:opacity-95">
+              <div className="pointer-events-none absolute right-4 bottom-2 h-[220px] w-[160px] opacity-40 transition-transform duration-500 ease-out group-hover:-translate-y-1.5 sm:right-8 sm:bottom-5 sm:h-[300px] sm:w-[220px] sm:opacity-95">
                 <Image
                   src="/stages/shaker.webp"
                   alt=""
@@ -168,23 +178,33 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
 
             {/* Side Card 02 */}
             {stepTwo && (
-              <div className="flex min-h-[184px] flex-col justify-end rounded-[24px] bg-surface p-7 sm:p-8 lg:col-span-5">
-                <p className="eyebrow-mono text-note">02</p>
-                <h3 className="mt-2 font-sans text-[1.25rem] font-semibold leading-snug text-ink">
-                  {stepTwo.title}
-                </h3>
-                <p className="mt-2 text-small leading-relaxed text-note">{stepTwo.body}</p>
+              <div className="flex min-h-[192px] flex-col justify-between rounded-[24px] border border-ink/[0.08] bg-white p-7 shadow-[0_1px_2px_rgba(18,18,16,0.03)] sm:p-8 lg:col-span-5">
+                <div className="flex items-center justify-between border-b border-ink/[0.06] pb-3.5">
+                  <p className="eyebrow-mono text-note">STEP 02</p>
+                  <span aria-hidden className="size-1.5 rounded-full bg-ink/25" />
+                </div>
+                <div className="pt-5">
+                  <h3 className="font-editorial text-[1.45rem] font-medium leading-snug text-ink">
+                    {stepTwo.title}
+                  </h3>
+                  <p className="mt-2 text-small leading-relaxed text-note">{stepTwo.body}</p>
+                </div>
               </div>
             )}
 
             {/* Side Card 03 */}
             {stepThree && (
-              <div className="flex min-h-[184px] flex-col justify-end rounded-[24px] bg-surface p-7 sm:p-8 lg:col-span-5">
-                <p className="eyebrow-mono text-note">03</p>
-                <h3 className="mt-2 font-sans text-[1.25rem] font-semibold leading-snug text-ink">
-                  {stepThree.title}
-                </h3>
-                <p className="mt-2 text-small leading-relaxed text-note">{stepThree.body}</p>
+              <div className="flex min-h-[192px] flex-col justify-between rounded-[24px] border border-ink/[0.08] bg-white p-7 shadow-[0_1px_2px_rgba(18,18,16,0.03)] sm:p-8 lg:col-span-5">
+                <div className="flex items-center justify-between border-b border-ink/[0.06] pb-3.5">
+                  <p className="eyebrow-mono text-note">STEP 03</p>
+                  <span aria-hidden className="size-1.5 rounded-full bg-ink/25" />
+                </div>
+                <div className="pt-5">
+                  <h3 className="font-editorial text-[1.45rem] font-medium leading-snug text-ink">
+                    {stepThree.title}
+                  </h3>
+                  <p className="mt-2 text-small leading-relaxed text-note">{stepThree.body}</p>
+                </div>
               </div>
             )}
           </div>

@@ -17,32 +17,32 @@
   --dur-develop: 700ms;
   --dur-ambient: 1600ms;
 
-  /* coss ui (@base-ui/react) semantic tokens mapped onto COSMOS BAR optical white. */
-  --background: #ffffff;
-  --foreground: #0b0b0d;
+  /* coss ui (@base-ui/react) semantic tokens mapped onto COSMOS BAR Gallery Alabaster. */
+  --background: #fcfbf9;
+  --foreground: #121210;
   --card: #ffffff;
-  --card-foreground: #0b0b0d;
+  --card-foreground: #121210;
   --popover: #ffffff;
-  --popover-foreground: #0b0b0d;
-  --primary: #0b0b0d;
-  --primary-foreground: #ffffff;
-  --secondary: #f5f5f7;
-  --secondary-foreground: #0b0b0d;
-  --muted: #f5f5f7;
-  --muted-foreground: #5c5c63;
-  --accent: #ededf0;
-  --accent-foreground: #0b0b0d;
-  --destructive: #d92d20;
-  --destructive-foreground: #b42318;
-  --success: #2ea072;
-  --success-foreground: #1b6b4b;
-  --info: #4b7fd1;
-  --info-foreground: #2e59a0;
-  --warning: #d99b26;
-  --warning-foreground: #8f6310;
-  --border: rgb(11 11 13 / 0.08);
-  --input: rgb(11 11 13 / 0.12);
-  --ring: rgb(11 11 13 / 0.28);
+  --popover-foreground: #121210;
+  --primary: #121210;
+  --primary-foreground: #fcfbf9;
+  --secondary: #f3f1ed;
+  --secondary-foreground: #121210;
+  --muted: #f3f1ed;
+  --muted-foreground: #62605b;
+  --accent: #eae7e1;
+  --accent-foreground: #121210;
+  --destructive: #c9342b;
+  --destructive-foreground: #a5241c;
+  --success: #2b8a62;
+  --success-foreground: #1c6144;
+  --info: #4673bd;
+  --info-foreground: #2e5391;
+  --warning: #c98c1e;
+  --warning-foreground: #855a0e;
+  --border: rgb(18 18 16 / 0.085);
+  --input: rgb(18 18 16 / 0.13);
+  --ring: rgb(18 18 16 / 0.28);
   --radius: 0.75rem;
 }
 
@@ -75,21 +75,21 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
 
-  /* COSMOS BAR core surfaces & ink */
-  --color-bone: #ffffff;
-  --color-canvas: #ffffff;
-  --color-surface: #f5f5f7;
+  /* COSMOS BAR Atelier surfaces & obsidian ink */
+  --color-bone: #fcfbf9;
+  --color-canvas: #fcfbf9;
+  --color-surface: #f3f1ed;
   --color-elevated: #ffffff;
-  --color-ink: #0b0b0d;
-  --color-note: #5c5c63;
-  --color-brand: #0b0b0d;
-  --color-brand-hover: #26262b;
-  --color-link: #0b0b0d;
-  --color-link-dark: #f5f5f7;
-  --color-night: #0b0b0d;
-  --color-night-surface: #151518;
-  --color-ivory: #f5f5f7;
-  --color-desk: #ededf0;
+  --color-ink: #121210;
+  --color-note: #62605b;
+  --color-brand: #121210;
+  --color-brand-hover: #282724;
+  --color-link: #121210;
+  --color-link-dark: #f4f2ee;
+  --color-night: #10100f;
+  --color-night-surface: #181816;
+  --color-ivory: #f5f3ef;
+  --color-desk: #eae7e1;
 
   /* Six calibrated optical studio paper tints mirrored by lib/moods.ts. */
   --color-unwind: #f2f6f3;
@@ -100,16 +100,16 @@
   --color-reflect: #f4f4f5;
 
   /* Six chromatic constellation dots (<2% screen area). */
-  --color-dot-unwind: #2ea072;
-  --color-dot-celebrate: #d99b26;
-  --color-dot-blue: #4b7fd1;
-  --color-dot-romantic: #d94c6a;
-  --color-dot-spark: #7ab32e;
-  --color-dot-reflect: #6b6e75;
+  --color-dot-unwind: #2b946a;
+  --color-dot-celebrate: #cc9020;
+  --color-dot-blue: #4676c4;
+  --color-dot-romantic: #cc4765;
+  --color-dot-spark: #71a629;
+  --color-dot-reflect: #686a70;
 
   --font-sans: var(--font-inter), "PingFang SC", var(--font-noto-sans-sc), -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
-  --font-display: var(--font-inter), "PingFang SC", var(--font-noto-sans-sc), -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
-  --font-editorial: var(--font-inter), "PingFang SC", var(--font-noto-sans-sc), -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: var(--font-cormorant), var(--font-noto-serif-sc), "Songti SC", "STSong", Georgia, serif;
+  --font-editorial: var(--font-cormorant), var(--font-noto-serif-sc), "Songti SC", "STSong", Georgia, serif;
   --font-mono: var(--font-ticket), ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
 
   --text-small: clamp(0.8125rem, 0.8rem + 0.08vw, 0.875rem);
@@ -152,15 +152,15 @@
 
   h1, h2, h3 {
     font-family: var(--font-display);
-    font-weight: 700;
-    letter-spacing: -0.028em;
-    line-height: 1.1;
+    font-weight: 500;
+    letter-spacing: -0.024em;
+    line-height: 1.08;
     text-wrap: balance;
   }
   :lang(zh-CN) h1, :lang(zh-CN) h2, :lang(zh-CN) h3 {
-    font-weight: 700;
-    letter-spacing: 0;
-    line-height: 1.2;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    line-height: 1.22;
     word-break: keep-all;
     overflow-wrap: anywhere;
   }
@@ -174,24 +174,27 @@
 
 @layer components {
   .gallery-header {
-    background-color: rgb(255 255 255 / 0.86);
-    backdrop-filter: blur(18px) saturate(160%);
-    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    background-color: rgb(252 251 249 / 0.84);
+    backdrop-filter: blur(20px) saturate(150%);
+    -webkit-backdrop-filter: blur(20px) saturate(150%);
     border-bottom: 1px solid transparent;
     transition: border-color var(--dur-feedback) var(--ease-out), background-color var(--dur-feedback) var(--ease-out);
   }
   :root[data-scrolled] .gallery-header {
-    background-color: rgb(255 255 255 / 0.94);
-    border-bottom-color: rgb(11 11 13 / 0.07);
+    background-color: rgb(252 251 249 / 0.94);
+    border-bottom-color: rgb(18 18 16 / 0.08);
   }
 
-  /* Optical Studio Paper Plate: subtle softbox bloom + crystal-clear multiply glassware. */
+  /* Optical Studio Paper Plate: dual softbox gallery light + fine architectural hairline. */
   .studio-plinth {
     position: relative;
     background:
-      radial-gradient(ellipse 76% 64% at 50% 46%, rgb(255 255 255 / 0.52) 0%, transparent 72%),
+      radial-gradient(ellipse 78% 66% at 50% 42%, rgb(255 255 255 / 0.62) 0%, transparent 72%),
+      radial-gradient(ellipse 90% 40% at 50% 100%, rgb(18 18 16 / 0.022) 0%, transparent 70%),
       var(--plinth-mood, var(--color-reflect));
-    box-shadow: inset 0 0 0 1px rgb(11 11 13 / 0.045);
+    box-shadow:
+      inset 0 0 0 1px rgb(18 18 16 / 0.055),
+      inset 0 1px 0 rgb(255 255 255 / 0.72);
     transition:
       --plinth-mood var(--dur-field) var(--ease-out),
       box-shadow var(--dur-feedback) var(--ease-out),
@@ -200,36 +203,38 @@
 
   .cosmos-plate {
     box-shadow:
-      0 0 0 1px rgb(11 11 13 / 0.045),
-      inset 0 1px 0 rgb(255 255 255 / 0.88),
-      0 12px 32px -6px rgb(11 11 13 / 0.06);
+      0 0 0 1px rgb(18 18 16 / 0.065),
+      inset 0 0 0 4px rgb(255 255 255 / 0.94),
+      0 14px 36px -10px rgb(18 18 16 / 0.09);
   }
 
   .cosmos-composer {
-    background: #ffffff;
+    background: rgb(255 255 255 / 0.94);
+    backdrop-filter: blur(20px) saturate(140%);
+    -webkit-backdrop-filter: blur(20px) saturate(140%);
     box-shadow:
-      0 1px 2px rgb(11 11 13 / 0.03),
-      0 18px 44px -10px rgb(11 11 13 / 0.1),
-      0 0 0 1px rgb(11 11 13 / 0.065),
-      inset 0 1px 0 rgb(255 255 255 / 0.95);
+      0 1px 2px rgb(18 18 16 / 0.03),
+      0 20px 48px -12px rgb(18 18 16 / 0.11),
+      0 0 0 1px rgb(18 18 16 / 0.075),
+      inset 0 1px 0 rgb(255 255 255 / 0.98);
   }
 
   .cosmos-float {
     background: #ffffff;
     box-shadow:
-      0 0 0 1px rgb(11 11 13 / 0.055),
-      0 2px 6px rgb(11 11 13 / 0.03),
-      0 16px 40px -8px rgb(11 11 13 / 0.08);
+      0 0 0 1px rgb(18 18 16 / 0.075),
+      0 2px 8px rgb(18 18 16 / 0.025),
+      0 18px 42px -12px rgb(18 18 16 / 0.08);
   }
 
   .glass-shadow {
     pointer-events: none;
-    background: radial-gradient(ellipse 40% 100% at 50% 50%, rgb(11 11 13 / 0.07) 0%, rgb(11 11 13 / 0.02) 48%, transparent 74%);
+    background: radial-gradient(ellipse 46% 100% at 50% 50%, rgb(18 18 16 / 0.055) 0%, rgb(18 18 16 / 0.015) 52%, transparent 78%);
     transition: transform var(--dur-turn) var(--ease-out), opacity var(--dur-turn) var(--ease-out);
   }
   .group:hover .glass-shadow {
-    transform: scaleX(1.06) scaleY(0.92);
-    opacity: 0.65;
+    transform: scaleX(1.08) scaleY(0.9);
+    opacity: 0.55;
   }
 
   .studio-tile {
@@ -256,11 +261,11 @@
   .frame { width: 100%; max-width: 1400px; margin-inline: auto; padding-inline: clamp(16px, 3.2vw, 36px); }
   .sheet { width: min(100%, 78rem); margin-inline: auto; padding-inline: clamp(16px, 3.2vw, 36px); }
 
-  .title { font-size: clamp(2rem, 1.45rem + 1.8vw, 3.1rem); line-height: 1.1; letter-spacing: -0.028em; }
-  :lang(zh-CN) .title { font-size: clamp(1.85rem, 1.4rem + 1.6vw, 2.85rem); line-height: 1.2; letter-spacing: 0; }
+  .title { font-family: var(--font-display); font-weight: 500; font-size: clamp(2.15rem, 1.55rem + 1.9vw, 3.35rem); line-height: 1.06; letter-spacing: -0.022em; }
+  :lang(zh-CN) .title { font-size: clamp(1.95rem, 1.45rem + 1.65vw, 3rem); font-weight: 500; line-height: 1.2; letter-spacing: -0.01em; }
 
-  .headline { font-size: clamp(2.35rem, 1.55rem + 2.6vw, 4.25rem); font-weight: 700; line-height: 1.08; letter-spacing: -0.032em; }
-  :lang(zh-CN) .headline { font-size: clamp(2.15rem, 1.5rem + 2.4vw, 4.15rem); font-weight: 700; line-height: 1.18; letter-spacing: 0; }
+  .headline { font-family: var(--font-display); font-size: clamp(2.65rem, 1.75rem + 2.9vw, 4.75rem); font-weight: 500; line-height: 1.04; letter-spacing: -0.028em; }
+  :lang(zh-CN) .headline { font-size: clamp(2.2rem, 1.55rem + 2.5vw, 4.25rem); font-weight: 500; line-height: 1.18; letter-spacing: -0.015em; }
 
   .title-measure { max-width: 18ch; }
   :lang(zh-CN) .title-measure { max-width: 14em; }
@@ -268,15 +273,15 @@
   :lang(zh-CN) .measure { max-width: 30em; }
 
   .bg-night :focus-visible { outline-color: var(--color-ivory); }
-  .bg-night ::selection { background: rgb(245 245 247 / 0.22); color: var(--color-ivory); }
+  .bg-night ::selection { background: rgb(245 243 239 / 0.22); color: var(--color-ivory); }
 
   .wordmark {
     font-family: var(--font-display);
-    font-weight: 700;
+    font-weight: 500;
     font-size: clamp(2.25rem, 4.8vw, 5.5rem);
     line-height: 0.94;
-    letter-spacing: 0.08em;
-    color: rgb(11 11 13 / 0.08);
+    letter-spacing: 0.14em;
+    color: rgb(18 18 16 / 0.085);
     white-space: nowrap;
     user-select: none;
   }
@@ -285,9 +290,9 @@
 
   .eyebrow-mono {
     font-family: var(--font-mono);
-    font-size: 0.6875rem;
+    font-size: 0.65625rem;
     font-weight: 500;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.13em;
     text-transform: uppercase;
     line-height: 1.4;
   }
@@ -337,16 +342,16 @@
 
   .num { font-variant-numeric: tabular-nums; }
 
-  .text-section { font-family: var(--font-display); font-size: clamp(1.375rem, 1.15rem + 0.7vw, 1.85rem); font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
-  :lang(zh-CN) .text-section { letter-spacing: 0; line-height: 1.28; }
+  .text-section { font-family: var(--font-display); font-size: clamp(1.5rem, 1.25rem + 0.8vw, 2.05rem); font-weight: 500; letter-spacing: -0.02em; line-height: 1.16; }
+  :lang(zh-CN) .text-section { font-weight: 500; letter-spacing: -0.01em; line-height: 1.26; }
 
-  .caption { font-family: var(--font-display); font-size: clamp(0.9375rem, 0.9rem + 0.14vw, 1.0625rem); font-weight: 600; line-height: 1.32; letter-spacing: -0.01em; }
-  :lang(zh-CN) .caption { letter-spacing: 0; line-height: 1.38; }
+  .caption { font-family: var(--font-display); font-size: clamp(1rem, 0.95rem + 0.16vw, 1.125rem); font-weight: 500; line-height: 1.28; letter-spacing: -0.01em; }
+  :lang(zh-CN) .caption { font-weight: 500; letter-spacing: 0; line-height: 1.36; }
 
   .section-gap { margin-top: clamp(3.5rem, 7vh, 5.5rem); }
 
-  .drink-name { font-family: var(--font-display); font-size: clamp(2.15rem, 1.55rem + 1.9vw, 3.25rem); font-weight: 700; line-height: 1.08; letter-spacing: -0.028em; }
-  :lang(zh-CN) .drink-name { font-size: clamp(2rem, 1.5rem + 1.65vw, 3.1rem); line-height: 1.16; letter-spacing: 0; }
+  .drink-name { font-family: var(--font-display); font-size: clamp(2.45rem, 1.7rem + 2.2vw, 3.75rem); font-weight: 500; line-height: 1.04; letter-spacing: -0.024em; }
+  :lang(zh-CN) .drink-name { font-size: clamp(2.1rem, 1.55rem + 1.75vw, 3.25rem); font-weight: 500; line-height: 1.16; letter-spacing: -0.01em; }
 }
 
 @media (max-height: 520px) {
