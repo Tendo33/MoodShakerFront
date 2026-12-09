@@ -4,21 +4,21 @@ import type { Dictionary } from "@/lib/dictionaries";
 import type { RecipeView } from "@/lib/domain/recipe";
 import type { Mood } from "@/lib/domain/vocabulary";
 import { spiritAndStrengthLabels } from "@/lib/measures";
-import { moodColor } from "@/lib/moods";
+import { moodColor, moodDot } from "@/lib/moods";
 
 /**
- * Gallery Monograph Share Card (1080×1350): warm limestone paper (#f6f4f0),
- * sharp architectural mineral pigment bay framing the multiply-blended cocktail,
- * upright editorial serif typography, and hairline-ruled tabular recipe specs.
+ * COSMOS BAR Optical Share Card (1080×1350): pure daylight white (#ffffff),
+ * luminous rounded optical paper specimen bay framing the multiply-blended
+ * cocktail, geometric neo-grotesque typography, and tabular recipe specs.
  */
 
 const WIDTH = 1080;
 const HEIGHT = 1350;
 const PAD = 64;
-const PAPER = "#f6f4f0";
-const INK = "#121211";
-const NOTE = "#5c5a55";
-const RULE = "rgba(18, 18, 17, 0.14)";
+const PAPER = "#ffffff";
+const INK = "#0b0b0d";
+const NOTE = "#5c5c63";
+const RULE = "rgba(11, 11, 13, 0.08)";
 const HAS_CJK = /[\u3000-\u9fff\uf900-\ufaff]/;
 
 function cssFamily(variable: string, fallback: string): string {
@@ -81,7 +81,7 @@ export async function renderShareCard(
   dict: Pick<Dictionary, "vocab"> & { detail?: Pick<Dictionary["detail"], "stamp">; gallery?: Pick<Dictionary["gallery"], "stamp"> },
   publicUrl?: string | null,
 ): Promise<Blob> {
-  const serif = `${cssFamily("--font-newsreader", "Newsreader")}, ${cssFamily("--font-noto-serif-sc", "Noto Serif SC")}, "Songti SC", Georgia, serif`;
+  const serif = `${cssFamily("--font-inter", "Inter")}, "PingFang SC", ${cssFamily("--font-noto-sans-sc", "Noto Sans SC")}, sans-serif`;
   const sans = `${cssFamily("--font-inter", "Inter")}, "PingFang SC", ${cssFamily("--font-noto-sans-sc", "Noto Sans SC")}, sans-serif`;
   const mono = `${cssFamily("--font-ticket", "JetBrains Mono")}, ui-monospace, monospace`;
 
@@ -127,14 +127,16 @@ export async function renderShareCard(
   canvas.height = HEIGHT;
   const ctx = canvas.getContext("2d")!;
 
-  // 1. Warm Limestone Paper Canvas
+  // 1. COSMOS BAR Pure White Canvas
   ctx.fillStyle = PAPER;
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
-  // Top Header
+  // Top Header — 6px chromatic mood dot
   ctx.textBaseline = "middle";
-  ctx.fillStyle = moodHex;
-  ctx.fillRect(PAD, 48, 16, 16);
+  ctx.fillStyle = moodDot(mood);
+  ctx.beginPath();
+  ctx.arc(PAD + 8, 56, 7, 0, Math.PI * 2);
+  ctx.fill();
 
   ctx.textAlign = "left";
   ctx.fillStyle = INK;

@@ -1,34 +1,33 @@
+import { MOOD_DOTS } from "@/lib/moods";
+
 /**
- * Bespoke geometric MoodShaker coupe monogram on a 24×24 grid.
- * Fine 1.5px architectural stroke designed for clean optical balance at 16–24px.
+ * COSMOS BAR 6-dot constellation emblem (six moods arranged on a 20×20 orbital ring).
  */
-export function BrandMark({ className = "size-4.5" }: { className?: string }) {
+export function BrandMark({ className = "size-5" }: { className?: string }) {
   return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      aria-hidden="true"
-      className={className}
-    >
-      <path
-        d="M4.5 6.5H19.5C19.5 10.95 16.25 14.2 12 14.2C7.75 14.2 4.5 10.95 4.5 6.5Z"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M6.8 9.4C8.4 10 10.2 8.9 12 9.4C13.8 9.9 15.6 8.9 17.2 9.4"
-        stroke="currentColor"
-        strokeWidth="1.25"
-        strokeLinecap="round"
-      />
-      <path
-        d="M12 14.2V19.75M8.25 19.75H15.75"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-      />
-      <circle cx="15.5" cy="4" r="1.15" fill="currentColor" />
+    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" className={className}>
+      <circle cx="10" cy="3" r="2" fill="currentColor" />
+      <circle cx="16.1" cy="6.5" r="2" fill="currentColor" />
+      <circle cx="16.1" cy="13.5" r="2" fill="currentColor" />
+      <circle cx="10" cy="17" r="2" fill="currentColor" />
+      <circle cx="3.9" cy="13.5" r="2" fill="currentColor" />
+      <circle cx="3.9" cy="6.5" r="2" fill="currentColor" />
+    </svg>
+  );
+}
+
+/**
+ * Six-dot chromatic Mood Wheel icon for search & blind-pick affordances.
+ */
+export function MoodWheelIcon({ className = "size-4" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" className={className}>
+      <circle cx="10" cy="3.5" r="1.95" fill={MOOD_DOTS.unwind} />
+      <circle cx="15.6" cy="6.8" r="1.95" fill={MOOD_DOTS.celebrate} />
+      <circle cx="15.6" cy="13.2" r="1.95" fill={MOOD_DOTS.blue} />
+      <circle cx="10" cy="16.5" r="1.95" fill={MOOD_DOTS.romantic} />
+      <circle cx="4.4" cy="13.2" r="1.95" fill={MOOD_DOTS.spark} />
+      <circle cx="4.4" cy="6.8" r="1.95" fill={MOOD_DOTS.reflect} />
     </svg>
   );
 }

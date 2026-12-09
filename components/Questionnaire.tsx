@@ -4,10 +4,12 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { Check, RotateCcw, Wine } from "lucide-react";
+import NumberFlow from "@number-flow/react";
+import { ArrowLeft, ArrowRight, Check, RotateCcw, Wine } from "lucide-react";
 import { Button } from "@/components/action-button";
 import { MotionImage } from "@/components/MotionImage";
 import { PourProgress } from "@/components/PourProgress";
+import { Kbd } from "@/components/ui/kbd";
 import { setPantrySpirits, usePantry } from "@/lib/bar-store";
 import { callApi, parseLastOrder, readLastOrderRaw, saveDrink, saveLastOrder } from "@/lib/client";
 import type { DrinkView } from "@/lib/db/drinks";
@@ -23,7 +25,7 @@ import {
   type StockableSpirit,
 } from "@/lib/domain/vocabulary";
 import { localizePath, type Locale } from "@/lib/i18n";
-import { MOOD_COLORS } from "@/lib/moods";
+import { MOOD_COLORS, MOOD_DOTS } from "@/lib/moods";
 import {
   BEAT,
   DUR,
@@ -38,7 +40,6 @@ import {
   STEP_SHIFT,
   enter,
   notice,
-  numberTick,
   stepEnter,
   swap,
   ticketFeed,
@@ -322,11 +323,10 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
   ];
 
   const progressText = format(t.progress, { n: step + 1, total: STEPS.length });
-  const stepDir: 1 | -1 = direction === "back" ? -1 : 1;
   const notesRatio = draft.notes.length;
 
   return (
-    <div data-bleed-end className="relative min-h-[calc(100svh-3.5rem)] bg-canvas">
+    <div data-bleed-end className="relative min-h-[calc(100svh-4.5rem)] bg-white">
       <AnimatePresence mode="wait" initial={false}>
         {pouring && draft.mood ? (
           <motion.div
@@ -352,9 +352,45 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
             animate={{ opacity: 1 }}
             exit={{ opacity: 0, transition: { duration: DUR.exit, ease: EASE_IN } }}
             transition={{ duration: DUR.feedback, ease: EASE_OUT }}
-            className="frame grid grid-cols-1 gap-x-12 pt-9 pb-20 sm:pt-12 lg:grid-cols-12"
+            className="frame grid grid-cols-1 gap-x-10 pt-7 pb-16 sm:pt-9 lg:grid-cols-12"
           >
-            <div className="flex flex-col lg:col-span-8">
+            <div className="flex min-w-0 flex-col lg:col-span-8">
+              <div className="mb-5 flex max-w-full flex-wrap items-center justify-between gap-3">
+                <div className="no-scrollbar inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-full bg-surface p-1" role="list" aria-label={progressText}>
+                  {STEPS.map((key, idx) => {
+                    const active = idx === step;
+                    const reachable = idx < step;
+                    const label =
+                      idx === 0
+                        ? dict.home.ticket.mood
+                        : idx === 1
+                          ? dict.home.ticket.strength
+                          : idx === 2
+                            ? dict.home.ticket.spirits
+                            : dict.home.ticket.style;
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        disabled={!reachable}
+                        onClick={() => reachable && go(idx)}
+                        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap transition-all duration-[var(--dur-feedback)] ${
+                          active
+                            ? "bg-white font-semibold text-ink shadow-[0_1px_2px_rgba(11,11,13,0.07)]"
+                            : reachable
+                              ? "cursor-pointer text-ink/75 hover:text-ink"
+                              : "cursor-default text-note/60"
+                        }`}
+                      >
+                        <span className="font-mono text-[10.5px] opacity-70 num">0{idx + 1}</span>
+                        <span>{label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <span className="hidden font-mono text-[11px] text-note/70 sm:inline-block">{t.keyboardHint}</span>
+              </div>
+
               <form
                 id="questionnaire"
                 onSubmit={(e) => {
@@ -378,39 +414,43 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
                   >
                     {current === "mood" && (
                       <Question direction={direction} progressLabel={progressText} title={t.mood.title} hint={t.mood.hint}>
-                        <div role="radiogroup" aria-labelledby="question-title" className="grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 sm:gap-x-5 sm:gap-y-8">
+                        <div role="radiogroup" aria-labelledby="question-title" className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 sm:gap-4">
                           {MOODS.map((mood, index) => (
                             <motion.label
                               key={mood}
                               {...stepEnter(direction, index)}
                               onClick={advanceOnPointer}
-                              className="group relative flex cursor-pointer flex-col transition-[scale] duration-[var(--dur-feedback)] ease-out active:scale-[0.985] active:duration-[var(--dur-press)] has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-ink"
+                              className="group relative flex cursor-pointer flex-col rounded-[18px] border-[1.5px] border-ink/[0.045] p-3.5 transition-[background-color,border-color,box-shadow,transform] duration-[var(--dur-feedback)] ease-out hover:-translate-y-0.5 hover:border-ink/15 active:scale-[0.985] has-checked:border-ink has-checked:bg-white! has-checked:shadow-[0_14px_34px_-8px_rgba(11,11,13,0.12)] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink sm:p-4"
+                              style={{ backgroundColor: MOOD_COLORS[mood] }}
                             >
                               <input type="radio" name="mood" className="sr-only" checked={draft.mood === mood} onChange={() => update({ mood })} />
-                              <span
-                                className="studio-plinth relative block aspect-[4/3.8] overflow-hidden rounded-[2px] ring-1 ring-transparent transition-[box-shadow,border-color] duration-[var(--dur-feedback)] group-has-checked:ring-2 group-has-checked:ring-ink"
-                                style={{ "--plinth-mood": MOOD_COLORS[mood] } as React.CSSProperties}
-                              >
-                                {moodImages[mood]?.[0] && (
-                                  <>
-                                    <span aria-hidden className="glass-shadow absolute inset-x-[26%] bottom-[14%] h-[4.5%]" />
-                                    <Image
-                                      src={moodImages[mood][0]}
-                                      alt=""
-                                      fill
-                                      loading="eager"
-                                      quality={92}
-                                      sizes="(min-width: 1024px) 20vw, (min-width: 640px) 30vw, 45vw"
-                                      className="specimen scale-[0.9] p-3 transition-[translate,scale] duration-[var(--dur-turn)] ease-out group-hover:-translate-y-1.5 group-hover:scale-[0.95]"
-                                    />
-                                  </>
-                                )}
-                                <Picked />
+                              <span className="absolute top-3 right-3 z-10 flex items-center gap-1.5">
+                                <Kbd className="size-5.5 justify-center rounded-md border border-ink/[0.06] bg-white/85 font-mono text-[11px] text-note shadow-xs group-has-checked:hidden">
+                                  {index + 1}
+                                </Kbd>
                               </span>
-                              <span className="mt-3 flex flex-col gap-0.5 border-t border-ink/[0.12] pt-2.5">
-                                <span className="flex items-center justify-between gap-2 font-display text-[1.125rem] font-medium text-ink">
+                              <Picked />
+                              <span className="relative flex h-[132px] w-full items-center justify-center overflow-hidden p-1 sm:h-[144px]">
+                                {moodImages[mood]?.[0] && (
+                                  <Image
+                                    src={moodImages[mood][0]}
+                                    alt=""
+                                    fill
+                                    loading="eager"
+                                    quality={90}
+                                    sizes="(min-width: 1024px) 18vw, (min-width: 640px) 28vw, 44vw"
+                                    className="specimen p-1.5 transition-[translate,scale] duration-[var(--dur-turn)] ease-out group-hover:-translate-y-1 group-hover:scale-[1.05]"
+                                  />
+                                )}
+                              </span>
+                              <span className="mt-2.5 flex flex-col gap-0.5">
+                                <span className="flex items-center gap-1.5 font-sans text-[1rem] font-semibold text-ink">
+                                  <span
+                                    aria-hidden
+                                    className="size-1.5 shrink-0 rounded-full"
+                                    style={{ backgroundColor: MOOD_DOTS[mood] }}
+                                  />
                                   <span>{dict.options.moods[mood].label}</span>
-                                  <span className="eyebrow-mono text-note/70 num">{String(index + 1).padStart(2, "0")}</span>
                                 </span>
                                 <span className="block text-xs leading-relaxed text-note">{dict.options.moods[mood].note}</span>
                               </span>
@@ -422,7 +462,7 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
 
                     {current === "strength" && (
                       <Question direction={direction} progressLabel={progressText} title={t.strength.title} hint={t.strength.hint}>
-                        <div role="radiogroup" aria-labelledby="question-title" className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+                        <div role="radiogroup" aria-labelledby="question-title" className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
                           {STRENGTHS.map((strength, index) => (
                             <Choice
                               key={strength}
@@ -450,35 +490,31 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
                         {draft.strength !== "none" && (
                           <fieldset className="border-0 p-0">
                             <div className="flex flex-wrap items-center justify-between gap-3">
-                              <legend className="eyebrow-mono text-ink">{t.bar.spirits}</legend>
-                              <div className="flex flex-wrap items-center gap-2.5">
+                              <legend className="eyebrow-mono text-note">{t.bar.spirits}</legend>
+                              <div className="flex flex-wrap items-center gap-2">
                                 {pantry.length > 0 && (
                                   <button
                                     type="button"
                                     onClick={() => update({ spirits: [...pantry] })}
-                                    className="inline-flex h-8 items-center gap-1.5 rounded-[2px] border border-ink/20 bg-elevated px-3 text-xs font-medium text-ink transition-[background-color,border-color,scale] duration-[var(--dur-feedback)] hover:border-ink/45 hover:bg-surface active:scale-[0.97] active:duration-[var(--dur-press)]"
+                                    className="inline-flex h-8 items-center gap-1.5 rounded-full bg-surface px-3 text-xs font-medium text-ink transition-colors hover:bg-desk"
                                   >
-                                    <Wine className="size-3.5 text-note" strokeWidth={1.5} aria-hidden />
+                                    <Wine className="size-3.5 text-note" strokeWidth={1.75} aria-hidden />
                                     {format(dict.bar.loadPantry, { n: pantry.length })}
                                   </button>
                                 )}
                                 <AnimatePresence initial={false}>
                                   {draft.spirits.length > 0 && (
-                                    <motion.div key="spirit-actions" {...notice()} className="flex flex-wrap items-center gap-2.5">
+                                    <motion.div key="spirit-actions" {...notice()} className="flex flex-wrap items-center gap-2">
                                       <button
                                         type="button"
                                         onClick={() => { setPantrySpirits(draft.spirits); setPantrySavedFlash(true); }}
-                                        className="inline-flex h-8 items-center gap-1.5 rounded-[2px] border border-ink/20 bg-elevated px-3 text-xs font-medium text-ink transition-[background-color,border-color,scale] duration-[var(--dur-feedback)] hover:border-ink/45 hover:bg-surface active:scale-[0.97] active:duration-[var(--dur-press)]"
+                                        className="inline-flex h-8 items-center gap-1.5 rounded-full bg-surface px-3 text-xs font-medium text-ink transition-colors hover:bg-desk"
                                       >
-                                        {pantrySavedFlash && <Check className="size-3 text-success" strokeWidth={2} aria-hidden />}
+                                        {pantrySavedFlash && <Check className="size-3 text-success" strokeWidth={2.2} aria-hidden />}
                                         <span>{pantrySavedFlash ? dict.bar.pantrySaved : dict.bar.saveToPantry}</span>
                                       </button>
-                                      <span className="inline-flex overflow-hidden rounded-[2px] bg-ink px-2 py-0.5 font-mono text-xs font-medium text-elevated num">
-                                        <AnimatePresence initial={false} mode="popLayout">
-                                          <motion.span key={draft.spirits.length} {...numberTick(1)} className="inline-block">
-                                            {draft.spirits.length}
-                                          </motion.span>
-                                        </AnimatePresence>
+                                      <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-ink px-2 font-mono text-xs font-semibold text-white num">
+                                        <NumberFlow value={draft.spirits.length} />
                                       </span>
                                       <button type="button" onClick={() => update({ spirits: [] })} className="link text-xs font-medium">
                                         {t.bar.clearSpirits}
@@ -506,10 +542,10 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
                           </fieldset>
                         )}
 
-                        <div className={draft.strength === "none" ? "" : "mt-10 border-t border-ink/[0.12] pt-8"}>
+                        <div className={draft.strength === "none" ? "" : "mt-8 border-t border-ink/[0.08] pt-7"}>
                           <fieldset className="border-0 p-0">
-                            <legend className="eyebrow-mono text-ink">{t.bar.skill}</legend>
-                            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
+                            <legend className="eyebrow-mono text-note">{t.bar.skill}</legend>
+                            <div className="mt-3.5 grid grid-cols-1 gap-3.5 sm:grid-cols-3">
                               {SKILL_LEVELS.map((skill, index) => (
                                 <Choice
                                   key={skill}
@@ -547,24 +583,24 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
                           ))}
                         </div>
 
-                        <div className="mt-10 border-t border-ink/[0.12] pt-8">
+                        <div className="mt-8 border-t border-ink/[0.08] pt-7">
                           <div className="flex items-baseline justify-between gap-4">
-                            <label htmlFor="notes" className="font-display text-[1.125rem] font-medium text-ink">
+                            <label htmlFor="notes" className="font-sans text-[1rem] font-semibold text-ink">
                               {t.style.notes}
                             </label>
                             <span
                               className={`font-mono text-xs num transition-colors duration-[var(--dur-feedback)] ${
                                 notesRatio >= MAX_NOTES_LENGTH
-                                  ? "font-medium text-destructive"
+                                  ? "font-semibold text-destructive"
                                   : notesRatio >= Math.round(MAX_NOTES_LENGTH * 0.9)
-                                    ? "font-medium text-ink"
+                                    ? "font-semibold text-ink"
                                     : "text-note"
                               }`}
                             >
                               {format(t.style.notesCount, { n: notesRatio, max: MAX_NOTES_LENGTH })}
                             </span>
                           </div>
-                          <div className="mt-3.5 flex flex-wrap items-center gap-2" role="group" aria-label={t.style.quickNotesLabel}>
+                          <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label={t.style.quickNotesLabel}>
                             {t.style.quickNotes.map((chip) => {
                               const active = draft.notes.includes(chip);
                               return (
@@ -573,13 +609,13 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
                                   type="button"
                                   aria-pressed={active}
                                   onClick={() => toggleQuickNote(chip)}
-                                  className={`inline-flex h-8.5 items-center gap-1.5 rounded-[2px] border px-3 text-xs font-medium transition-[background-color,border-color,color,scale] duration-[var(--dur-feedback)] ease-out active:scale-[0.97] active:duration-[var(--dur-press)] ${
+                                  className={`inline-flex h-8.5 items-center gap-1.5 rounded-full px-3.5 text-xs font-medium transition-[background-color,color,scale] duration-[var(--dur-feedback)] active:scale-[0.97] ${
                                     active
-                                      ? "border-ink bg-ink text-elevated"
-                                      : "border-ink/18 bg-elevated text-ink hover:border-ink/45 hover:bg-surface"
+                                      ? "bg-ink text-white"
+                                      : "bg-surface text-ink hover:bg-desk"
                                   }`}
                                 >
-                                  {active && <Check className="size-3" strokeWidth={2} aria-hidden />}
+                                  {active && <Check className="size-3" strokeWidth={2.2} aria-hidden />}
                                   {chip}
                                 </button>
                               );
@@ -592,7 +628,7 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
                             value={draft.notes}
                             onChange={(e) => update({ notes: e.target.value })}
                             placeholder={t.style.notesPlaceholder}
-                            className="mt-4 w-full resize-y rounded-[2px] border border-ink/22 bg-elevated px-4 py-3 text-body text-ink transition-[border-color,box-shadow] duration-[var(--dur-feedback)] placeholder:text-note/70 focus:border-ink focus-visible:ring-1 focus-visible:ring-ink focus:outline-none"
+                            className="mt-3.5 w-full resize-y rounded-[16px] border border-ink/[0.1] bg-surface/65 px-4 py-3 text-body text-ink transition-[background-color,border-color,box-shadow] duration-[var(--dur-feedback)] placeholder:text-note/65 focus:border-ink/35 focus:bg-white focus:shadow-sm focus:outline-none"
                           />
                         </div>
                       </Question>
@@ -608,7 +644,7 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
                       tabIndex={-1}
                       role="alert"
                       {...notice()}
-                      className="mt-8 border border-destructive/30 bg-destructive/[0.06] px-4 py-3 text-small text-ink focus:outline-none"
+                      className="mt-6 rounded-[16px] border border-destructive/25 bg-destructive/[0.06] px-4 py-3 text-small text-ink focus:outline-none"
                     >
                       {error}
                     </motion.div>
@@ -616,8 +652,8 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
                 </AnimatePresence>
               </form>
 
-              <div className="pt-10">
-                <ul className="mb-5 flex min-h-9 flex-wrap items-center gap-2 lg:hidden" aria-label={t.order}>
+              <div className="pt-7">
+                <ul className="mb-4 flex min-h-9 flex-wrap items-center gap-2 lg:hidden" aria-label={t.order}>
                   <li className={`eyebrow-mono mr-1 text-note ${answered.length === 0 ? "invisible" : ""}`}>{t.order}</li>
                   <AnimatePresence initial={false}>
                     {answered.map(([index, label]) => (
@@ -628,7 +664,7 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
                         exit={{ opacity: 0, transition: { duration: DUR.exit, ease: EASE_IN } }}
                         transition={{ duration: DUR.feedback, ease: EASE_OUT }}
                       >
-                        <Button size="sm" variant="secondary" className="min-h-8 px-3 text-xs" onClick={() => go(index)}>
+                        <Button size="sm" variant="secondary" onClick={() => go(index)}>
                           {label}
                         </Button>
                       </motion.li>
@@ -641,52 +677,48 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
                   aria-valuenow={Math.round(((step + 1) / STEPS.length) * 100)}
                   aria-valuemin={0}
                   aria-valuemax={100}
-                  className="h-[2px] w-full overflow-hidden bg-ink/[0.12] lg:hidden"
+                  className="h-[3px] w-full overflow-hidden rounded-full bg-surface lg:hidden"
                 >
                   <div
-                    className="h-full w-full origin-left bg-ink transition-transform duration-[var(--dur-turn)] ease-out"
+                    className="h-full w-full origin-left rounded-full bg-ink transition-transform duration-[var(--dur-turn)] ease-out"
                     style={{ transform: `scaleX(${(step + 1) / STEPS.length})` }}
                   />
                 </div>
 
-                <div className="mt-5 flex flex-wrap items-center justify-between gap-4 lg:mt-0 lg:border-t lg:border-ink/[0.12] lg:pt-6">
-                  <div className="flex items-center gap-3 sm:gap-4">
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-ink/[0.08] pt-5 lg:mt-0">
+                  <div className="flex items-center gap-3">
                     <Button variant="secondary" size="lg" className={step === 0 ? "invisible" : undefined} onClick={() => go(step - 1)}>
-                      ← {t.back}
+                      <ArrowLeft className="size-3.5" strokeWidth={1.75} aria-hidden />
+                      <span>{t.back}</span>
                     </Button>
                     <span className="sr-only">{progressText}</span>
                     <span className="inline-flex items-baseline gap-1 font-mono text-xs whitespace-nowrap text-note num lg:hidden">
-                      <span className="inline-flex overflow-hidden font-semibold text-ink">
-                        <AnimatePresence initial={false} mode="popLayout">
-                          <motion.span key={step} {...numberTick(stepDir)} className="inline-block">
-                            0{step + 1}
-                          </motion.span>
-                        </AnimatePresence>
-                      </span>
+                      <span className="font-semibold text-ink">0{step + 1}</span>
                       <span aria-hidden>/ 0{STEPS.length}</span>
                     </span>
                     <button
                       type="button"
-                      className={`inline-flex min-h-10 items-center gap-1.5 px-2 text-small text-note transition-[color,scale] duration-[var(--dur-feedback)] hover:text-ink active:scale-95 active:duration-[var(--dur-press)] ${step === 0 ? "invisible" : ""}`}
+                      className={`inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-small text-note transition-colors hover:bg-surface hover:text-ink ${step === 0 ? "invisible" : ""}`}
                       onClick={() => { setDraft(EMPTY_DRAFT); go(0); }}
                     >
-                      <RotateCcw className="size-3.5" strokeWidth={1.5} aria-hidden />
+                      <RotateCcw className="size-3.5" strokeWidth={1.75} aria-hidden />
                       {t.restart}
                     </button>
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-3 max-sm:order-first max-sm:w-full">
+                  <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2.5 max-sm:order-first max-sm:w-full">
                     <p
                       id="next-hint"
                       aria-hidden={canContinue}
-                      className={`text-small text-note transition-opacity duration-[var(--dur-exit)] ease-in motion-reduce:transition-none max-sm:order-last max-sm:w-full ${canContinue ? "opacity-0" : ""}`}
+                      className={`text-small text-note transition-opacity duration-[var(--dur-exit)] ease-in max-sm:order-last max-sm:w-full ${canContinue ? "opacity-0" : ""}`}
                     >
                       {mountedCurrent === "bar" ? t.bar.choose : t.choose}
                     </p>
                     <Button
                       type="submit"
                       form="questionnaire"
-                      className="min-h-11 px-7 max-sm:w-full"
+                      size="xl"
+                      className="max-sm:w-full"
                       disabled={!canContinue || stepTransitioning}
                       aria-describedby={canContinue ? undefined : "next-hint"}
                     >
@@ -696,7 +728,8 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
                           {...swap()}
                           className="inline-flex items-center gap-2"
                         >
-                          {mountedCurrent === "style" ? t.submit : t.next}
+                          <span>{mountedCurrent === "style" ? t.submit : t.next}</span>
+                          <ArrowRight className="size-3.5 arrow" strokeWidth={2} aria-hidden />
                         </motion.span>
                       </AnimatePresence>
                     </Button>
@@ -706,20 +739,19 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
             </div>
 
             <aside className="hidden lg:col-span-4 lg:block">
-              <div className="sticky top-20">
+              <div className="sticky top-24">
                 <TastingBrief
                   title={t.order}
                   rows={briefRows}
                   step={step}
-                  stepDir={stepDir}
                   total={STEPS.length}
                   progress={progressText}
                   mood={draft.mood ?? null}
                   previewImage={draft.mood ? moodImages[draft.mood]?.[0] : undefined}
                   onJump={go}
                 />
-                <p className="mt-4 text-xs leading-relaxed text-note">{t.liveHint}</p>
-                <p className="mt-1 font-mono text-[11px] text-note/70">{t.keyboardHint}</p>
+                <p className="mt-4 px-1 text-xs leading-relaxed text-note">{t.liveHint}</p>
+                <p className="mt-1 px-1 font-mono text-[11px] text-note/70">{t.keyboardHint}</p>
               </div>
             </aside>
           </motion.div>
@@ -730,48 +762,44 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
 }
 
 function TastingBrief({
-  title, rows, step, stepDir = 1, total, progress, mood, previewImage, inverted = false, onJump,
+  title, rows, step, total, progress, mood, previewImage, inverted = false, onJump,
 }: {
-  title: string; rows: BriefRow[]; step: number; stepDir?: 1 | -1; total: number; progress: string;
+  title: string; rows: BriefRow[]; step: number; total: number; progress: string;
   mood: Mood | null; previewImage?: string; inverted?: boolean; onJump?: (step: number) => void;
 }) {
   const reduce = useReducedMotion();
-  const swatch = mood ? MOOD_COLORS[mood] : "#ccc9c0";
+  const swatch = mood ? MOOD_COLORS[mood] : MOOD_COLORS.reflect;
+  const dot = mood ? MOOD_DOTS[mood] : MOOD_DOTS.reflect;
   const activeRowTerm = rows.find((r) => r.step === step)?.term;
 
   return (
     <div
       className={
         inverted
-          ? "border border-ivory/[0.14] bg-night-surface p-6 text-ivory"
-          : "border border-ink/[0.16] bg-elevated p-6 text-ink"
+          ? "rounded-[24px] border border-white/10 bg-night-surface p-6 text-ivory"
+          : "cosmos-float rounded-[24px] p-6 text-ink"
       }
     >
       <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
           <span
             aria-hidden
-            className="size-2.5 rounded-[1px] ring-1 ring-ink/10 transition-colors duration-[var(--dur-field)]"
-            style={{ backgroundColor: swatch }}
+            className="size-2 rounded-full transition-colors duration-[var(--dur-field)]"
+            style={{ backgroundColor: dot }}
           />
           <span className="eyebrow-mono">{title}</span>
         </div>
         <span className="sr-only">{progress}</span>
-        <span aria-hidden className={`inline-flex items-baseline gap-1 font-mono text-xs num ${inverted ? "text-ivory/60" : "text-note"}`}>
-          <span className="inline-flex overflow-hidden">
-            <AnimatePresence initial={false} mode="popLayout">
-              <motion.span key={step} {...numberTick(stepDir)} className="inline-block">
-                0{step + 1}
-              </motion.span>
-            </AnimatePresence>
-          </span>
+        <span aria-hidden className={`inline-flex items-baseline gap-0.5 font-mono text-xs num ${inverted ? "text-ivory/60" : "text-note"}`}>
+          <span>0</span>
+          <NumberFlow value={step + 1} />
           <span>/ 0{total}</span>
         </span>
       </div>
 
       {!inverted && previewImage && (
         <div
-          className="studio-plinth relative mx-auto mt-5 h-36 w-full overflow-hidden rounded-[2px]"
+          className="studio-plinth relative mx-auto mt-5 h-36 w-full overflow-hidden rounded-[16px]"
           style={{ "--plinth-mood": swatch } as React.CSSProperties}
         >
           <span aria-hidden className="glass-shadow absolute inset-x-[30%] bottom-[12%] h-[5.5%]" />
@@ -794,25 +822,25 @@ function TastingBrief({
         {Array.from({ length: total }).map((_, idx) => (
           <span
             key={idx}
-            className={`h-[2px] transition-colors duration-[var(--dur-turn)] ${
-              idx <= step ? (inverted ? "bg-ivory" : "bg-ink") : inverted ? "bg-ivory/15" : "bg-ink/[0.12]"
+            className={`h-[3px] rounded-full transition-colors duration-[var(--dur-turn)] ${
+              idx <= step ? (inverted ? "bg-success" : "bg-ink") : inverted ? "bg-white/12" : "bg-surface"
             }`}
           />
         ))}
       </div>
 
-      <dl className={`mt-5 divide-y ${inverted ? "divide-ivory/[0.1]" : "divide-ink/[0.1]"}`}>
+      <dl className={`mt-4 divide-y ${inverted ? "divide-white/[0.08]" : "divide-ink/[0.07]"}`}>
         {rows.map((row) => {
           const isCurrent = row.step === step && !inverted;
           const isAnchor = row.term === activeRowTerm && !inverted;
           return (
-            <div key={row.term} className="flex items-baseline justify-between gap-4 py-3 text-small">
+            <div key={row.term} className="flex items-baseline justify-between gap-4 py-2.5 text-small">
               <dt
                 className={`relative flex items-center gap-2 transition-colors duration-[var(--dur-feedback)] ${
                   isCurrent
                     ? inverted
-                      ? "font-medium text-ivory"
-                      : "font-medium text-ink"
+                      ? "font-semibold text-ivory"
+                      : "font-semibold text-ink"
                     : inverted
                       ? "text-ivory/50"
                       : "text-note"
@@ -823,10 +851,10 @@ function TastingBrief({
                     layoutId={reduce ? undefined : "brief-active-dot"}
                     transition={SPRING_SETTLE}
                     aria-hidden
-                    className="size-1.5 shrink-0 rounded-[1px] bg-ink"
+                    className="size-1.5 shrink-0 rounded-full bg-ink"
                   />
                 ) : isCurrent ? (
-                  <span aria-hidden className="size-1.5 shrink-0 rounded-[1px] bg-ink/40" />
+                  <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-ink/40" />
                 ) : null}
                 <span>{row.term}</span>
               </dt>
@@ -875,13 +903,13 @@ function Question({
       <motion.p {...stepEnter(direction, 0)} className="eyebrow-mono text-note">
         {progressLabel}
       </motion.p>
-      <motion.h1 {...stepEnter(direction)} id="question-title" tabIndex={-1} className="headline mt-2.5 text-ink focus:outline-none">
+      <motion.h1 {...stepEnter(direction)} id="question-title" tabIndex={-1} className="title mt-2 text-ink focus:outline-none">
         {title}
       </motion.h1>
-      <motion.p {...stepEnter(direction, 1)} className="measure question-hint mt-3 text-body text-note">
+      <motion.p {...stepEnter(direction, 1)} className="measure question-hint mt-2 text-small text-note sm:text-body">
         {hint}
       </motion.p>
-      <div className="question-options mt-8">{children}</div>
+      <div className="question-options mt-6">{children}</div>
     </div>
   );
 }
@@ -890,14 +918,14 @@ function Picked() {
   return (
     <span
       aria-hidden
-      className="pointer-events-none absolute top-2.5 right-2.5 grid size-6 place-items-center rounded-[2px] bg-ink text-elevated opacity-0 transition-opacity duration-[var(--dur-feedback)] ease-out group-has-checked:opacity-100 group-data-pressed:opacity-100"
+      className="pointer-events-none absolute top-3 right-3 z-20 grid size-6 place-items-center rounded-full bg-ink text-white opacity-0 shadow-xs transition-opacity duration-[var(--dur-feedback)] ease-out group-has-checked:opacity-100 group-data-pressed:opacity-100"
     >
       <svg viewBox="0 0 10 10" className="size-3">
         <path
           d="M1.8 5.2 L4.1 7.3 L8.2 2.8"
           fill="none"
           stroke="currentColor"
-          strokeWidth="1.6"
+          strokeWidth="1.75"
           strokeLinecap="round"
           strokeLinejoin="round"
           className="[stroke-dasharray:10] [stroke-dashoffset:10] transition-[stroke-dashoffset] duration-[var(--dur-feedback)] ease-out group-has-checked:[stroke-dashoffset:0] group-data-pressed:[stroke-dashoffset:0]"
@@ -917,14 +945,19 @@ function Choice({
     <motion.label
       {...stepEnter(direction, index)}
       onClick={onClick}
-      className={`group relative flex cursor-pointer flex-col overflow-hidden rounded-[2px] border border-ink/[0.14] bg-elevated p-3.5 transition-[border-color,background-color,scale] duration-[var(--dur-feedback)] ease-out hover:border-ink/40 active:scale-[0.985] active:duration-[var(--dur-press)] has-checked:border-ink has-checked:ring-1 has-checked:ring-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-ink sm:p-4 ${
+      className={`group relative flex cursor-pointer flex-col overflow-hidden rounded-[18px] border-[1.5px] border-transparent bg-surface p-3.5 transition-[border-color,background-color,box-shadow,transform] duration-[var(--dur-feedback)] ease-out hover:-translate-y-0.5 hover:bg-desk/70 active:scale-[0.985] has-checked:border-ink has-checked:bg-white has-checked:shadow-[0_14px_34px_-8px_rgba(11,11,13,0.12)] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink sm:p-4 ${
         wide === "skill" ? "max-sm:flex-row max-sm:items-center max-sm:gap-4" : ""
       }`}
     >
       <input type="radio" name={name} className="sr-only" checked={checked} onChange={onChange} />
+      <span className="absolute top-3 right-3 z-10">
+        <Kbd className="size-5.5 justify-center rounded-md border border-ink/[0.06] bg-white/85 font-mono text-[11px] text-note shadow-xs group-has-checked:hidden">
+          {index + 1}
+        </Kbd>
+      </span>
       <span
-        className={`relative block overflow-hidden rounded-[2px] bg-canvas ${
-          wide === "skill" ? "aspect-[4/3] max-sm:aspect-square max-sm:w-[32%] max-sm:shrink-0" : "aspect-[4/3.2]"
+        className={`relative block overflow-hidden rounded-[12px] bg-white/75 ${
+          wide === "skill" ? "aspect-[4/3] max-sm:aspect-square max-sm:w-[30%] max-sm:shrink-0" : "aspect-[4/3.1]"
         }`}
       >
         <MotionImage
@@ -943,8 +976,8 @@ function Choice({
       </span>
       <Picked />
       <span className={`block pt-3 ${wide === "skill" ? "max-sm:pt-0" : ""}`}>
-        <span className="block font-display text-[1.0625rem] font-medium leading-snug text-ink">{label}</span>
-        <span className="mt-1 block text-xs leading-relaxed text-note">{note}</span>
+        <span className="block font-sans text-[0.96875rem] font-semibold leading-snug text-ink">{label}</span>
+        <span className="mt-0.5 block text-xs leading-relaxed text-note">{note}</span>
       </span>
     </motion.label>
   );
@@ -963,9 +996,9 @@ function SpiritToggle({
         aria-pressed={pressed}
         data-pressed={pressed ? "" : undefined}
         onClick={() => onPressedChange(!pressed)}
-        className="studio-tile group relative flex h-auto w-full min-w-0 cursor-pointer flex-col items-center gap-2 rounded-[2px] p-2 pb-3 text-[0.8125rem] font-medium text-ink whitespace-normal transition-[border-color,background-color,scale] duration-[var(--dur-feedback)] ease-out hover:border-ink/40 active:scale-[0.98] active:duration-[var(--dur-press)] data-pressed:border-ink data-pressed:ring-1 data-pressed:ring-ink"
+        className="group relative flex h-auto w-full min-w-0 cursor-pointer flex-col items-center gap-2 rounded-[14px] border-[1.5px] border-transparent bg-surface p-2.5 pb-3 text-[0.8125rem] font-medium text-ink whitespace-normal transition-[border-color,background-color,box-shadow,scale] duration-[var(--dur-feedback)] ease-out hover:bg-desk/75 active:scale-[0.97] data-pressed:border-ink data-pressed:bg-white data-pressed:font-semibold data-pressed:shadow-sm"
       >
-        <span className="relative block aspect-[3/4] w-full overflow-hidden rounded-[1px] bg-canvas">
+        <span className="relative block aspect-[3/4] w-full overflow-hidden rounded-[10px]">
           <MotionImage
             src={image}
             alt=""
@@ -1000,17 +1033,21 @@ function Shaking({
   }, [done]);
 
   const active = done ? dict.lines.length : LINE_STARTS.filter((s) => s <= elapsed).length - 1;
-  const moodHex = MOOD_COLORS[mood];
+  const moodDotHex = MOOD_DOTS[mood];
 
   return (
     <div
       className="bg-night text-ivory"
       style={{
-        background: `radial-gradient(circle at 72% 45%, color-mix(in srgb, ${moodHex} 14%, transparent) 0%, transparent 50%), #0d0d0c`,
+        background: `radial-gradient(circle at 74% 46%, color-mix(in srgb, ${moodDotHex} 20%, transparent) 0%, transparent 52%), #0b0b0d`,
       }}
     >
-      <div className="frame grid min-h-[calc(100svh-3.5rem)] content-center gap-12 py-14 lg:grid-cols-12 lg:items-center" role="status">
+      <div className="frame grid min-h-[calc(100svh-4.5rem)] content-center gap-12 py-14 lg:grid-cols-12 lg:items-center" role="status">
         <div className="lg:col-span-5">
+          <p className="eyebrow-mono mb-3 inline-flex items-center gap-2" style={{ color: moodDotHex }}>
+            <span className="size-1.5 rounded-full" style={{ backgroundColor: moodDotHex }} />
+            <span className="num">{clock(elapsed)}</span>
+          </p>
           <AnimatePresence mode="wait" initial={false}>
             <motion.h1
               key={done ? "done" : "working"}
@@ -1026,14 +1063,14 @@ function Shaking({
               <motion.div
                 key="printed"
                 {...ticketFeed()}
-                className="mt-8 border border-ivory/[0.16] bg-night-surface p-6"
+                className="mt-7 rounded-[24px] border border-white/12 bg-night-surface p-6"
                 role="group"
                 aria-label={printed.name}
               >
-                <motion.p {...enter(0)} className="font-display text-[1.625rem] font-normal leading-snug text-ivory">
+                <motion.p {...enter(0)} className="font-sans text-[1.5rem] font-bold leading-snug text-ivory">
                   {printed.name}
                 </motion.p>
-                <ul className="mt-4 space-y-2 border-t border-ivory/[0.1] pt-4">
+                <ul className="mt-4 space-y-2 border-t border-white/10 pt-4">
                   {printed.lines.map((line, i) => (
                     <motion.li key={`${line}-${i}`} {...enter(i + 1)} className="text-small text-ivory/75">
                       {line}
@@ -1046,7 +1083,7 @@ function Shaking({
                 key="steps"
                 {...enter(1)}
                 exit={{ opacity: 0, transition: { duration: DUR.exit, ease: EASE_IN } }}
-                className="mt-8 space-y-3.5 text-lead"
+                className="mt-7 space-y-3.5 text-base sm:text-lg"
               >
                 {dict.lines.map((line, i) => {
                   const state = i < active ? "done" : i === active ? "active" : "waiting";
@@ -1059,18 +1096,18 @@ function Shaking({
                     >
                       <span
                         aria-hidden
-                        className={`relative grid size-5 shrink-0 place-items-center rounded-[2px] border transition-[background-color,border-color] duration-[var(--dur-feedback)] ease-out ${
+                        className={`relative grid size-5 shrink-0 place-items-center rounded-full border transition-[background-color,border-color] duration-[var(--dur-feedback)] ease-out ${
                           state === "waiting"
-                            ? "border-ivory/25"
+                            ? "border-white/25"
                             : state === "done"
-                              ? "border-ivory bg-ivory text-night"
-                              : "border-ivory"
+                              ? "border-white bg-white text-night"
+                              : "border-success"
                         }`}
                       >
                         {state === "active" && (
                           <motion.span
-                            className="size-2 rounded-[1px]"
-                            style={{ backgroundColor: moodHex }}
+                            className="size-1.5 rounded-full"
+                            style={{ backgroundColor: moodDotHex }}
                             animate={reduce ? { opacity: 1 } : { opacity: [1, 0.25, 1] }}
                             transition={reduce ? { duration: 0 } : { duration: DUR.ambient, ease: EASE_IN_OUT, repeat: Infinity }}
                           />
@@ -1081,7 +1118,7 @@ function Shaking({
                               d="M1.8 5.2 L4.1 7.3 L8.2 2.8"
                               fill="none"
                               stroke="currentColor"
-                              strokeWidth="1.6"
+                              strokeWidth="1.75"
                               strokeLinecap="round"
                               strokeLinejoin="round"
                               initial={{ pathLength: 0 }}
@@ -1103,20 +1140,20 @@ function Shaking({
             <PourProgress done={done} seconds={40} elapsed={elapsed} inverted className="flex-1" />
             <span className="w-11 text-right font-mono text-xs text-ivory/65 num">{clock(elapsed)}</span>
           </motion.div>
-          {!done && <motion.p {...enter(3)} className="mt-4 text-small text-ivory/60">{dict.note}</motion.p>}
-          <motion.div {...enter(4)} className="mt-8 max-w-[24rem]">
+          {!done && <motion.p {...enter(3)} className="mt-3.5 text-small text-ivory/55">{dict.note}</motion.p>}
+          <motion.div {...enter(4)} className="mt-7 max-w-[24rem]">
             <TastingBrief {...order} inverted />
           </motion.div>
         </div>
 
-        <div className="relative mx-auto aspect-square w-full max-w-[26rem] max-lg:max-w-[220px] lg:col-span-6 lg:col-start-7">
+        <div className="relative mx-auto aspect-square w-full max-w-[24rem] max-lg:max-w-[220px] lg:col-span-6 lg:col-start-7">
           <MotionImage
             src="/stages/shaker.webp"
             alt=""
             fill
             priority
             sizes="(min-width: 1024px) 36vw, 240px"
-            className="specimen drop-shadow-[0_32px_48px_rgba(0,0,0,0.85)]"
+            className="specimen drop-shadow-[0_32px_48px_rgba(0,0,0,0.9)]"
             animate={done || reduce ? SHAKER_REST : SHAKER}
             transition={done || reduce ? { duration: DUR.feedback } : SHAKER_TRANSITION}
           />

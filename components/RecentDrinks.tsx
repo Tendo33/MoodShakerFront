@@ -1,14 +1,16 @@
 "use client";
 
 import * as motion from "motion/react-client";
-import { DUR, EASE_OUT } from "@/lib/motion";
 import Link from "next/link";
 import { useState } from "react";
+import { ArrowRight } from "lucide-react";
 import { BackupPanel } from "@/components/BackupPanel";
+import { Badge } from "@/components/ui/badge";
 import { useSavedDrinks } from "@/lib/client";
 import { format, type Dictionary } from "@/lib/dictionaries";
 import { localizePath, type Locale } from "@/lib/i18n";
-import { MOOD_COLORS } from "@/lib/moods";
+import { MOOD_DOTS } from "@/lib/moods";
+import { DUR, EASE_OUT } from "@/lib/motion";
 
 const SHOWN = 8;
 
@@ -35,26 +37,24 @@ export function RecentDrinks({
   const hidden = extra.length;
 
   const renderItem = (drink: (typeof drinks)[number]) => {
-    const moodHex = drink.mood ? MOOD_COLORS[drink.mood] : MOOD_COLORS.reflect;
+    const dotHex = drink.mood ? MOOD_DOTS[drink.mood] : MOOD_DOTS.reflect;
     return (
       <li key={drink.id}>
         <Link
           href={localizePath(`/drink/${drink.id}`, locale)}
-          className="group flex min-h-14 items-center justify-between gap-3 border-r border-b border-ink/[0.12] bg-elevated/60 px-4 py-3.5 transition-[background-color,scale] duration-[var(--dur-feedback)] ease-out hover:bg-elevated active:scale-[0.99] active:duration-[var(--dur-press)]"
+          className="group flex min-h-14 items-center justify-between gap-3 rounded-[16px] bg-surface px-4 py-3.5 transition-[background-color,transform] duration-[var(--dur-feedback)] ease-out hover:bg-desk active:scale-[0.99]"
         >
-          <div className="flex min-w-0 items-center gap-3">
+          <div className="flex min-w-0 items-center gap-2.5">
             <span
               aria-hidden
-              className="size-2.5 shrink-0 rounded-[1px] ring-1 ring-ink/10"
-              style={{ backgroundColor: moodHex }}
+              className="size-2 shrink-0 rounded-full"
+              style={{ backgroundColor: dotHex }}
             />
-            <span className="truncate font-display text-[1.0625rem] font-medium text-ink transition-opacity group-hover:opacity-75">
+            <span className="truncate font-sans text-[0.9375rem] font-semibold text-ink transition-opacity group-hover:opacity-75">
               {drink.name?.[locale] ?? drink.id}
             </span>
           </div>
-          <span aria-hidden className="arrow text-xs text-note group-hover:text-ink">
-            →
-          </span>
+          <ArrowRight className="size-3.5 shrink-0 text-note arrow group-hover:text-ink" strokeWidth={1.75} aria-hidden />
         </Link>
       </li>
     );
@@ -65,23 +65,23 @@ export function RecentDrinks({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: DUR.feedback, ease: EASE_OUT }}
-      className="border-t border-ink/[0.12] bg-canvas py-16 sm:py-24"
+      className="bg-white py-12 sm:py-16"
       aria-labelledby="yours-heading"
     >
       <div className="frame">
-        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-ink/[0.12] pb-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-4">
           <div>
-            <h2 id="yours-heading" className="text-head text-ink">
+            <h2 id="yours-heading" className="text-section text-ink">
               {title}
             </h2>
-            <p className="mt-2 text-small text-note">{hint}</p>
+            <p className="mt-1.5 text-small text-note">{hint}</p>
           </div>
-          <span className="eyebrow-mono text-note num">
+          <Badge variant="secondary" className="rounded-full font-mono text-xs num">
             {String(drinks.length).padStart(2, "0")}
-          </span>
+          </Badge>
         </div>
 
-        <ul className="mt-6 grid grid-cols-1 border-t border-l border-ink/[0.12] sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {primary.map(renderItem)}
         </ul>
 
@@ -96,7 +96,7 @@ export function RecentDrinks({
               aria-hidden={!expanded}
             >
               <div className="overflow-hidden">
-                <ul className="grid grid-cols-1 border-l border-ink/[0.12] sm:grid-cols-2 lg:grid-cols-4">
+                <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                   {extra.map(renderItem)}
                 </ul>
               </div>
@@ -113,7 +113,7 @@ export function RecentDrinks({
           </>
         )}
 
-        <div className="mt-8 border border-ink/[0.12] bg-elevated p-6 sm:p-7">
+        <div className="mt-6 rounded-[24px] bg-surface p-6 sm:p-7">
           <BackupPanel labels={backup} />
         </div>
       </div>

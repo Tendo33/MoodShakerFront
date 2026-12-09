@@ -2,6 +2,7 @@ import * as motion from "motion/react-client";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { Button } from "@/components/action-button";
 import { CocktailCard } from "@/components/CocktailCard";
 import { CopyLink } from "@/components/CopyLink";
@@ -15,7 +16,7 @@ import { closestStrongGlass } from "@/lib/domain/order";
 import { localize } from "@/lib/domain/recipe";
 import { isLocale, localizePath, type Locale } from "@/lib/i18n";
 import { spiritAndStrengthLabels } from "@/lib/measures";
-import { MOOD_COLORS } from "@/lib/moods";
+import { MOOD_DOTS } from "@/lib/moods";
 import { reveal } from "@/lib/motion";
 import { pageMetadata, recipeJsonLd, serializeJsonLd } from "@/lib/seo";
 import { orEmpty, summarize } from "@/lib/summaries";
@@ -76,21 +77,21 @@ export default async function CocktailPage({ params }: PageProps<"/[lang]/cockta
         note={closestStrongGlass(row.order) ? dict.drink.closestStrong : undefined}
         breadcrumb={
           <nav aria-label={dict.nav.menu} className="flex flex-wrap items-center gap-2 text-xs text-note">
-            <Link href={localizePath("/gallery", locale)} className="inline-flex items-center gap-1.5 font-medium text-note transition-colors hover:text-ink">
-              <span aria-hidden>←</span>
+            <Link
+              href={localizePath("/gallery", locale)}
+              className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1.5 font-medium text-ink transition-colors hover:bg-desk"
+            >
+              <ArrowLeft className="size-3" strokeWidth={1.75} aria-hidden />
               <span>{dict.nav.menu}</span>
             </Link>
             {mood && (
-              <>
-                <span aria-hidden className="text-ink/25">/</span>
-                <Link
-                  href={`${localizePath("/gallery", locale)}?mood=${mood}`}
-                  className="inline-flex items-center gap-1.5 font-medium text-note transition-colors hover:text-ink"
-                >
-                  <span aria-hidden className="size-2 rounded-[1px] ring-1 ring-ink/10" style={{ backgroundColor: MOOD_COLORS[mood] }} />
-                  <span>{dict.options.moods[mood].label}</span>
-                </Link>
-              </>
+              <Link
+                href={`${localizePath("/gallery", locale)}?mood=${mood}`}
+                className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1.5 font-medium text-note transition-colors hover:bg-desk hover:text-ink"
+              >
+                <span aria-hidden className="size-1.5 rounded-full" style={{ backgroundColor: MOOD_DOTS[mood] }} />
+                <span>{dict.options.moods[mood].label}</span>
+              </Link>
             )}
           </nav>
         }
@@ -110,14 +111,14 @@ export default async function CocktailPage({ params }: PageProps<"/[lang]/cockta
           />
         }
         actions={
-          <div className="flex flex-col gap-3.5">
+          <div className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center gap-2.5">
               <Button
                 render={<Link href={`${localizePath("/questions", locale)}${mood ? `?mood=${mood}` : ""}`} />}
-                className="min-h-11 px-6 text-[0.9375rem]"
+                size="lg"
               >
                 <span>{dict.detail.shakeYours}</span>
-                <span aria-hidden className="arrow">→</span>
+                <ArrowRight className="size-3.5 arrow" strokeWidth={2} aria-hidden />
               </Button>
               <ShareCardButton
                 recipe={recipe}
@@ -130,26 +131,34 @@ export default async function CocktailPage({ params }: PageProps<"/[lang]/cockta
             </div>
             {mood && (
               <p className="text-small">
-                <Link href={`${localizePath("/gallery", locale)}?mood=${mood}`} className="link font-medium">
-                  {format(dict.detail.pouredFor, { mood: dict.options.moods[mood].label })} →
+                <Link
+                  href={`${localizePath("/gallery", locale)}?mood=${mood}`}
+                  className="group/link inline-flex items-center gap-1 font-medium text-note transition-colors hover:text-ink"
+                >
+                  <span>{format(dict.detail.pouredFor, { mood: dict.options.moods[mood].label })}</span>
+                  <ArrowRight className="size-3.5 arrow" strokeWidth={1.75} aria-hidden />
                 </Link>
               </p>
             )}
           </div>
         }
         more={
-          <section className="sheet mt-20 border-t border-ink/[0.12] pt-14 sm:mt-24 sm:pt-16" aria-labelledby="more-heading">
+          <section className="sheet mt-16 border-t border-ink/[0.08] pt-12 sm:mt-20 sm:pt-14" aria-labelledby="more-heading">
             <div className="flex flex-wrap items-baseline justify-between gap-4">
               <motion.h2 {...reveal(0)} id="more-heading" className="text-section text-ink">
                 {mood && onlySameMood
                   ? format(dict.detail.moreForMood, { mood: dict.options.moods[mood].label })
                   : dict.detail.more}
               </motion.h2>
-              <Link href={localizePath("/gallery", locale)} className="link group/link py-2 text-small font-medium">
-                {dict.detail.back} <span aria-hidden className="arrow">→</span>
+              <Link
+                href={localizePath("/gallery", locale)}
+                className="group/link inline-flex items-center gap-1 py-2 text-small font-medium text-note transition-colors hover:text-ink"
+              >
+                <span>{dict.detail.back}</span>
+                <ArrowRight className="size-3.5 arrow" strokeWidth={1.75} aria-hidden />
               </Link>
             </div>
-            <ul className="mt-8 grid grid-cols-2 gap-x-4 gap-y-9 lg:grid-cols-4 lg:gap-x-6">
+            <ul className="mt-7 grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-4 lg:gap-x-5">
               {others.map((other, index) => (
                 <motion.li key={other.slug} {...reveal(index)} className="min-w-0">
                   <CocktailCard

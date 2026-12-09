@@ -1,34 +1,22 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono, Newsreader, Noto_Sans_SC, Noto_Serif_SC } from "next/font/google";
+import { Inter, JetBrains_Mono, Noto_Sans_SC } from "next/font/google";
 import { headers } from "next/headers";
-import { DEFAULT_LOCALE, HTML_LANG, isLocale } from "@/lib/i18n";
 import { MotionRoot } from "@/components/MotionRoot";
+import { ToastProvider } from "@/components/ui/toast";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { DEFAULT_LOCALE, HTML_LANG, isLocale } from "@/lib/i18n";
 import { SITE_URL } from "@/lib/seo";
 import "./globals.css";
 
-const newsreader = Newsreader({
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  variable: "--font-newsreader",
-  display: "swap",
-});
-
-const notoSerifSC = Noto_Serif_SC({
-  weight: ["400", "500", "600"],
-  preload: false,
-  variable: "--font-noto-serif-sc",
-  display: "swap",
-});
-
 const inter = Inter({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: ["400", "500", "600", "700"],
   variable: "--font-inter",
   display: "swap",
 });
 
 const notoSansSC = Noto_Sans_SC({
-  weight: ["400", "500", "600"],
+  weight: ["400", "500", "600", "700"],
   preload: false,
   variable: "--font-noto-sans-sc",
   display: "swap",
@@ -51,7 +39,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f6f4f0",
+  themeColor: "#ffffff",
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
@@ -61,13 +49,17 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html
       lang={HTML_LANG[isLocale(locale) ? locale : DEFAULT_LOCALE]}
       data-scroll-behavior="smooth"
-      className={`${newsreader.variable} ${notoSerifSC.variable} ${inter.variable} ${notoSansSC.variable} ${jetbrainsMono.variable}`}
+      className={`${inter.variable} ${notoSansSC.variable} ${jetbrainsMono.variable}`}
     >
       <body>
         <noscript>
           <style>{`[data-motion]{opacity:1!important;transform:none!important}`}</style>
         </noscript>
-        <MotionRoot>{children}</MotionRoot>
+        <MotionRoot>
+          <TooltipProvider delay={240}>
+            <ToastProvider position="bottom-right">{children}</ToastProvider>
+          </TooltipProvider>
+        </MotionRoot>
       </body>
     </html>
   );

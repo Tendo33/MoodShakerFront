@@ -2,7 +2,7 @@ import * as motion from "motion/react-client";
 import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import { X } from "lucide-react";
+import { ArrowLeft, ArrowRight, X } from "lucide-react";
 import { Button } from "@/components/action-button";
 import { GalleryGrid } from "@/components/GalleryGrid";
 import { LinkHint } from "@/components/LinkHint";
@@ -22,7 +22,7 @@ import {
   STOCKABLE_SPIRITS,
 } from "@/lib/domain/vocabulary";
 import { isLocale, localizePath, type Locale } from "@/lib/i18n";
-import { MOOD_COLORS } from "@/lib/moods";
+import { MOOD_COLORS, MOOD_DOTS } from "@/lib/moods";
 import { enter } from "@/lib/motion";
 import { pageMetadata } from "@/lib/seo";
 import { summarize } from "@/lib/summaries";
@@ -32,30 +32,34 @@ const FILTERS = [...STOCKABLE_SPIRITS, "other", "none"] as const satisfies reado
 function FilterLink({
   href: to,
   active,
-  swatch,
+  isAll = false,
+  dot,
   children,
 }: {
   href: string;
   active: boolean;
-  swatch?: string;
+  isAll?: boolean;
+  dot?: string;
   children: React.ReactNode;
 }) {
   return (
     <Link
       href={to}
       aria-current={active ? "page" : undefined}
-      className={`relative inline-flex min-h-8 items-center gap-1.5 px-1.5 text-[0.8125rem] whitespace-nowrap transition-colors duration-[var(--dur-feedback)] ease-out ${
+      className={`relative inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[0.8125rem] whitespace-nowrap transition-[background-color,color,box-shadow,scale] duration-[var(--dur-feedback)] ease-out active:scale-[0.97] ${
         active
-          ? "font-semibold text-ink after:absolute after:inset-x-1.5 after:bottom-0 after:h-[1.5px] after:bg-ink"
-          : "text-note hover:text-ink"
+          ? isAll
+            ? "bg-white font-semibold text-ink shadow-[0_1px_2px_rgba(11,11,13,0.06),0_0_0_1px_rgba(11,11,13,0.06)]"
+            : "bg-ink font-semibold text-white"
+          : "text-note hover:bg-white/75 hover:text-ink"
       }`}
     >
       <LinkHint />
-      {swatch && (
+      {dot && (
         <span
           aria-hidden
-          className="size-2 shrink-0 rounded-[1px] ring-1 ring-ink/12"
-          style={{ backgroundColor: swatch }}
+          className="size-1.5 shrink-0 rounded-full"
+          style={{ backgroundColor: dot }}
         />
       )}
       {children}
@@ -107,11 +111,11 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
   };
 
   const activeChips = [
-    mood ? { label: dict.options.moods[mood].label, removeHref: href({ ...keep, mood: undefined }), swatch: MOOD_COLORS[mood] } : null,
+    mood ? { label: dict.options.moods[mood].label, removeHref: href({ ...keep, mood: undefined }), dot: MOOD_DOTS[mood] } : null,
     spirit ? { label: dict.vocab.spirits[spirit], removeHref: href({ ...keep, spirit: undefined }) } : null,
     alcohol ? { label: dict.vocab.alcohol[alcohol], removeHref: href({ ...keep, alcohol: undefined }) } : null,
     flavor ? { label: dict.vocab.flavors[flavor], removeHref: href({ ...keep, flavor: undefined }) } : null,
-  ].filter((c): c is { label: string; removeHref: string; swatch?: string } => Boolean(c));
+  ].filter((c): c is { label: string; removeHref: string; dot?: string } => Boolean(c));
 
   const axisRows = [
     {
@@ -120,7 +124,7 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
         key: code ?? "all",
         href: href({ ...keep, mood: code }),
         active: code === mood,
-        swatch: code ? MOOD_COLORS[code] : undefined,
+        dot: code ? MOOD_DOTS[code] : undefined,
         text: code ? dict.options.moods[code].label : dict.gallery.all,
       })),
     },
@@ -130,7 +134,7 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
         key: code ?? "all",
         href: href({ ...keep, alcohol: code }),
         active: code === alcohol,
-        swatch: undefined,
+        dot: undefined,
         text: code ? dict.vocab.alcohol[code] : dict.gallery.all,
       })),
     },
@@ -140,7 +144,7 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
         key: code ?? "all",
         href: href({ ...keep, spirit: code }),
         active: code === spirit,
-        swatch: undefined,
+        dot: undefined,
         text: code ? dict.vocab.spirits[code] : dict.gallery.all,
       })),
     },
@@ -150,24 +154,84 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
         key: code ?? "all",
         href: href({ ...keep, flavor: code }),
         active: code === flavor,
-        swatch: undefined,
+        dot: undefined,
         text: code ? dict.vocab.flavors[code] : dict.gallery.all,
       })),
     },
   ];
 
-  const axisLabelWidth = locale === "en" ? "sm:w-24" : "sm:w-16";
+  // Curated Cosmos Theme Triptych Clusters on the default unfiltered Explore view
+  const pictured = drinks.filter((d) => d.imageUrl);
+  const pickThree = (matches: typeof pictured) => {
+    const picked = matches.slice(0, 3);
+    if (picked.length < 3) {
+      const seen = new Set(picked.map((d) => d.slug));
+      for (const fallback of pictured) {
+        if (!seen.has(fallback.slug)) {
+          picked.push(fallback);
+          seen.add(fallback.slug);
+          if (picked.length === 3) break;
+        }
+      }
+    }
+    return picked;
+  };
+  const clusters =
+    !filtered && !cursor && pictured.length >= 6
+      ? [
+          {
+            title: locale === "cn" ? "下班后的清爽第一口" : "Crisp after work",
+            sub: locale === "cn" ? "低度与无酒精" : "Light & zero-proof",
+            href: href({ alcohol: "low" }),
+            items: pickThree(pictured.filter((d) => d.alcoholLevel === "none" || d.alcoholLevel === "low")),
+          },
+          {
+            title: locale === "cn" ? "深夜慢饮 · 烈酒经典" : "Late night classics",
+            sub: locale === "cn" ? "威士忌与白兰地" : "Spirit-forward pours",
+            href: href({ mood: "reflect" }),
+            items: pickThree(
+              pictured.filter(
+                (d) =>
+                  d.mood === "reflect" ||
+                  d.alcoholLevel === "high" ||
+                  d.baseSpirit === "whiskey" ||
+                  d.baseSpirit === "brandy",
+              ),
+            ),
+          },
+          {
+            title: locale === "cn" ? "日落果香与起泡" : "Sunset fruit & fizz",
+            sub: locale === "cn" ? "浪漫与庆祝" : "Romantic & sparkling",
+            href: href({ mood: "romantic" }),
+            items: pickThree(pictured.filter((d) => d.mood === "romantic" || d.mood === "celebrate")),
+          },
+          {
+            title: locale === "cn" ? "醒神辛香 · 柑橘与姜" : "Bright citrus & spice",
+            sub: locale === "cn" ? "清爽提神" : "Spark & crisp",
+            href: href({ mood: "spark" }),
+            items: pickThree(pictured.filter((d) => d.mood === "spark" || d.mood === "unwind")),
+          },
+        ].filter((c) => c.items.length === 3)
+      : [];
+
+  const axisLabelWidth = locale === "en" ? "sm:w-20" : "sm:w-14";
 
   const filterIndex = (
-    <div className="divide-y divide-ink/[0.1] border-y border-ink/[0.12]">
+    <div className="divide-y divide-ink/[0.05] rounded-[20px] bg-surface/65 px-3.5 py-1.5 sm:px-4">
       {axisRows.map((row) => (
-        <div key={row.label} className="flex flex-col gap-1.5 py-2.5 sm:flex-row sm:items-center sm:gap-5">
-          <span aria-hidden className={`${axisLabelWidth} eyebrow-mono shrink-0 text-note`}>
+        <div key={row.label} className="flex flex-col gap-1.5 py-2 sm:flex-row sm:items-center sm:gap-4">
+          <span aria-hidden className={`${axisLabelWidth} eyebrow-mono shrink-0 text-note/80`}>
             {row.label}
           </span>
-          <nav aria-label={row.label} className="flex flex-wrap gap-x-3 gap-y-1">
+          <nav aria-label={row.label} className="flex flex-wrap gap-1">
             {row.items.map((item) => (
-              <FilterLink key={item.key} href={item.href} active={item.active} swatch={item.swatch}>
+              <FilterLink
+                key={item.key}
+                href={item.href}
+                active={item.active}
+                isAll={item.key === "all"}
+                dot={item.dot}
+              >
                 {item.text}
               </FilterLink>
             ))}
@@ -178,14 +242,13 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
   );
 
   return (
-    <div className="frame pt-10 pb-16 sm:pt-14">
-      <header className="flex flex-col gap-5 pb-8 lg:flex-row lg:items-end lg:justify-between">
+    <div className="frame pt-8 pb-20 sm:pt-12">
+      <header className="flex flex-col gap-4 pb-6 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <p className="eyebrow-mono text-note">{dict.gallery.archiveEyebrow}</p>
-          <motion.h1 {...enter(0)} className="headline mt-2 text-ink">
+          <motion.h1 {...enter(0)} className="title text-ink">
             {dict.gallery.title}
           </motion.h1>
-          <motion.p {...enter(1)} className="measure mt-3 text-body text-note">
+          <motion.p {...enter(1)} className="measure mt-2 text-small text-note sm:text-body">
             {dict.gallery.lede}
           </motion.p>
         </div>
@@ -213,10 +276,10 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
                   <Link
                     key={chip.label}
                     href={chip.removeHref}
-                    className="relative inline-flex h-7 items-center gap-1.5 rounded-[2px] border border-ink/20 bg-elevated px-2.5 text-xs font-medium text-ink transition-[border-color,scale] duration-[var(--dur-feedback)] active:scale-95 active:duration-[var(--dur-press)]"
+                    className="relative inline-flex h-7 items-center gap-1.5 rounded-full bg-surface px-3 text-xs font-medium text-ink transition-colors hover:bg-desk"
                   >
                     <LinkHint />
-                    {chip.swatch && <span aria-hidden className="size-2 rounded-[1px]" style={{ backgroundColor: chip.swatch }} />}
+                    {chip.dot && <span aria-hidden className="size-1.5 rounded-full" style={{ backgroundColor: chip.dot }} />}
                     <span>{chip.label}</span>
                     <X className="size-3 text-note" strokeWidth={1.75} aria-hidden />
                   </Link>
@@ -235,17 +298,17 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
         <div className="hidden sm:block">
           {filterIndex}
           {filtered && (
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/[0.1] py-3">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 px-1">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="eyebrow-mono text-note num">{dict.gallery.filter} · {activeCount}</span>
                 {activeChips.map((chip) => (
                   <Link
                     key={chip.label}
                     href={chip.removeHref}
-                    className="relative inline-flex h-7 items-center gap-1.5 rounded-[2px] border border-ink/18 bg-elevated px-2.5 text-xs font-medium text-ink transition-[border-color,scale] duration-[var(--dur-feedback)] hover:border-ink/45 active:scale-95 active:duration-[var(--dur-press)]"
+                    className="relative inline-flex h-7 items-center gap-1.5 rounded-full bg-surface px-3 text-xs font-medium text-ink transition-colors hover:bg-desk"
                   >
                     <LinkHint />
-                    {chip.swatch && <span aria-hidden className="size-2 rounded-[1px]" style={{ backgroundColor: chip.swatch }} />}
+                    {chip.dot && <span aria-hidden className="size-1.5 rounded-full" style={{ backgroundColor: chip.dot }} />}
                     <span>{chip.label}</span>
                     <X className="size-3 text-note" strokeWidth={1.75} aria-hidden />
                   </Link>
@@ -260,16 +323,66 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
         </div>
       </motion.div>
 
+      {/* Cosmos Curated Theme Triptych Clusters */}
+      {clusters.length > 0 && (
+        <section className="mt-9" aria-label={locale === "cn" ? "精选主题合集" : "Curated clusters"}>
+          <div className="mb-4 flex items-baseline justify-between">
+            <h2 className="text-[1.125rem] font-bold text-ink">
+              {locale === "cn" ? "精选主题合集" : "Curated clusters"}
+            </h2>
+            <span className="eyebrow-mono text-note">{clusters.length} CLUSTERS</span>
+          </div>
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {clusters.map((cluster) => (
+              <Link key={cluster.title} href={cluster.href} className="group block">
+                <div className="grid h-[142px] grid-cols-3 gap-[2px] overflow-hidden rounded-[18px] bg-white shadow-[inset_0_0_0_1px_rgba(11,11,13,0.045)] transition-[transform,box-shadow] duration-300 ease-out group-hover:-translate-y-0.5 group-hover:shadow-[0_0_0_1px_rgba(11,11,13,0.06),0_12px_28px_-6px_rgba(11,11,13,0.08)]">
+                  {cluster.items.map((item) => (
+                    <div
+                      key={`${cluster.title}-${item.slug}`}
+                      className="relative flex items-center justify-center p-2.5"
+                      style={{ backgroundColor: MOOD_COLORS[item.mood ?? "reflect"] }}
+                    >
+                      {item.imageUrl && (
+                        <div className="relative h-[86%] w-full">
+                          <Image
+                            src={item.imageUrl}
+                            alt=""
+                            fill
+                            loading="eager"
+                            quality={85}
+                            sizes="120px"
+                            className="specimen transition-transform duration-300 ease-out group-hover:scale-105"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+                <p className="mt-2.5 px-0.5 text-[0.9375rem] font-semibold text-ink">{cluster.title}</p>
+                <p className="mt-0.5 px-0.5 text-xs text-note">{cluster.sub}</p>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
       {drinks.length === 0 ? (
         <motion.div
           {...enter(0)}
-          className="mt-10 grid items-center gap-10 border border-ink/[0.12] bg-elevated p-8 sm:p-12 lg:grid-cols-12"
+          className="mt-10 grid items-center gap-10 rounded-[24px] bg-surface p-8 sm:p-12 lg:grid-cols-12"
         >
           <div className="lg:col-span-6">
-            <motion.p {...enter(1)} className="measure text-lead text-ink">{dict.gallery.empty}</motion.p>
+            <motion.p {...enter(1)} className="measure text-lead font-medium text-ink">{dict.gallery.empty}</motion.p>
             <motion.div {...enter(2)} className="mt-6 flex flex-wrap gap-3">
-              <Button render={<Link href={localizePath("/questions", locale)} />}>{dict.nav.shake} →</Button>
-              {filtered && <Button variant="secondary" render={<Link href={href({})} />}>{dict.gallery.reset}</Button>}
+              <Button render={<Link href={localizePath("/questions", locale)} />}>
+                <span>{dict.nav.shake}</span>
+                <ArrowRight className="size-4 arrow" strokeWidth={1.75} aria-hidden />
+              </Button>
+              {filtered && (
+                <Button variant="secondary" render={<Link href={href({})} />}>
+                  {dict.gallery.reset}
+                </Button>
+              )}
             </motion.div>
           </div>
           <motion.div
@@ -291,19 +404,25 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
       )}
 
       {(page.nextCursor || page.prevCursor || cursor) && (
-        <div className="mt-16 flex items-center justify-between gap-4 border-t border-ink/[0.12] pt-8">
-          <div className="flex flex-wrap items-center gap-5">
+        <div className="mt-14 flex items-center justify-between gap-4 border-t border-ink/[0.08] pt-8">
+          <div className="flex flex-wrap items-center gap-4">
             {page.prevCursor && (
               <Button variant="secondary" size="lg" render={<Link href={href({ ...keep, cursor: page.prevCursor })} />}>
-                <span aria-hidden>←</span> {dict.gallery.prev}
+                <ArrowLeft className="size-3.5" strokeWidth={1.75} aria-hidden />
+                <span>{dict.gallery.prev}</span>
                 <LinkHint />
               </Button>
             )}
-            {cursor && <Link href={href(keep)} className="link py-2 text-small font-medium">{dict.gallery.first}</Link>}
+            {cursor && (
+              <Link href={href(keep)} className="link py-2 text-small font-medium">
+                {dict.gallery.first}
+              </Link>
+            )}
           </div>
           {page.nextCursor && (
             <Button variant="secondary" size="lg" render={<Link href={href({ ...keep, cursor: page.nextCursor })} />}>
-              {dict.gallery.next} <span className="arrow" aria-hidden>→</span>
+              <span>{dict.gallery.next}</span>
+              <ArrowRight className="size-3.5 arrow" strokeWidth={1.75} aria-hidden />
               <LinkHint />
             </Button>
           )}

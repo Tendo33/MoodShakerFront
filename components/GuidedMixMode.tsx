@@ -2,13 +2,13 @@
 
 import { useEffect, useId, useRef, useState, type HTMLAttributes } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ArrowLeft, ArrowRight, Check, ListChecks, Pause, Play, RotateCcw, Timer, Wine, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ListChecks, Pause, Play, RotateCcw, Wine, X } from "lucide-react";
 import { recordDrinkMade } from "@/lib/bar-store";
 import { format, type Dictionary } from "@/lib/dictionaries";
 import type { RecipeView } from "@/lib/domain/recipe";
 import type { Mood } from "@/lib/domain/vocabulary";
 import { formatMeasure, SERVING_OPTIONS, type Measure } from "@/lib/measures";
-import { MOOD_COLORS } from "@/lib/moods";
+import { MOOD_DOTS } from "@/lib/moods";
 import { DUR, EASE_IN, EASE_OUT, STEP_SHIFT, enter, iconSwap } from "@/lib/motion";
 import { extractSeconds, formatClock, useCountdown } from "@/lib/timers";
 
@@ -26,30 +26,30 @@ function FocusedTimer({
   const iconState = timer.finished ? "done" : timer.running ? "pause" : "timer";
 
   return (
-    <div className="mt-8 inline-flex flex-wrap items-center gap-3 border border-ivory/15 bg-night-surface px-3 py-2">
+    <div className="mt-8 inline-flex flex-wrap items-center gap-3 rounded-full border border-white/12 bg-night-surface p-2 pr-4">
       <motion.button
         type="button"
         onClick={timer.toggle}
         aria-label={timer.running ? `${labels.timerPause} (${formatClock(timer.remaining)})` : undefined}
         animate={!reduce && timer.finished ? { scale: [1, 1.04, 1] } : { scale: 1 }}
         transition={{ duration: DUR.feedback, ease: EASE_OUT }}
-        className={`inline-flex h-10 items-center gap-2 rounded-[2px] px-5 text-sm font-medium transition-[background-color,color,scale] duration-[var(--dur-feedback)] active:scale-[0.97] active:duration-[var(--dur-press)] ${
+        className={`inline-flex h-11 items-center gap-2 rounded-full px-6 text-sm font-semibold transition-[background-color,color,scale] duration-[var(--dur-feedback)] active:scale-[0.97] ${
           timer.finished
-            ? "bg-success text-ivory"
+            ? "bg-success text-white"
             : timer.running
-              ? "bg-ivory text-night"
-              : "bg-ivory/92 text-night hover:bg-ivory"
+              ? "bg-white text-night"
+              : "bg-white text-night hover:bg-white/90"
         }`}
       >
         <AnimatePresence initial={false} mode="wait">
           <motion.span key={iconState} {...iconSwap()} className="inline-flex">
             {timer.finished ? (
-              <svg viewBox="0 0 10 10" className="size-4 text-ivory" aria-hidden>
+              <svg viewBox="0 0 10 10" className="size-4 text-white" aria-hidden>
                 <motion.path
                   d="M1.8 5.2 L4.1 7.3 L8.2 2.8"
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth="1.6"
+                  strokeWidth="1.75"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   initial={reduce ? false : { pathLength: 0 }}
@@ -58,9 +58,9 @@ function FocusedTimer({
                 />
               </svg>
             ) : timer.running ? (
-              <Pause className="size-4" strokeWidth={1.75} aria-hidden />
+              <Pause className="size-4" strokeWidth={2} aria-hidden />
             ) : (
-              <Timer className="size-4" strokeWidth={1.5} aria-hidden />
+              <Play className="size-4 fill-current" strokeWidth={1.75} aria-hidden />
             )}
           </motion.span>
         </AnimatePresence>
@@ -71,9 +71,9 @@ function FocusedTimer({
       <span role="status" className="sr-only">
         {timer.finished ? labels.timerDone : ""}
       </span>
-      <div className="h-[2px] w-24 overflow-hidden bg-ivory/15" aria-hidden>
+      <div className="h-[3px] w-24 overflow-hidden rounded-full bg-white/12" aria-hidden>
         <div
-          className="h-full w-full origin-left bg-ivory transition-transform duration-1000 ease-linear"
+          className="h-full w-full origin-left rounded-full bg-success transition-transform duration-1000 ease-linear"
           style={{ transform: `scaleX(${timer.progress})` }}
         />
       </div>
@@ -85,9 +85,9 @@ function FocusedTimer({
             {...iconSwap()}
             onClick={timer.reset}
             aria-label={labels.timerReset}
-            className="grid size-9 place-items-center rounded-[2px] border border-ivory/18 text-ivory/80 transition-[border-color,color,scale] duration-[var(--dur-feedback)] hover:border-ivory/45 hover:text-ivory active:scale-95 active:duration-[var(--dur-press)]"
+            className="grid size-9 place-items-center rounded-full bg-white/10 text-ivory/80 transition-[background-color,color,scale] duration-[var(--dur-feedback)] hover:bg-white/18 hover:text-white active:scale-95"
           >
-            <RotateCcw className="size-3.5" strokeWidth={1.5} />
+            <RotateCcw className="size-3.5" strokeWidth={1.75} />
           </motion.button>
         )}
       </AnimatePresence>
@@ -96,10 +96,10 @@ function FocusedTimer({
 }
 
 /**
- * Nocturnal Obsidian Focus Mode for Full-Screen Guided Mixing:
- * - Zero edge scale gap (`guided-dialog`)
- * - Right-docked overlay Ingredients Drawer (zero step typography reflow)
- * - Continuous 1000ms timer rail, drawn SVG completion check, and synchronized amounts
+ * COSMOS BAR Nocturnal Darkroom Full-Screen Guided Mix Mode:
+ * - Top 3px continuous progress rail + radial spotlight vignette
+ * - Centered high-legibility step typography + white pill timer
+ * - Right-docked overlay Ingredients Drawer
  */
 export function GuidedMixMode({
   ticketKey,
@@ -132,7 +132,8 @@ export function GuidedMixMode({
   const finished = index >= total;
   const activeStep = !finished ? recipe.steps[index] : null;
   const duration = activeStep ? extractSeconds(activeStep.description) : null;
-  const moodHex = mood ? MOOD_COLORS[mood] : MOOD_COLORS.reflect;
+  const moodDotHex = mood ? MOOD_DOTS[mood] : "#2ea072";
+  const accentColor = `color-mix(in srgb, ${moodDotHex} 70%, #ffffff)`;
 
   function jumpTo(next: number) {
     const clamped = Math.max(0, Math.min(next, total));
@@ -199,15 +200,17 @@ export function GuidedMixMode({
     dialogRef.current?.close();
   }
 
+  const progressRatio = finished ? 1 : (index + 1) / total;
+
   return (
     <>
       <button
         type="button"
         data-no-print
         onClick={openMode}
-        className="inline-flex h-9 items-center gap-2 rounded-[2px] border border-ink bg-ink px-4 text-xs font-medium text-elevated transition-[background-color,scale] duration-[var(--dur-feedback)] hover:bg-brand-hover active:scale-[0.98] active:duration-[var(--dur-press)]"
+        className="inline-flex h-9.5 items-center gap-2 rounded-full bg-ink px-4.5 text-xs font-semibold text-white transition-[background-color,scale] duration-[var(--dur-feedback)] hover:bg-brand-hover active:scale-[0.97]"
       >
-        <Play className="size-3 fill-current" strokeWidth={1.5} aria-hidden />
+        <Play className="size-3 fill-current" strokeWidth={1.75} aria-hidden />
         <span>{dict.guided.start}</span>
       </button>
 
@@ -222,22 +225,33 @@ export function GuidedMixMode({
         <div
           className="relative flex h-full flex-col overflow-hidden"
           style={{
-            background: `radial-gradient(circle at 50% 14%, color-mix(in srgb, ${moodHex} 12%, transparent) 0%, transparent 48%), #0d0d0c`,
+            background: `radial-gradient(circle at 50% 48%, color-mix(in srgb, ${moodDotHex} 14%, transparent) 0%, transparent 52%), #0b0b0d`,
           }}
         >
-          <div className="frame relative z-20 flex h-16 items-center justify-between gap-4 border-b border-ivory/[0.12]">
+          {/* Top 3px continuous darkroom progress bar */}
+          <div className="absolute inset-x-0 top-0 z-30 h-[3px] bg-white/8" aria-hidden>
+            <div
+              className="h-full origin-left transition-transform duration-[var(--dur-turn)] ease-out"
+              style={{
+                backgroundColor: accentColor,
+                transform: `scaleX(${progressRatio})`,
+              }}
+            />
+          </div>
+
+          <div className="frame relative z-20 flex h-18 items-center justify-between gap-4">
             <div className="flex min-w-0 items-center gap-3">
-              <span aria-hidden className="size-2.5 shrink-0 rounded-[1px]" style={{ backgroundColor: moodHex }} />
-              <h2 id={titleId} className="truncate font-display text-[1.125rem] font-normal text-ivory">
+              <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ backgroundColor: moodDotHex }} />
+              <h2 id={titleId} className="truncate font-sans text-[0.96875rem] font-semibold text-ivory">
                 {recipe.name}
               </h2>
               {!finished && (
-                <span className="eyebrow-mono hidden text-ivory/55 num sm:inline-block">
-                  {format(dict.guided.stepOf, { n: index + 1, total })}
+                <span className="eyebrow-mono hidden text-ivory/50 num sm:inline-block">
+                  · {format(dict.guided.stepOf, { n: index + 1, total })}
                 </span>
               )}
               {scaleBadge && (
-                <span className="hidden rounded-[2px] border border-ivory/15 px-2 py-0.5 font-mono text-[11px] text-ivory/80 num md:inline-block">
+                <span className="hidden rounded-full bg-white/10 px-2.5 py-0.5 font-mono text-[11px] text-ivory/80 num md:inline-block">
                   {scaleBadge}
                 </span>
               )}
@@ -248,46 +262,27 @@ export function GuidedMixMode({
                 type="button"
                 aria-expanded={showIngredients}
                 onClick={() => setShowIngredients((v) => !v)}
-                className={`inline-flex h-9 items-center gap-1.5 rounded-[2px] border px-3.5 text-xs font-medium transition-[background-color,border-color,color,scale] duration-[var(--dur-feedback)] active:scale-[0.97] active:duration-[var(--dur-press)] ${
-                  showIngredients
-                    ? "border-ivory bg-ivory text-night"
-                    : "border-ivory/20 bg-transparent text-ivory hover:border-ivory/50"
+                className={`inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-xs font-medium transition-[background-color,color,scale] duration-[var(--dur-feedback)] active:scale-[0.97] ${
+                  showIngredients ? "bg-white text-night" : "bg-white/10 text-ivory hover:bg-white/16"
                 }`}
               >
-                <ListChecks className="size-3.5" strokeWidth={1.5} aria-hidden />
+                <ListChecks className="size-3.5" strokeWidth={1.75} aria-hidden />
                 <span>{showIngredients ? dict.guided.ingredientsHide : dict.guided.ingredientsShow}</span>
               </button>
               <button
                 type="button"
                 onClick={closeMode}
                 aria-label={dict.guided.exit}
-                className="grid size-9 place-items-center rounded-[2px] border border-ivory/20 text-ivory/80 transition-[border-color,color,scale] duration-[var(--dur-feedback)] hover:border-ivory/50 hover:text-ivory active:scale-95 active:duration-[var(--dur-press)]"
+                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white/14 px-3.5 text-xs font-medium text-ivory transition-[background-color,scale] duration-[var(--dur-feedback)] hover:bg-white/22 active:scale-95"
               >
-                <X className="size-4" strokeWidth={1.5} />
+                <X className="size-3.5" strokeWidth={1.75} />
               </button>
             </div>
           </div>
 
-          <div className="frame pt-5">
-            <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${total}, minmax(0, 1fr))` }}>
-              {recipe.steps.map((s, idx) => (
-                <button
-                  key={s.stepNumber}
-                  type="button"
-                  onClick={() => jumpTo(idx)}
-                  aria-label={format(dict.guided.stepOf, { n: idx + 1, total })}
-                  className="h-[2px] transition-colors duration-[var(--dur-turn)]"
-                  style={{
-                    backgroundColor: idx < index ? moodHex : idx === index ? "#f4f1ea" : "rgba(244, 241, 234, 0.16)",
-                  }}
-                />
-              ))}
-            </div>
-          </div>
-
-          {/* Stable centered step canvas — toggling ingredients never causes step text to jump */}
+          {/* Stable centered step canvas */}
           <div className="frame relative flex flex-1 flex-col justify-center overflow-y-auto py-8">
-            <div className="mx-auto w-full max-w-3xl">
+            <div className="mx-auto w-full max-w-3xl text-center">
               <AnimatePresence mode="wait" initial={false}>
                 {finished ? (
                   <motion.div
@@ -299,15 +294,15 @@ export function GuidedMixMode({
                     className="text-center"
                   >
                     <span
-                      className="mx-auto grid size-12 place-items-center rounded-[2px] text-night"
-                      style={{ backgroundColor: moodHex }}
+                      className="mx-auto grid size-14 place-items-center rounded-full text-night"
+                      style={{ backgroundColor: moodDotHex }}
                     >
-                      <svg viewBox="0 0 12 12" className="size-5" aria-hidden>
+                      <svg viewBox="0 0 12 12" className="size-5 text-white" aria-hidden>
                         <motion.path
                           d="M2.2 6.3 L4.9 8.8 L9.8 3.4"
                           fill="none"
                           stroke="currentColor"
-                          strokeWidth="1.8"
+                          strokeWidth="1.85"
                           strokeLinecap="round"
                           strokeLinejoin="round"
                           initial={reduce ? false : { pathLength: 0 }}
@@ -316,7 +311,7 @@ export function GuidedMixMode({
                         />
                       </svg>
                     </span>
-                    <motion.p {...enter(0)} className="mt-6 font-display text-[clamp(2.25rem,4vw,3.5rem)] font-normal leading-tight text-ivory">
+                    <motion.p {...enter(0)} className="mt-6 font-sans text-[clamp(2rem,4vw,3.25rem)] font-bold leading-tight text-white">
                       {dict.guided.cheersTitle}
                     </motion.p>
                     <motion.p {...enter(1)} className="mx-auto mt-4 max-w-[34ch] text-lead text-ivory/65">
@@ -332,15 +327,13 @@ export function GuidedMixMode({
                             setLogged(true);
                           }
                         }}
-                        className={`inline-flex h-11 items-center gap-2 rounded-[2px] border px-6 text-small font-medium transition-[background-color,border-color,color,scale] duration-[var(--dur-feedback)] active:scale-[0.98] active:duration-[var(--dur-press)] ${
-                          logged
-                            ? "border-ivory/30 bg-ivory/12 text-ivory/90"
-                            : "border-ivory/20 text-ivory hover:border-ivory/50"
+                        className={`inline-flex h-11 items-center gap-2 rounded-full px-6 text-small font-medium transition-[background-color,color,scale] duration-[var(--dur-feedback)] active:scale-[0.97] ${
+                          logged ? "bg-white/16 text-white" : "bg-white/10 text-ivory hover:bg-white/18"
                         }`}
                       >
                         <AnimatePresence initial={false} mode="wait">
                           <motion.span key={logged ? "logged" : "idle"} {...iconSwap()} className="inline-flex">
-                            {logged ? <Check className="size-4" strokeWidth={1.75} aria-hidden /> : <Wine className="size-4" strokeWidth={1.5} aria-hidden />}
+                            {logged ? <Check className="size-4" strokeWidth={2} aria-hidden /> : <Wine className="size-4" strokeWidth={1.75} aria-hidden />}
                           </motion.span>
                         </AnimatePresence>
                         {logged ? dict.bar.loggedMade : dict.bar.logMade}
@@ -348,17 +341,17 @@ export function GuidedMixMode({
                       <button
                         type="button"
                         onClick={() => jumpTo(0)}
-                        className="inline-flex h-11 items-center gap-2 rounded-[2px] border border-ivory/20 px-5 text-small font-medium text-ivory/85 transition-[border-color,color,scale] duration-[var(--dur-feedback)] hover:border-ivory/50 hover:text-ivory active:scale-[0.98] active:duration-[var(--dur-press)]"
+                        className="inline-flex h-11 items-center gap-2 rounded-full bg-white/10 px-5 text-small font-medium text-ivory/85 transition-[background-color,color,scale] duration-[var(--dur-feedback)] hover:bg-white/18 hover:text-white active:scale-[0.97]"
                       >
-                        <RotateCcw className="size-4" strokeWidth={1.5} aria-hidden />
+                        <RotateCcw className="size-4" strokeWidth={1.75} aria-hidden />
                         {dict.guided.restart}
                       </button>
                       <button
                         type="button"
                         onClick={closeMode}
-                        className="inline-flex h-11 items-center gap-2 rounded-[2px] bg-ivory px-7 text-small font-medium text-night transition-[background-color,scale] duration-[var(--dur-feedback)] hover:bg-ivory/90 active:scale-[0.98] active:duration-[var(--dur-press)]"
+                        className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-7 text-small font-semibold text-night transition-[background-color,scale] duration-[var(--dur-feedback)] hover:bg-white/90 active:scale-[0.97]"
                       >
-                        <Check className="size-4" strokeWidth={1.75} aria-hidden />
+                        <Check className="size-4" strokeWidth={2} aria-hidden />
                         {dict.guided.exit}
                       </button>
                     </motion.div>
@@ -371,14 +364,14 @@ export function GuidedMixMode({
                     exit={reduce ? { opacity: 0 } : { opacity: 0, x: -dir * STEP_SHIFT, transition: { duration: DUR.exit, ease: EASE_IN } }}
                     transition={{ duration: DUR.turn, ease: EASE_OUT }}
                   >
-                    <p className="eyebrow-mono num" style={{ color: moodHex }}>
+                    <p className="eyebrow-mono num" style={{ color: accentColor }}>
                       {format(dict.guided.stepOf, { n: activeStep.stepNumber, total })}
                     </p>
-                    <p className="mt-5 font-display text-[clamp(1.75rem,3.4vw,3rem)] font-normal leading-[1.28] text-pretty text-ivory">
+                    <p className="mt-5 font-sans text-[clamp(1.75rem,3.4vw,3rem)] font-semibold leading-[1.34] text-pretty text-white">
                       {activeStep.description}
                     </p>
                     {activeStep.tips && (
-                      <p className="mt-6 border-l-2 pl-4 text-lead text-ivory/65" style={{ borderColor: moodHex }}>
+                      <p className="mx-auto mt-6 max-w-2xl rounded-2xl bg-white/[0.06] px-5 py-3.5 text-base text-ivory/70">
                         {activeStep.tips}
                       </p>
                     )}
@@ -395,7 +388,7 @@ export function GuidedMixMode({
               </AnimatePresence>
             </div>
 
-            {/* Overlay Ingredients Drawer — glides cleanly from right edge without reflowing step copy */}
+            {/* Overlay Ingredients Drawer */}
             <AnimatePresence initial={false}>
               {showIngredients && (
                 <>
@@ -406,7 +399,7 @@ export function GuidedMixMode({
                     exit={{ opacity: 0, transition: { duration: DUR.exit, ease: EASE_IN } }}
                     transition={{ duration: DUR.feedback, ease: EASE_OUT }}
                     onClick={() => setShowIngredients(false)}
-                    className="fixed inset-x-0 top-16 bottom-0 z-20 bg-black/55"
+                    className="fixed inset-x-0 top-18 bottom-0 z-20 bg-black/55"
                     aria-hidden
                   />
                   <motion.aside
@@ -415,20 +408,20 @@ export function GuidedMixMode({
                     animate={{ opacity: 1, x: 0 }}
                     exit={reduce ? { opacity: 0 } : { opacity: 0, x: 24, transition: { duration: DUR.exit, ease: EASE_IN } }}
                     transition={{ duration: DUR.turn, ease: EASE_OUT }}
-                    className="fixed top-16 right-0 bottom-0 z-30 w-[min(24rem,100vw)] overflow-y-auto border-l border-ivory/[0.14] bg-night-surface p-6 shadow-[-16px_0_48px_rgba(0,0,0,0.45)]"
+                    className="fixed top-18 right-0 bottom-0 z-30 w-[min(24rem,100vw)] overflow-y-auto border-l border-white/10 bg-night-surface p-6 shadow-2xl"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <p className="eyebrow-mono text-ivory/60">{dict.recipe.ingredients}</p>
                       {onServingsChange && (
-                        <div className="inline-flex border border-ivory/20 p-0.5">
+                        <div className="inline-flex rounded-full bg-white/8 p-0.5">
                           {SERVING_OPTIONS.map((count) => (
                             <button
                               key={count}
                               type="button"
                               aria-pressed={servings === count}
                               onClick={() => onServingsChange(count)}
-                              className={`num rounded-[1px] px-2.5 py-0.5 font-mono text-[11px] font-medium transition-[background-color,color,scale] duration-[var(--dur-feedback)] active:scale-95 active:duration-[var(--dur-press)] ${
-                                servings === count ? "bg-ivory text-night" : "text-ivory/65 hover:text-ivory"
+                              className={`num rounded-full px-2.5 py-0.5 font-mono text-[11px] font-medium transition-colors ${
+                                servings === count ? "bg-white text-night" : "text-ivory/65 hover:text-white"
                               }`}
                             >
                               {format(dict.recipe.servingOption, { n: count })}
@@ -437,7 +430,7 @@ export function GuidedMixMode({
                         </div>
                       )}
                     </div>
-                    <ul className="mt-4 divide-y divide-ivory/[0.1]">
+                    <ul className="mt-4 divide-y divide-white/[0.08]">
                       {recipe.ingredients.map((item, idx) => {
                         const shown = formatMeasure(item.amount, item.unit, measure, servings);
                         const displayAmount = shown.unit ? `${shown.amount} ${shown.unit}` : shown.amount;
@@ -464,24 +457,39 @@ export function GuidedMixMode({
           </div>
 
           {!finished && (
-            <div className="frame relative z-10 flex items-center justify-between gap-4 border-t border-ivory/[0.12] py-5">
+            <div className="frame relative z-10 flex items-center justify-between gap-4 py-6">
               <button
                 type="button"
                 disabled={index === 0}
                 onClick={() => jumpTo(index - 1)}
-                className="inline-flex h-11 items-center gap-2 rounded-[2px] border border-ivory/22 px-5 text-small font-medium text-ivory transition-[border-color,scale] duration-[var(--dur-feedback)] hover:border-ivory/55 active:scale-[0.98] active:duration-[var(--dur-press)] disabled:cursor-not-allowed disabled:opacity-35"
+                className="inline-flex h-11 items-center gap-2 rounded-full bg-white/10 px-5 text-small font-medium text-ivory transition-[background-color,scale] duration-[var(--dur-feedback)] hover:bg-white/16 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-35"
               >
-                <ArrowLeft className="size-4" strokeWidth={1.5} aria-hidden />
+                <ArrowLeft className="size-4" strokeWidth={1.75} aria-hidden />
                 <span>{dict.guided.prev}</span>
               </button>
-              <p className="eyebrow-mono hidden text-ivory/45 sm:block">{dict.guided.keyboardHint}</p>
+              <div className="hidden flex-col items-center gap-2 sm:flex">
+                <div className="flex items-center gap-1.5">
+                  {recipe.steps.map((s, idx) => (
+                    <button
+                      key={s.stepNumber}
+                      type="button"
+                      onClick={() => jumpTo(idx)}
+                      aria-label={format(dict.guided.stepOf, { n: idx + 1, total })}
+                      className={`h-1.5 rounded-full transition-all duration-[var(--dur-feedback)] ${
+                        idx === index ? "w-5 bg-white" : idx < index ? "w-1.5 bg-white/60" : "w-1.5 bg-white/20 hover:bg-white/40"
+                      }`}
+                    />
+                  ))}
+                </div>
+                <p className="eyebrow-mono text-ivory/40">{dict.guided.keyboardHint}</p>
+              </div>
               <button
                 type="button"
                 onClick={() => jumpTo(index + 1)}
-                className="inline-flex h-11 items-center gap-2 rounded-[2px] bg-ivory px-7 text-small font-medium text-night transition-[background-color,scale] duration-[var(--dur-feedback)] hover:bg-ivory/90 active:scale-[0.98] active:duration-[var(--dur-press)]"
+                className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-7 text-small font-semibold text-night transition-[background-color,scale] duration-[var(--dur-feedback)] hover:bg-white/90 active:scale-[0.97]"
               >
                 <span>{index === total - 1 ? dict.guided.finish : dict.guided.next}</span>
-                <ArrowRight className="size-4" strokeWidth={1.5} aria-hidden />
+                <ArrowRight className="size-4" strokeWidth={2} aria-hidden />
               </button>
             </div>
           )}

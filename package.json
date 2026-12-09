@@ -1,6 +1,6 @@
 {
   "name": "moodshaker",
-  "version": "3.1.0",
+  "version": "3.2.0",
   "private": true,
   "scripts": {
     "build": "next build",
@@ -19,7 +19,10 @@
     "art:build": "node --conditions=react-server --env-file=.env --env-file=.env.local --import tsx scripts/build-question-art.ts"
   },
   "dependencies": {
+    "@base-ui/react": "^1.9.0",
+    "@number-flow/react": "^0.6.2",
     "aws4fetch": "^1.0.20",
+    "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "drizzle-orm": "^0.45.4",
     "lucide-react": "^1.78.0",

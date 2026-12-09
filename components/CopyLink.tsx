@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Check, Link2 } from "lucide-react";
 import { Button } from "@/components/action-button";
+import { toastManager } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 
 /** Copies this page's address. Only ever used on public pages, so the address opens nothing private. */
@@ -19,6 +20,7 @@ export function CopyLink({ label, done }: { label: string; done: string }) {
     try {
       await navigator.clipboard.writeText(window.location.href);
       setCopied(true);
+      toastManager.add({ title: done, type: "success" });
     } catch {
       // Clipboard access can be refused; the address is still in the address bar.
     }
@@ -29,7 +31,7 @@ export function CopyLink({ label, done }: { label: string; done: string }) {
       <Button
         type="button"
         variant="secondary"
-        className="min-h-11 px-4 text-[0.9375rem]"
+        size="lg"
         aria-label={copied ? done : label}
         onClick={() => void copy()}
       >
@@ -43,7 +45,7 @@ export function CopyLink({ label, done }: { label: string; done: string }) {
                 : "scale-100 opacity-100 duration-[var(--dur-feedback)] ease-out",
             )}
           >
-            <Link2 className="size-3.5 text-note" strokeWidth={1.5} />
+            <Link2 className="size-3.5 text-note" strokeWidth={1.75} />
             {label}
           </span>
           <span
@@ -55,7 +57,7 @@ export function CopyLink({ label, done }: { label: string; done: string }) {
                 : "scale-95 opacity-0 duration-[var(--dur-exit)] ease-in",
             )}
           >
-            <Check className="size-3.5 text-success" strokeWidth={2} />
+            <Check className="size-3.5 text-success" strokeWidth={2.25} />
             {done}
           </span>
         </span>

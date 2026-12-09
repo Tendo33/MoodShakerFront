@@ -3,18 +3,27 @@
 import { useState } from "react";
 import * as motion from "motion/react-client";
 import { AnimatePresence, useReducedMotion } from "motion/react";
+import Image from "next/image";
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { CocktailCard } from "@/components/CocktailCard";
+import { Tabs, TabsList, TabsTab } from "@/components/ui/tabs";
 import { canMakeWithPantry, usePantry } from "@/lib/bar-store";
 import { format, type Dictionary } from "@/lib/dictionaries";
 import { MOODS, type Mood } from "@/lib/domain/vocabulary";
 import { localizePath, type Locale } from "@/lib/i18n";
 import { spiritAndStrengthLabels } from "@/lib/measures";
-import { MOOD_COLORS } from "@/lib/moods";
+import { MOOD_COLORS, MOOD_DOTS } from "@/lib/moods";
 import { DUR, EASE_IN, EASE_OUT, NUDGE, SPRING_SETTLE, notice } from "@/lib/motion";
 import type { DrinkSummary } from "@/lib/summaries";
 
-/** Architectural hairline mood tabs above smoothly reflowing unframed gallery plates. */
+const FEATURED_CLUSTERS: readonly Mood[] = ["unwind", "romantic", "reflect", "spark"];
+
+/**
+ * COSMOS BAR Home Exploration Band:
+ * 1. Authentic Cosmos 3-Panel Mood Triptych Clusters (clickable to filter or explore)
+ * 2. coss ui Tabs (segmented pill track with Base UI Indicator) above clean specimen cards
+ */
 export function HomeMenuGrid({
   locale,
   drinks,
@@ -31,58 +40,117 @@ export function HomeMenuGrid({
   const availableMoods = MOODS.filter((code) => drinks.some((d) => d.mood === code));
   const visible = (filterMood === "all" ? drinks : drinks.filter((d) => d.mood === filterMood)).slice(0, 8);
 
+  const usedFallbackSlugs = new Set<string>();
+  const clusters = FEATURED_CLUSTERS.map((mood) => {
+    const moodDrinks = drinks.filter((d) => d.mood === mood && d.imageUrl);
+    const panes = moodDrinks.slice(0, 3);
+    if (panes.length < 3) {
+      const seen = new Set(panes.map((d) => d.slug));
+      for (const candidate of drinks) {
+        if (!candidate.imageUrl || seen.has(candidate.slug) || usedFallbackSlugs.has(candidate.slug)) continue;
+        panes.push(candidate);
+        seen.add(candidate.slug);
+        usedFallbackSlugs.add(candidate.slug);
+        if (panes.length === 3) break;
+      }
+    }
+    return { mood, count: moodDrinks.length, panes };
+  }).filter((c) => c.panes.length > 0);
+
   return (
     <div>
+      {/* Authentic Cosmos 3-Panel Mood Triptych Clusters */}
+      {clusters.length > 0 && (
+        <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {clusters.map((cluster) => (
+            <Link
+              key={cluster.mood}
+              href={`${localizePath("/gallery", locale)}?mood=${cluster.mood}`}
+              className="group block"
+            >
+              <div className="grid h-[168px] grid-cols-3 gap-[2px] overflow-hidden rounded-[18px] bg-white shadow-[inset_0_0_0_1px_rgba(11,11,13,0.045)] transition-[transform,box-shadow] duration-300 ease-out group-hover:-translate-y-0.5 group-hover:shadow-[0_0_0_1px_rgba(11,11,13,0.06),0_12px_28px_-6px_rgba(11,11,13,0.08)]">
+                {cluster.panes.map((drink, i) => (
+                  <div
+                    key={`${cluster.mood}-${drink.slug}-${i}`}
+                    className="relative flex items-center justify-center p-3"
+                    style={{ backgroundColor: MOOD_COLORS[drink.mood ?? cluster.mood] }}
+                  >
+                    {drink.imageUrl && (
+                      <div className="relative h-[84%] w-full">
+                        <Image
+                          src={drink.imageUrl}
+                          alt=""
+                          fill
+                          quality={85}
+                          sizes="130px"
+                          className="specimen transition-transform duration-300 ease-out group-hover:scale-105"
+                        />
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+              <div className="mt-2.5 flex items-center justify-between gap-2 px-0.5">
+                <p className="text-[0.9375rem] font-semibold text-ink">
+                  {dict.options.moods[cluster.mood].label}
+                </p>
+                <span className="font-mono text-[11px] text-note num">
+                  {cluster.count}
+                </span>
+              </div>
+              <p className="mt-0.5 flex items-center gap-1.5 px-0.5 text-xs text-note">
+                <span
+                  aria-hidden
+                  className="size-1.5 shrink-0 rounded-full"
+                  style={{ backgroundColor: MOOD_DOTS[cluster.mood] }}
+                />
+                <span className="truncate">{dict.options.moods[cluster.mood].note}</span>
+              </p>
+            </Link>
+          ))}
+        </div>
+      )}
+
+      {/* Interactive Filter Tabs powered by coss ui (@base-ui/react) Tabs */}
       {availableMoods.length > 1 && (
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-b border-ink/[0.1]">
-          <div
-            className="no-scrollbar -mb-px flex max-w-full items-center gap-5 overflow-x-auto sm:gap-7"
-            role="tablist"
-            aria-label={dict.home.moodPrompt}
+        <div className="mt-14 flex flex-wrap items-center justify-between gap-4">
+          <Tabs
+            value={filterMood}
+            onValueChange={(value) => setFilterMood(value as Mood | "all")}
+            className="max-w-full"
           >
-            {(["all", ...availableMoods] as const).map((code) => {
-              const active = filterMood === code;
-              return (
-                <button
+            <TabsList
+              aria-label={dict.home.moodPrompt}
+              className="no-scrollbar max-w-full justify-start overflow-x-auto rounded-full bg-surface p-1"
+            >
+              {(["all", ...availableMoods] as const).map((code) => (
+                <TabsTab
                   key={code}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setFilterMood(code)}
-                  className={`relative inline-flex shrink-0 items-center gap-2 py-3.5 text-[0.8125rem] whitespace-nowrap transition-[color,scale] duration-[var(--dur-feedback)] ease-out active:scale-[0.98] active:duration-[var(--dur-press)] ${
-                    active ? "font-medium text-ink" : "text-note hover:text-ink"
-                  }`}
+                  value={code}
+                  className="rounded-full px-3.5 text-[0.8125rem] data-active:font-semibold"
                 >
                   {code !== "all" && (
                     <span
                       aria-hidden
-                      className="size-2 shrink-0 rounded-[1px] ring-1 ring-ink/10"
-                      style={{ backgroundColor: MOOD_COLORS[code] }}
+                      className="size-1.5 shrink-0 rounded-full"
+                      style={{ backgroundColor: MOOD_DOTS[code] }}
                     />
                   )}
                   <span>{code === "all" ? dict.home.allMoods : dict.options.moods[code].label}</span>
-                  {active && (
-                    <motion.span
-                      layoutId={reduce ? undefined : "home-mood-tab"}
-                      transition={SPRING_SETTLE}
-                      aria-hidden
-                      className="absolute inset-x-0 bottom-0 h-[1.5px] bg-ink"
-                    />
-                  )}
-                </button>
-              );
-            })}
-          </div>
+                </TabsTab>
+              ))}
+            </TabsList>
+          </Tabs>
 
           <AnimatePresence initial={false} mode="wait">
             {filterMood !== "all" && (
               <motion.div key={filterMood} {...notice()}>
                 <Link
                   href={`${localizePath("/gallery", locale)}?mood=${filterMood}`}
-                  className="link group/link inline-flex items-center gap-1 py-2 text-xs font-medium"
+                  className="group/link inline-flex items-center gap-1 text-xs font-semibold text-ink hover:opacity-75"
                 >
                   <span>{format(dict.home.exploreMood, { mood: dict.options.moods[filterMood].label })}</span>
-                  <span aria-hidden className="arrow">→</span>
+                  <ArrowRight className="size-3.5 arrow" strokeWidth={1.75} aria-hidden />
                 </Link>
               </motion.div>
             )}
@@ -90,7 +158,7 @@ export function HomeMenuGrid({
         </div>
       )}
 
-      <ul className="mt-8 grid grid-cols-2 gap-x-4 gap-y-9 sm:grid-cols-3 lg:grid-cols-4 lg:gap-x-6 lg:gap-y-11">
+      <ul className="mt-7 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4 lg:gap-x-5 lg:gap-y-10">
         <AnimatePresence mode="popLayout" initial={false}>
           {visible.map((drink) => {
             const meta = Array.from(
@@ -118,7 +186,7 @@ export function HomeMenuGrid({
                   inBarLabel={dict.bar.inYourBar}
                   saveLabel={dict.bar.saveDrink}
                   savedLabel={dict.bar.savedDrink}
-                  aspectClass="aspect-[4/5]"
+                  aspectClass="aspect-[4/4.65]"
                   titleAs="p"
                   sizes="(min-width: 1024px) 22vw, (min-width: 640px) 30vw, 46vw"
                 />

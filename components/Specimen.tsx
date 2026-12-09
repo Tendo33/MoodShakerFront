@@ -7,9 +7,9 @@ import type { Mood } from "@/lib/domain/vocabulary";
 import { moodColor } from "@/lib/moods";
 
 /**
- * Architectural Mineral Pigment Bay for studio cocktail photography.
- * Seamless white stills multiply directly onto the calibrated mood pigment field,
- * eliminating white card frames and letting liquid translucency shine cleanly.
+ * COSMOS BAR Optical Studio Paper Plate for cocktail photography.
+ * Seamless white stills and transparent WebPs multiply cleanly onto ultra-light
+ * calibrated studio paper tints with an optical hairline rim.
  */
 export function Specimen({
   src,
@@ -42,21 +42,21 @@ export function Specimen({
   transitionName?: string;
   children?: React.ReactNode;
 }) {
-  const picture = "specimen scale-[0.92] p-3 sm:p-4";
+  const picture = "specimen scale-[0.9] p-3 sm:p-4";
   const hover =
-    "transition-[translate,scale] duration-[var(--dur-turn)] ease-out group-hover:-translate-y-1.5 group-hover:scale-[0.96]";
+    "transition-[translate,scale] duration-[var(--dur-turn)] ease-out group-hover:-translate-y-1 group-hover:scale-[0.95]";
 
   const field = (
     <motion.div
       {...entrance}
-      className={`studio-plinth overflow-hidden rounded-[2px] ${className}`}
+      className={`studio-plinth overflow-hidden rounded-[14px] group-hover:shadow-[inset_0_0_0_1px_rgba(11,11,13,0.08),0_14px_30px_-10px_rgba(11,11,13,0.09)] ${className}`}
       style={{ "--plinth-mood": moodColor(mood) } as CSSProperties}
     >
       {src ? (
         <>
           <span
             aria-hidden
-            className="glass-shadow absolute inset-x-[26%] bottom-[13.5%] h-[4%]"
+            className="glass-shadow absolute inset-x-[26%] bottom-[13%] h-[4%]"
           />
           {develop ? (
             <DevelopedImage
@@ -87,7 +87,7 @@ export function Specimen({
         <div className="pointer-events-none absolute top-3 left-3 z-10">{badge}</div>
       ) : null}
       {action ? (
-        <div className="absolute right-3 bottom-3 z-20">{action}</div>
+        <div className="absolute top-3.5 right-3.5 z-20">{action}</div>
       ) : null}
       {overlay}
     </motion.div>

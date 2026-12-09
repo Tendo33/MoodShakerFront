@@ -3,11 +3,12 @@
 import * as motion from "motion/react-client";
 import { useReducedMotion } from "motion/react";
 import { Heart } from "lucide-react";
+import { toastManager } from "@/components/ui/toast";
 import { toggleFavorite, useFavorites, type FavoriteDrink } from "@/lib/bar-store";
 import { SPRING_TACTILE } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
-/** Architectural bookmark toggle synced with My Bar — interruptible spring heart physics. */
+/** COSMOS BAR frosted bookmark toggle synced with My Bar — interruptible spring heart physics. */
 export function FavoriteButton({
   drink,
   saveLabel,
@@ -30,13 +31,18 @@ export function FavoriteButton({
   function handleClick(event: React.MouseEvent) {
     event.preventDefault();
     event.stopPropagation();
+    const nextSaved = !saved;
     toggleFavorite(drink);
+    toastManager.add({
+      title: nextSaved ? `${savedLabel} · ${drink.name}` : `${saveLabel} · ${drink.name}`,
+      type: nextSaved ? "success" : "info",
+    });
   }
 
   const icon = (
     <motion.span
       initial={false}
-      animate={reduce ? { scale: 1 } : { scale: saved ? [0.86, 1.18, 1] : 1 }}
+      animate={reduce ? { scale: 1 } : { scale: saved ? [0.84, 1.2, 1] : 1 }}
       transition={reduce ? { duration: 0 } : SPRING_TACTILE}
       className="inline-flex"
     >
@@ -45,7 +51,7 @@ export function FavoriteButton({
           "size-3.5 transition-[fill,stroke] duration-[var(--dur-feedback)] ease-out",
           saved && "fill-current",
         )}
-        strokeWidth={1.55}
+        strokeWidth={1.75}
         aria-hidden
       />
     </motion.span>
@@ -58,10 +64,10 @@ export function FavoriteButton({
         aria-pressed={saved}
         onClick={handleClick}
         className={cn(
-          "inline-flex min-h-11 items-center gap-2 rounded-[2px] border px-4 text-[0.9375rem] font-medium transition-[background-color,border-color,color,scale] duration-[var(--dur-feedback)] ease-out active:scale-[0.98] active:duration-[var(--dur-press)]",
+          "inline-flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-medium transition-[background-color,border-color,color,scale] duration-[var(--dur-feedback)] ease-out active:scale-[0.97] active:duration-[var(--dur-press)]",
           saved
-            ? "border-destructive/35 bg-destructive/[0.06] text-destructive"
-            : "border-ink/22 bg-elevated text-ink hover:border-ink/48 hover:bg-surface",
+            ? "border-destructive/25 bg-destructive/[0.06] text-destructive"
+            : "border-transparent bg-surface text-ink hover:bg-desk",
           className,
         )}
       >
@@ -79,15 +85,15 @@ export function FavoriteButton({
       aria-label={saved ? savedLabel : saveLabel}
       onClick={handleClick}
       className={cn(
-        "grid size-8.5 place-items-center rounded-[2px] border transition-[background-color,border-color,color,opacity,scale] duration-[var(--dur-feedback)] ease-out active:scale-95 active:duration-[var(--dur-press)]",
+        "grid size-8.5 place-items-center rounded-full border transition-[background-color,border-color,color,opacity,scale,box-shadow] duration-[var(--dur-feedback)] ease-out active:scale-92 active:duration-[var(--dur-press)]",
         dark
           ? saved
             ? "border-destructive/50 bg-destructive/20 text-[#f87171]"
-            : "border-white/18 bg-black/25 text-ivory/80 hover:border-white/40 hover:text-ivory"
+            : "border-white/15 bg-black/35 text-ivory/80 hover:border-white/35 hover:text-ivory"
           : saved
-            ? "border-ink/25 bg-elevated/95 text-destructive opacity-100"
+            ? "border-white/80 bg-white/95 text-destructive opacity-100 shadow-sm backdrop-blur-md"
             : cn(
-                "border-ink/18 bg-elevated/65 text-ink/75 backdrop-blur-sm hover:border-ink/40 hover:bg-elevated/95 hover:text-ink",
+                "border-ink/[0.06] bg-white/88 text-ink/75 shadow-xs backdrop-blur-md hover:bg-white hover:text-ink",
                 quiet && "lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100 lg:focus-visible:opacity-100 hover:opacity-100",
               ),
         className,

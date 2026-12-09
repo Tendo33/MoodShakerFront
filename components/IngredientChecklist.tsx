@@ -2,11 +2,14 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import * as motion from "motion/react-client";
-import { AnimatePresence, useReducedMotion } from "motion/react";
+import { AnimatePresence } from "motion/react";
+import NumberFlow from "@number-flow/react";
 import { Check, Copy, RotateCcw, Sun } from "lucide-react";
+import { Tabs, TabsList, TabsTab } from "@/components/ui/tabs";
+import { toastManager } from "@/components/ui/toast";
 import { format } from "@/lib/dictionaries";
 import { formatMeasure, MEASURE_KEYS, parseNumericAmount, SERVING_OPTIONS, type Measure } from "@/lib/measures";
-import { DUR, EASE_OUT, SPRING_TACTILE, iconSwap, notice } from "@/lib/motion";
+import { iconSwap, notice } from "@/lib/motion";
 
 const noSubscription = () => () => {};
 
@@ -17,7 +20,12 @@ interface Item {
   substitute: string | null;
 }
 
-/** Architectural Ingredients Ledger with spring segmented controls, completion rail, and drawn SVG checkmarks. */
+/**
+ * COSMOS BAR Ingredient Checklist:
+ * - coss ui Tabs segmented pill controls for 1×/2×/4× and ml/oz/tbsp
+ * - Mechanical @number-flow/react rolling digits for numeric measures
+ * - Tactile rounded-square checkbox with drawn SVG checkmark on the feedback clock
+ */
 export function IngredientChecklist({
   drinkName,
   items,
@@ -61,7 +69,6 @@ export function IngredientChecklist({
   );
   const [awake, setAwake] = useState(false);
   const sentinelRef = useRef<WakeLockSentinel | null>(null);
-  const reduce = useReducedMotion();
 
   useEffect(() => {
     if (!awake) {
@@ -107,6 +114,7 @@ export function IngredientChecklist({
     try {
       await navigator.clipboard.writeText(`${header}${lines.join("\n")}`);
       setCopied(true);
+      toastManager.add({ title: measures.ingredientsCopied, type: "success" });
     } catch {
       // Clipboard may be restricted.
     }
@@ -126,76 +134,36 @@ export function IngredientChecklist({
   const allReady = items.length > 0 && done.size === items.length;
 
   return (
-    <div className="mt-5">
+    <div className="mt-4">
       {(scalable || convertible) && (
-        <div data-no-print className="flex flex-wrap items-center justify-between gap-3 border-y border-ink/[0.1] py-3">
+        <div data-no-print className="flex flex-wrap items-center justify-between gap-2.5 pb-3.5">
           {scalable && (
-            <div role="group" aria-label={measures.servings} className="flex items-center gap-2.5">
-              <span aria-hidden className="eyebrow-mono text-note">{measures.servings}</span>
-              <div className="segmented-track inline-flex bg-elevated">
-                {SERVING_OPTIONS.map((count) => {
-                  const on = servings === count;
-                  return (
-                    <button
-                      key={count}
-                      type="button"
-                      aria-pressed={on}
-                      onClick={() => setServings(count)}
-                      className={`num relative rounded-[1px] px-2.5 py-1 text-xs font-medium transition-[color,scale] duration-[var(--dur-feedback)] ease-out active:scale-[0.97] active:duration-[var(--dur-press)] ${
-                        on ? "text-elevated" : "text-note hover:text-ink"
-                      }`}
-                    >
-                      {on && (
-                        <motion.span
-                          layoutId={reduce ? undefined : "serving-thumb"}
-                          transition={SPRING_TACTILE}
-                          aria-hidden
-                          className="absolute inset-0 rounded-[1px] bg-ink"
-                        />
-                      )}
-                      <span className="relative z-10">{format(measures.servingOption, { n: count })}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+            <Tabs value={String(servings)} onValueChange={(v) => setServings(Number(v))}>
+              <TabsList aria-label={measures.servings} className="rounded-full bg-surface p-0.5">
+                {SERVING_OPTIONS.map((count) => (
+                  <TabsTab key={count} value={String(count)} size="sm" className="num rounded-full px-2.5 text-xs">
+                    {format(measures.servingOption, { n: count })}
+                  </TabsTab>
+                ))}
+              </TabsList>
+            </Tabs>
           )}
 
           {convertible && (
-            <div role="group" aria-label={measures.label} className="flex items-center gap-2.5">
-              <span aria-hidden className="eyebrow-mono text-note">{measures.label}</span>
-              <div className="segmented-track inline-flex bg-elevated">
-                {MEASURE_KEYS.map((key) => {
-                  const on = measure === key;
-                  return (
-                    <button
-                      key={key}
-                      type="button"
-                      aria-pressed={on}
-                      onClick={() => setMeasure(key)}
-                      className={`relative rounded-[1px] px-2.5 py-1 text-xs font-medium transition-[color,scale] duration-[var(--dur-feedback)] ease-out active:scale-[0.97] active:duration-[var(--dur-press)] ${
-                        on ? "text-elevated" : "text-note hover:text-ink"
-                      }`}
-                    >
-                      {on && (
-                        <motion.span
-                          layoutId={reduce ? undefined : "unit-thumb"}
-                          transition={SPRING_TACTILE}
-                          aria-hidden
-                          className="absolute inset-0 rounded-[1px] bg-ink"
-                        />
-                      )}
-                      <span className="relative z-10">{measures[key]}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+            <Tabs value={measure} onValueChange={(v) => setMeasure(v as Measure)}>
+              <TabsList aria-label={measures.label} className="rounded-full bg-surface p-0.5">
+                {MEASURE_KEYS.map((key) => (
+                  <TabsTab key={key} value={key} size="sm" className="rounded-full px-2.5 text-xs">
+                    {measures[key]}
+                  </TabsTab>
+                ))}
+              </TabsList>
+            </Tabs>
           )}
         </div>
       )}
 
-      <div data-no-print className="mt-3.5 space-y-2.5 text-xs">
+      <div data-no-print className="space-y-2.5 text-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-3">
             <AnimatePresence initial={false}>
@@ -206,15 +174,15 @@ export function IngredientChecklist({
                       allReady ? "text-success" : "text-note"
                     }`}
                   >
-                    {allReady && <Check className="size-3" strokeWidth={2.2} aria-hidden />}
+                    {allReady && <Check className="size-3" strokeWidth={2.25} aria-hidden />}
                     {format(measures.checkedProgress, { done: done.size, total: items.length })}
                   </span>
                   <button
                     type="button"
                     onClick={() => setDone(new Set())}
-                    className="inline-flex items-center gap-1 text-note transition-[color,scale] duration-[var(--dur-feedback)] hover:text-ink active:scale-95 active:duration-[var(--dur-press)]"
+                    className="inline-flex items-center gap-1 text-note transition-colors hover:text-ink"
                   >
-                    <RotateCcw className="size-3" strokeWidth={1.5} aria-hidden />
+                    <RotateCcw className="size-3" strokeWidth={1.75} aria-hidden />
                     {measures.resetChecklist}
                   </button>
                 </motion.div>
@@ -228,28 +196,26 @@ export function IngredientChecklist({
                 type="button"
                 aria-pressed={awake}
                 onClick={() => setAwake((v) => !v)}
-                className={`inline-flex h-7.5 items-center gap-1.5 rounded-[2px] border px-2.5 text-xs font-medium transition-[background-color,border-color,color,scale] duration-[var(--dur-feedback)] active:scale-[0.97] active:duration-[var(--dur-press)] ${
-                  awake
-                    ? "border-ink bg-ink text-elevated"
-                    : "border-ink/18 bg-elevated text-ink/80 hover:border-ink/45 hover:text-ink"
+                className={`inline-flex h-7.5 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-[background-color,color,scale] duration-[var(--dur-feedback)] active:scale-[0.97] ${
+                  awake ? "bg-ink text-white" : "bg-surface text-ink/80 hover:bg-desk hover:text-ink"
                 }`}
               >
-                <Sun className="size-3" strokeWidth={1.5} aria-hidden />
+                <Sun className="size-3" strokeWidth={1.75} aria-hidden />
                 <span>{awake ? measures.awakeOn : measures.keepAwake}</span>
               </button>
             )}
             <button
               type="button"
               onClick={() => void copyList()}
-              className="inline-flex h-7.5 items-center gap-1.5 rounded-[2px] border border-ink/18 bg-elevated px-2.5 text-xs font-medium text-ink/80 transition-[background-color,border-color,color,scale] duration-[var(--dur-feedback)] hover:border-ink/45 hover:text-ink active:scale-[0.97] active:duration-[var(--dur-press)]"
+              className="inline-flex h-7.5 items-center gap-1.5 rounded-full bg-surface px-3 text-xs font-medium text-ink/80 transition-[background-color,color,scale] duration-[var(--dur-feedback)] hover:bg-desk hover:text-ink active:scale-[0.97]"
             >
               <AnimatePresence mode="wait" initial={false}>
-                <motion.span
-                  key={copied ? "ok" : "copy"}
-                  {...iconSwap()}
-                  className="inline-flex items-center gap-1.5"
-                >
-                  {copied ? <Check className="size-3 text-success" strokeWidth={2} aria-hidden /> : <Copy className="size-3" strokeWidth={1.5} aria-hidden />}
+                <motion.span key={copied ? "ok" : "copy"} {...iconSwap()} className="inline-flex items-center gap-1.5">
+                  {copied ? (
+                    <Check className="size-3 text-success" strokeWidth={2.25} aria-hidden />
+                  ) : (
+                    <Copy className="size-3" strokeWidth={1.75} aria-hidden />
+                  )}
                   <span>{copied ? measures.ingredientsCopied : measures.copyIngredients}</span>
                 </motion.span>
               </AnimatePresence>
@@ -259,9 +225,9 @@ export function IngredientChecklist({
 
         <AnimatePresence initial={false}>
           {done.size > 0 && (
-            <motion.div key="rail" {...notice()} className="h-[2px] w-full overflow-hidden bg-ink/[0.1]" aria-hidden>
+            <motion.div key="rail" {...notice()} className="h-[3px] w-full overflow-hidden rounded-full bg-surface" aria-hidden>
               <div
-                className={`h-full w-full origin-left transition-[transform,background-color] duration-[var(--dur-turn)] ease-out ${
+                className={`h-full w-full origin-left rounded-full transition-[transform,background-color] duration-[var(--dur-turn)] ease-out ${
                   allReady ? "bg-success" : "bg-ink"
                 }`}
                 style={{ transform: `scaleX(${done.size / items.length})` }}
@@ -271,38 +237,38 @@ export function IngredientChecklist({
         </AnimatePresence>
       </div>
 
-      <ul className="mt-4 divide-y divide-ink/[0.1] border-y border-ink/[0.12]">
+      <ul className="mt-3 divide-y divide-ink/[0.07] border-t border-ink/[0.08]">
         {items.map((item, index) => {
           const checked = done.has(index);
           const shown = formatMeasure(item.amount, item.unit, measure, servings);
-          const displayAmount = shown.unit ? `${shown.amount} ${shown.unit}` : shown.amount;
+          const numericVal = /^\d+(\.\d+)?$/.test(shown.amount.trim()) ? Number(shown.amount.trim()) : null;
           const strike = `line-through transition-[color,text-decoration-color] duration-[var(--dur-feedback)] ease-out ${
             checked ? "text-ink/38 decoration-ink/30" : "text-ink decoration-transparent"
           }`;
 
           return (
             <li key={`${item.name}-${index}`}>
-              <label className="flex min-h-14 cursor-pointer items-start justify-between gap-4 py-3.5 transition-colors hover:bg-elevated/65">
-                <span className="flex min-w-0 items-start gap-3.5">
+              <label className="flex min-h-13.5 cursor-pointer items-start justify-between gap-4 rounded-xl px-1.5 py-3.5 transition-colors hover:bg-surface/65">
+                <span className="flex min-w-0 items-start gap-3">
                   <span className="relative mt-0.5 size-4.5 shrink-0">
                     <input
                       type="checkbox"
                       checked={checked}
                       onChange={() => toggle(index)}
-                      className="peer absolute inset-0 z-10 size-full cursor-pointer appearance-none rounded-[2px] opacity-0"
+                      className="peer absolute inset-0 z-10 size-full cursor-pointer appearance-none rounded-[5px] opacity-0"
                     />
                     <span
                       aria-hidden
-                      className={`pointer-events-none grid size-full place-items-center rounded-[2px] border transition-[background-color,border-color,scale] duration-[var(--dur-feedback)] ease-out peer-active:scale-90 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink ${
-                        checked ? "border-ink bg-ink" : "border-ink/35 bg-elevated"
+                      className={`pointer-events-none grid size-full place-items-center rounded-[5px] border-[1.5px] transition-[background-color,border-color,scale] duration-[var(--dur-feedback)] ease-out peer-active:scale-90 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink ${
+                        checked ? "border-ink bg-ink" : "border-ink/20 bg-white"
                       }`}
                     >
-                      <svg viewBox="0 0 10 10" className="size-2.5 text-elevated">
+                      <svg viewBox="0 0 10 10" className="size-2.5 text-white">
                         <path
                           d="M1.8 5.2 L4.1 7.3 L8.2 2.8"
                           fill="none"
                           stroke="currentColor"
-                          strokeWidth="1.6"
+                          strokeWidth="1.75"
                           strokeLinecap="round"
                           strokeLinejoin="round"
                           className={`[stroke-dasharray:10] transition-[stroke-dashoffset] duration-[var(--dur-feedback)] ease-out ${
@@ -321,15 +287,16 @@ export function IngredientChecklist({
                     )}
                   </span>
                 </span>
-                <motion.span
-                  key={displayAmount}
-                  initial={reduce ? false : { opacity: 0.45, y: -2 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: DUR.feedback, ease: EASE_OUT }}
-                  className={`num shrink-0 pt-0.5 text-end font-mono text-[0.8125rem] font-medium leading-snug ${strike}`}
+                <span
+                  className={`num inline-flex shrink-0 items-baseline gap-1 pt-0.5 text-end font-mono text-[0.8125rem] font-medium leading-snug ${strike}`}
                 >
-                  {displayAmount}
-                </motion.span>
+                  {numericVal !== null ? (
+                    <NumberFlow value={numericVal} format={{ maximumFractionDigits: 2 }} />
+                  ) : (
+                    <span>{shown.amount}</span>
+                  )}
+                  {shown.unit ? <span>{shown.unit}</span> : null}
+                </span>
               </label>
             </li>
           );

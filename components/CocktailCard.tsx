@@ -2,12 +2,13 @@ import Link from "next/link";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { Specimen } from "@/components/Specimen";
 import { localizePath, type Locale } from "@/lib/i18n";
+import { MOOD_DOTS } from "@/lib/moods";
 import type { DrinkSummary } from "@/lib/summaries";
 
 /**
- * Unframed Gallery Plate cocktail tile shared across Home, Gallery, and Detail.
- * Full-bleed mineral mood pigment bay on top, hairline-ruled editorial caption
- * below — zero white card boxing, zero drop-shadow soup.
+ * COSMOS BAR unboxed specimen element tile shared across Home, Menu, and Detail.
+ * Luminous optical studio plate on top with frosted hover pill, crisp single-row
+ * caption underneath — zero card borders, zero shadow soup.
  */
 export function CocktailCard({
   drink,
@@ -44,7 +45,7 @@ export function CocktailCard({
     <div className="group relative flex h-full flex-col">
       <Link
         href={localizePath(`/cocktail/${drink.slug}`, locale)}
-        className="flex h-full flex-col transition-[scale] duration-[var(--dur-feedback)] ease-out active:scale-[0.992] active:duration-[var(--dur-press)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink"
+        className="flex h-full flex-col rounded-[16px] transition-[scale] duration-[var(--dur-feedback)] ease-out active:scale-[0.99] active:duration-[var(--dur-press)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink"
       >
         <Specimen
           src={drink.imageUrl ?? drink.thumbnailUrl}
@@ -58,30 +59,35 @@ export function CocktailCard({
             readyInBar && inBarLabel ? (
               <span
                 title={inBarLabel}
-                className="inline-flex items-center gap-1.5 rounded-[2px] border border-ink/15 bg-elevated/88 px-2 py-0.5 text-[11px] font-medium text-ink backdrop-blur-sm"
+                className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-medium text-ink shadow-xs backdrop-blur-md"
               >
                 <span aria-hidden className="size-1.5 rounded-full bg-success" />
                 <span className="max-sm:sr-only">{inBarLabel}</span>
+              </span>
+            ) : drink.mood && moodLabel ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/88 px-2.5 py-1 text-[11px] font-medium text-ink opacity-0 shadow-xs backdrop-blur-md transition-opacity duration-[var(--dur-feedback)] group-hover:opacity-100">
+                <span
+                  aria-hidden
+                  className="size-1.5 rounded-full"
+                  style={{ backgroundColor: MOOD_DOTS[drink.mood] }}
+                />
+                <span>{moodLabel}</span>
               </span>
             ) : null
           }
         />
 
-        <div className="mt-3.5 flex flex-1 flex-col border-t border-ink/[0.12] pt-3">
+        <div className="mt-2.5 flex flex-1 flex-col px-0.5">
           <div className="flex items-baseline justify-between gap-2">
-            <Title className="caption min-w-0 text-balance text-ink transition-opacity duration-[var(--dur-feedback)] group-hover:opacity-70">
+            <Title className="caption min-w-0 truncate text-ink transition-opacity duration-[var(--dur-feedback)] group-hover:opacity-70">
               {drink.name}
             </Title>
-            {drink.mood && moodLabel && (
-              <span className="shrink-0 text-[11px] tracking-[0.02em] text-note max-sm:hidden">
-                {moodLabel}
-              </span>
-            )}
+            <span className="shrink-0 truncate text-[11.5px] text-note max-sm:hidden">{meta}</span>
           </div>
           {drink.altName && drink.altName !== drink.name && (
-            <p className="mt-0.5 truncate text-[0.75rem] tracking-[0.01em] text-note/85">{drink.altName}</p>
+            <p className="mt-0.5 truncate text-[0.75rem] text-note/80">{drink.altName}</p>
           )}
-          <p className="mt-auto truncate pt-2 text-[0.75rem] text-note">{meta}</p>
+          <p className="mt-0.5 truncate text-[0.75rem] text-note sm:hidden">{meta}</p>
         </div>
       </Link>
 

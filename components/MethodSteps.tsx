@@ -3,7 +3,7 @@
 import * as motion from "motion/react-client";
 import { AnimatePresence, useReducedMotion } from "motion/react";
 import { useState } from "react";
-import { Check, Pause, RotateCcw, Timer } from "lucide-react";
+import { Check, Pause, Play, RotateCcw } from "lucide-react";
 import { format } from "@/lib/dictionaries";
 import { DUR, EASE_OUT, iconSwap, notice, reveal } from "@/lib/motion";
 import { extractSeconds, formatClock, useCountdown } from "@/lib/timers";
@@ -30,30 +30,30 @@ function StepTimer({ seconds, label, labels }: { seconds: number; label: string;
   const iconState = timer.finished ? "done" : timer.running ? "pause" : "timer";
 
   return (
-    <div className="mt-3.5 inline-flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+    <div className="mt-3 inline-flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
       <motion.button
         type="button"
         onClick={timer.toggle}
         aria-label={timer.running ? `${labels.timerPause} (${formatClock(timer.remaining)})` : undefined}
         animate={!reduce && timer.finished ? { scale: [1, 1.04, 1] } : { scale: 1 }}
         transition={{ duration: DUR.feedback, ease: EASE_OUT }}
-        className={`inline-flex h-8 items-center gap-1.5 rounded-[2px] border px-3 text-xs font-medium transition-[background-color,border-color,color,scale] duration-[var(--dur-feedback)] active:scale-[0.97] active:duration-[var(--dur-press)] ${
+        className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3.5 text-xs font-medium transition-[background-color,color,scale] duration-[var(--dur-feedback)] active:scale-[0.97] ${
           timer.finished
-            ? "border-success bg-success text-elevated"
+            ? "bg-success text-white"
             : timer.running
-              ? "border-ink bg-ink text-elevated"
-              : "border-ink/22 bg-elevated text-ink hover:border-ink/48 hover:bg-surface"
+              ? "bg-ink text-white"
+              : "bg-surface text-ink hover:bg-desk"
         }`}
       >
         <AnimatePresence initial={false} mode="wait">
           <motion.span key={iconState} {...iconSwap()} className="inline-flex">
             {timer.finished ? (
-              <svg viewBox="0 0 10 10" className="size-3 text-elevated" aria-hidden>
+              <svg viewBox="0 0 10 10" className="size-3 text-white" aria-hidden>
                 <motion.path
                   d="M1.8 5.2 L4.1 7.3 L8.2 2.8"
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth="1.6"
+                  strokeWidth="1.75"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   initial={reduce ? false : { pathLength: 0 }}
@@ -62,9 +62,9 @@ function StepTimer({ seconds, label, labels }: { seconds: number; label: string;
                 />
               </svg>
             ) : timer.running ? (
-              <Pause className="size-3" strokeWidth={1.75} aria-hidden />
+              <Pause className="size-3" strokeWidth={2} aria-hidden />
             ) : (
-              <Timer className="size-3" strokeWidth={1.5} aria-hidden />
+              <Play className="size-3 fill-current" strokeWidth={1.75} aria-hidden />
             )}
           </motion.span>
         </AnimatePresence>
@@ -87,9 +87,9 @@ function StepTimer({ seconds, label, labels }: { seconds: number; label: string;
             {...iconSwap()}
             onClick={timer.reset}
             aria-label={labels.timerReset}
-            className="grid size-8 place-items-center rounded-[2px] border border-ink/18 bg-elevated text-note transition-[border-color,color,scale] duration-[var(--dur-feedback)] hover:border-ink/45 hover:text-ink active:scale-95 active:duration-[var(--dur-press)]"
+            className="grid size-8 place-items-center rounded-full bg-surface text-note transition-[background-color,color,scale] duration-[var(--dur-feedback)] hover:bg-desk hover:text-ink active:scale-95"
           >
-            <RotateCcw className="size-3" strokeWidth={1.5} />
+            <RotateCcw className="size-3" strokeWidth={1.75} />
           </motion.button>
         )}
       </AnimatePresence>
@@ -97,7 +97,7 @@ function StepTimer({ seconds, label, labels }: { seconds: number; label: string;
   );
 }
 
-/** Editorial Numbered Method Steps: tap to draw-check off, hover to focus, inline timers. */
+/** COSMOS BAR Numbered Method Steps: tap to draw-check off, hover to focus, pill step timers. */
 export function MethodSteps({ steps, labels }: { steps: Step[]; labels?: TimerLabels }) {
   const [hovered, setHovered] = useState<number | null>(null);
   const [completed, setCompleted] = useState<ReadonlySet<number>>(new Set());
@@ -114,10 +114,10 @@ export function MethodSteps({ steps, labels }: { steps: Step[]; labels?: TimerLa
   const allDone = steps.length > 0 && completed.size === steps.length;
 
   return (
-    <div className="mt-5">
+    <div className="mt-4">
       <AnimatePresence initial={false}>
         {completed.size > 0 && labels && (
-          <motion.div key="progress" {...notice()} className="mb-5 space-y-2 text-xs">
+          <motion.div key="progress" {...notice()} className="mb-4 space-y-2 text-xs">
             <div className="flex items-center justify-between gap-2">
               <span
                 className={`inline-flex items-center gap-1.5 font-mono text-[11px] font-medium num transition-colors duration-[var(--dur-feedback)] ${
@@ -125,24 +125,24 @@ export function MethodSteps({ steps, labels }: { steps: Step[]; labels?: TimerLa
                 }`}
               >
                 {allDone ? (
-                  <Check className="size-3" strokeWidth={2.2} aria-hidden />
+                  <Check className="size-3" strokeWidth={2.25} aria-hidden />
                 ) : (
-                  <span aria-hidden className="size-2 rounded-[1px] bg-ink" />
+                  <span aria-hidden className="size-1.5 rounded-full bg-ink" />
                 )}
                 {format(labels.stepsProgress, { done: completed.size, total: steps.length })}
               </span>
               <button
                 type="button"
                 onClick={() => setCompleted(new Set())}
-                className="inline-flex items-center gap-1 text-note transition-[color,scale] duration-[var(--dur-feedback)] hover:text-ink active:scale-95 active:duration-[var(--dur-press)]"
+                className="inline-flex items-center gap-1 text-note transition-colors hover:text-ink"
               >
-                <RotateCcw className="size-3" strokeWidth={1.5} aria-hidden />
+                <RotateCcw className="size-3" strokeWidth={1.75} aria-hidden />
                 {labels.resetSteps}
               </button>
             </div>
-            <div className="h-[2px] w-full overflow-hidden bg-ink/[0.1]" aria-hidden>
+            <div className="h-[3px] w-full overflow-hidden rounded-full bg-surface" aria-hidden>
               <div
-                className={`h-full w-full origin-left transition-[transform,background-color] duration-[var(--dur-turn)] ease-out ${
+                className={`h-full w-full origin-left rounded-full transition-[transform,background-color] duration-[var(--dur-turn)] ease-out ${
                   allDone ? "bg-success" : "bg-ink"
                 }`}
                 style={{ transform: `scaleX(${completed.size / steps.length})` }}
@@ -152,7 +152,7 @@ export function MethodSteps({ steps, labels }: { steps: Step[]; labels?: TimerLa
         )}
       </AnimatePresence>
 
-      <ol className="divide-y divide-ink/[0.1] border-y border-ink/[0.12]" onPointerLeave={() => setHovered(null)}>
+      <ol className="divide-y divide-ink/[0.07] border-t border-ink/[0.08]" onPointerLeave={() => setHovered(null)}>
         {steps.map((step) => {
           const isDone = completed.has(step.stepNumber);
           const dim = hovered !== null && hovered !== step.stepNumber && !isDone;
@@ -168,11 +168,11 @@ export function MethodSteps({ steps, labels }: { steps: Step[]; labels?: TimerLa
             >
               <div
                 onClick={() => toggleStep(step.stepNumber)}
-                className={`group cursor-pointer py-5 transition-[background-color,opacity] duration-[var(--dur-feedback)] ease-out hover:bg-elevated/55 ${
+                className={`group cursor-pointer rounded-xl px-1.5 py-4.5 transition-[background-color,opacity] duration-[var(--dur-feedback)] ease-out hover:bg-surface/65 ${
                   dim ? "opacity-40" : "opacity-100"
                 }`}
               >
-                <div className="grid grid-cols-[2.5rem_1fr] items-start gap-x-4">
+                <div className="grid grid-cols-[2.25rem_1fr] items-start gap-x-3.5">
                   <button
                     type="button"
                     aria-pressed={isDone}
@@ -181,12 +181,12 @@ export function MethodSteps({ steps, labels }: { steps: Step[]; labels?: TimerLa
                       e.stopPropagation();
                       toggleStep(step.stepNumber);
                     }}
-                    className={`relative grid size-8 shrink-0 place-items-center rounded-[2px] border font-mono text-xs font-medium transition-[background-color,border-color,color,scale] duration-[var(--dur-feedback)] active:scale-95 active:duration-[var(--dur-press)] ${
+                    className={`relative grid size-8 shrink-0 place-items-center rounded-full font-mono text-xs font-medium transition-[background-color,color,scale] duration-[var(--dur-feedback)] active:scale-95 ${
                       isDone
-                        ? "border-ink bg-ink text-elevated"
+                        ? "bg-ink text-white"
                         : hovered === step.stepNumber
-                          ? "border-ink bg-surface text-ink"
-                          : "border-ink/20 bg-elevated text-ink"
+                          ? "bg-desk text-ink"
+                          : "bg-surface text-note"
                     }`}
                   >
                     <span
@@ -199,7 +199,7 @@ export function MethodSteps({ steps, labels }: { steps: Step[]; labels?: TimerLa
                     <svg
                       viewBox="0 0 10 10"
                       aria-hidden
-                      className={`col-start-1 row-start-1 size-3 text-elevated transition-opacity duration-[var(--dur-feedback)] ${
+                      className={`col-start-1 row-start-1 size-3 text-white transition-opacity duration-[var(--dur-feedback)] ${
                         isDone ? "opacity-100" : "opacity-0"
                       }`}
                     >
@@ -207,7 +207,7 @@ export function MethodSteps({ steps, labels }: { steps: Step[]; labels?: TimerLa
                         d="M1.8 5.2 L4.1 7.3 L8.2 2.8"
                         fill="none"
                         stroke="currentColor"
-                        strokeWidth="1.6"
+                        strokeWidth="1.75"
                         strokeLinecap="round"
                         strokeLinejoin="round"
                         className={`[stroke-dasharray:10] transition-[stroke-dashoffset] duration-[var(--dur-feedback)] ease-out ${
@@ -218,14 +218,14 @@ export function MethodSteps({ steps, labels }: { steps: Step[]; labels?: TimerLa
                   </button>
                   <div className="min-w-0 pt-0.5">
                     <p
-                      className={`text-[1.0625rem] leading-relaxed text-pretty transition-colors duration-[var(--dur-feedback)] ${
+                      className={`text-[1rem] leading-relaxed text-pretty transition-colors duration-[var(--dur-feedback)] ${
                         isDone ? "text-ink/38 line-through decoration-ink/30" : "text-ink"
                       }`}
                     >
                       {step.description}
                     </p>
                     {step.tips && (
-                      <p className="mt-2.5 border-l border-ink/20 pl-3 text-small text-pretty text-note">
+                      <p className="mt-2 rounded-lg bg-surface/80 px-3 py-2 text-small text-pretty text-note">
                         {step.tips}
                       </p>
                     )}

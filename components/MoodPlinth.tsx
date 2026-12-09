@@ -5,26 +5,15 @@ import { AnimatePresence, useReducedMotion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
-import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/action-button";
-import { FavoriteButton } from "@/components/FavoriteButton";
 import { SurpriseModal } from "@/components/SurpriseModal";
+import { Tooltip, TooltipPopup, TooltipTrigger } from "@/components/ui/tooltip";
 import { format, type Dictionary } from "@/lib/dictionaries";
 import { MOODS, type AlcoholLevel, type BaseSpirit, type Mood } from "@/lib/domain/vocabulary";
 import { localizePath, type Locale } from "@/lib/i18n";
-import { spiritAndStrengthLabels } from "@/lib/measures";
-import { MOOD_COLORS, moodForHour } from "@/lib/moods";
-import {
-  DUR,
-  EASE_IN,
-  EASE_OUT,
-  SPRING_SETTLE,
-  STEP_SHIFT,
-  enter,
-  iconSwap,
-  numberTick,
-  swap,
-} from "@/lib/motion";
+import { MOOD_COLORS, MOOD_DOTS, moodForHour } from "@/lib/moods";
+import { DUR, EASE_OUT, SPRING_SETTLE, enter, swap } from "@/lib/motion";
 import type { DrinkSummary } from "@/lib/summaries";
 import { cn } from "@/lib/utils";
 
@@ -39,15 +28,40 @@ export interface PlinthDrink {
   alcoholLevel: AlcoholLevel;
 }
 
-const HOLD_MS = 6500;
 const noSubscription = () => () => {};
 
 /**
- * Full-Bleed Architectural Split Hero:
- * - True CSS `@property --plinth-mood` radial pigment wash interpolation (600ms)
- * - Sliding `layoutId` obsidian indicator across the 2×3 mood matrix
- * - Causal directional cocktail transitions on both desktop and mobile
- * - Synchronized caption, counter ticks, and zero-jump CTA anchoring
+ * Spatial coordinates for the 12 orbiting cocktail specimens on desktop (3 depth rings)
+ * plus curated 4-corner slots for mobile so cards never collide with center typography.
+ */
+const ORBIT_SLOTS = [
+  { pos: "top-[24px] -left-[22px] w-[134px] h-[168px]", rot: -8, depth: 0.4, ring: "mid", mobile: "" },
+  { pos: "top-[52px] left-[9.5%] w-[142px] h-[156px]", rot: -5, depth: 0.9, ring: "near", mobile: "mob-tl" },
+  { pos: "top-[26px] left-[26%] w-[98px] h-[126px]", rot: 7, depth: 0.3, ring: "far", mobile: "" },
+  { pos: "top-[22px] right-[27%] w-[94px] h-[114px]", rot: -6, depth: 0.25, ring: "far", mobile: "" },
+  { pos: "top-[44px] right-[10%] w-[140px] h-[170px]", rot: 7, depth: 0.95, ring: "near", mobile: "mob-tr" },
+  { pos: "top-[92px] -right-[20px] w-[126px] h-[160px]", rot: -7, depth: 0.5, ring: "mid", mobile: "" },
+  { pos: "top-[42%] left-[2.8%] w-[128px] h-[142px]", rot: 6, depth: 0.7, ring: "mid", mobile: "" },
+  { pos: "top-[40%] right-[3.2%] w-[148px] h-[164px]", rot: -5, depth: 1.0, ring: "near", mobile: "" },
+  { pos: "bottom-[42px] left-[10.5%] w-[144px] h-[160px]", rot: -6, depth: 0.85, ring: "near", mobile: "mob-bl" },
+  { pos: "bottom-[28px] left-[30%] w-[104px] h-[128px]", rot: 8, depth: 0.35, ring: "far", mobile: "" },
+  { pos: "bottom-[32px] right-[28.5%] w-[106px] h-[134px]", rot: -7, depth: 0.35, ring: "far", mobile: "" },
+  { pos: "bottom-[40px] right-[9.5%] w-[140px] h-[170px]", rot: 6, depth: 0.8, ring: "mid", mobile: "mob-br" },
+] as const;
+
+const MOBILE_SLOT_CLASSES: Record<string, string> = {
+  "mob-tl": "max-lg:flex max-lg:top-4 max-lg:left-4 max-lg:w-[88px] max-lg:h-[104px] max-lg:-rotate-6",
+  "mob-tr": "max-lg:flex max-lg:top-4 max-lg:right-4 max-lg:w-[88px] max-lg:h-[104px] max-lg:rotate-6",
+  "mob-bl": "max-lg:flex max-lg:bottom-7 max-lg:left-5 max-lg:w-[92px] max-lg:h-[108px] max-lg:-rotate-5",
+  "mob-br": "max-lg:flex max-lg:bottom-7 max-lg:right-5 max-lg:w-[92px] max-lg:h-[108px] max-lg:rotate-5",
+};
+
+/**
+ * COSMOS BAR Spatial Floating Cocktail Universe Hero:
+ * - 12 real cocktail specimens orbiting in 3 optical depth rings (4 corners on mobile)
+ * - Centered display H1 with inline 2-card fanned cocktail cluster synced to mood
+ * - Floating machined Mood Composer Bar (6 chromatic dots + sliding active pill + primary CTA)
+ * - Live representative cocktail link, blind-pick trigger, and smooth scroll cue
  */
 export function MoodPlinth({
   locale,
@@ -68,459 +82,319 @@ export function MoodPlinth({
   );
   const [picked, setPicked] = useState<Mood | null>(null);
   const mood = picked ?? hourMood;
-  const [interacted, setInteracted] = useState(false);
-  const [stepDir, setStepDir] = useState<1 | -1>(1);
-  const [tick, setTick] = useState(0);
-  const [paused, setPaused] = useState(false);
-  const [held, setHeld] = useState(false);
-  const [visible, setVisible] = useState(true);
-  const figure = useRef<HTMLElement | null>(null);
+  const heroRef = useRef<HTMLElement | null>(null);
+  const cardRefs = useRef<(HTMLAnchorElement | null)[]>([]);
 
   const forMood = drinks.filter((d) => d.mood === mood);
   const shown = forMood.length > 0 ? forMood : drinks;
-  const currentIndex = shown.length > 0 ? ((tick % shown.length) + shown.length) % shown.length : 0;
-  const active = shown[currentIndex] ?? null;
-  const next = shown.length > 1 ? shown[(currentIndex + 1) % shown.length] : null;
+  const leadDrink = shown[0] ?? drinks[0] ?? null;
+  const backDrink =
+    shown[1] ??
+    drinks.find((d) => d.slug !== leadDrink?.slug && d.mood === "reflect") ??
+    drinks.find((d) => d.slug !== leadDrink?.slug) ??
+    leadDrink;
+
+  // Build 12 distinct orbital specimens (cycling cleanly if fewer than 12 drinks exist)
+  const orbitDrinks = ORBIT_SLOTS.map((_, index) => drinks[index % Math.max(drinks.length, 1)]).filter(Boolean);
 
   useEffect(() => {
-    const node = figure.current;
-    if (!node || typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { threshold: 0.2 });
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
+    if (reduce) return;
+    const hero = heroRef.current;
+    if (!hero) return;
+    let raf = 0;
+    const onMove = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse") return;
+      const rect = hero.getBoundingClientRect();
+      const nx = (event.clientX - rect.left) / rect.width - 0.5;
+      const ny = (event.clientY - rect.top) / rect.height - 0.5;
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        cardRefs.current.forEach((node, i) => {
+          if (!node) return;
+          const depth = ORBIT_SLOTS[i]?.depth ?? 0.5;
+          node.style.translate = `${(-nx * 24 * depth).toFixed(1)}px ${(-ny * 16 * depth).toFixed(1)}px`;
+        });
+      });
+    };
+    const onLeave = () => {
+      cancelAnimationFrame(raf);
+      cardRefs.current.forEach((node) => {
+        if (node) node.style.translate = "0px 0px";
+      });
+    };
+    hero.addEventListener("pointermove", onMove, { passive: true });
+    hero.addEventListener("pointerleave", onLeave, { passive: true });
+    return () => {
+      cancelAnimationFrame(raf);
+      hero.removeEventListener("pointermove", onMove);
+      hero.removeEventListener("pointerleave", onLeave);
+    };
+  }, [reduce]);
 
-  useEffect(() => {
-    if (shown.length < 2 || reduce || held || paused || !visible) return;
-    const timer = window.setInterval(() => {
-      if (document.visibilityState !== "visible") return;
-      setInteracted(true);
-      setStepDir(1);
-      setTick((v) => v + 1);
-    }, HOLD_MS);
-    return () => window.clearInterval(timer);
-  }, [shown.length, mood, reduce, held, paused, visible]);
-
-  const moodIndex = MOODS.indexOf(mood) + 1;
   const moodLabel = dict.options.moods[mood].label;
-  const moodNote = dict.options.moods[mood].note;
-  const moodHex = MOOD_COLORS[mood];
-  const formattedMoodIdx = String(moodIndex).padStart(2, "0");
-  const formattedDrinkIdx = String(currentIndex + 1).padStart(2, "0");
-
-  function stepDrink(delta: number) {
-    if (shown.length < 2) return;
-    setInteracted(true);
-    setStepDir(delta >= 0 ? 1 : -1);
-    setTick((v) => v + delta);
-  }
-
-  function selectMood(code: Mood) {
-    if (code === mood) return;
-    setInteracted(true);
-    setStepDir(MOODS.indexOf(code) >= MOODS.indexOf(mood) ? 1 : -1);
-    setPicked(code);
-    setTick(0);
-  }
+  const moodTint = MOOD_COLORS[mood];
 
   return (
     <section
+      ref={heroRef}
       aria-labelledby="home-title"
-      className="relative border-b border-ink/[0.12] bg-canvas text-ink"
+      className="relative grid min-h-[calc(100svh-56px)] place-items-center overflow-hidden bg-white text-ink max-lg:py-[134px] max-lg:pb-[158px] sm:min-h-[calc(100svh-72px)] lg:h-[min(calc(100svh-72px),860px)] lg:min-h-[720px]"
     >
-      {/* Subtle ultrawide bleed so the pigment wall extends cleanly past 1440px on large monitors */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-y-0 right-0 hidden w-[50vw] transition-colors duration-[var(--dur-field)] ease-out lg:block"
-        style={{ backgroundColor: moodHex }}
-      />
+      {/* 3-Depth Floating Cocktail Cosmos */}
+      <div className="pointer-events-none absolute inset-0" aria-hidden={false}>
+        {ORBIT_SLOTS.map((slot, idx) => {
+          const drink = orbitDrinks[idx];
+          if (!drink) return null;
+          const mobClass = slot.mobile ? MOBILE_SLOT_CLASSES[slot.mobile] : "max-lg:hidden";
+          const ringOpacity =
+            slot.ring === "far" ? "lg:opacity-78" : slot.ring === "mid" ? "lg:opacity-90" : "lg:opacity-100";
+          const tipLabel = drink.mood
+            ? `${drink.name} · ${dict.options.moods[drink.mood].label}`
+            : drink.name;
 
-      <div className="relative mx-auto grid w-full max-w-[1440px] grid-cols-1 lg:min-h-[min(calc(100svh-3.5rem),54rem)] lg:grid-cols-12">
-        {/* Left Editorial Column */}
-        <div className="relative z-10 flex flex-col justify-between bg-canvas px-5 pt-7 pb-8 sm:px-[clamp(24px,4vw,52px)] sm:pt-9 sm:pb-10 lg:col-span-5 lg:border-r lg:border-ink/[0.12] lg:py-11">
-          <div className="eyebrow-mono flex items-center justify-between gap-4 text-note">
-            <span className="inline-flex items-center gap-1.5 num">
-              <span>NO.</span>
-              <span className="inline-flex overflow-hidden">
-                <AnimatePresence initial={false} mode="popLayout">
-                  <motion.span key={formattedMoodIdx} {...numberTick(stepDir)} className="inline-block">
-                    {formattedMoodIdx}
+          return (
+            <Tooltip key={`${slot.pos}-${drink.slug}`}>
+              <TooltipTrigger
+                render={
+                  <Link
+                    ref={(el) => {
+                      cardRefs.current[idx] = el;
+                    }}
+                    href={localizePath(`/cocktail/${drink.slug}`, locale)}
+                    aria-label={drink.name}
+                    className={cn(
+                      "cosmos-plate pointer-events-auto absolute flex items-center justify-center rounded-[16px] p-2.5 transition-[transform,translate,box-shadow,opacity] duration-[420ms] ease-out hover:z-30 hover:scale-[1.08] hover:shadow-[0_22px_48px_-8px_rgba(11,11,13,0.14)] focus-visible:z-30",
+                      slot.pos,
+                      ringOpacity,
+                      mobClass,
+                    )}
+                    style={
+                      {
+                        backgroundColor: MOOD_COLORS[drink.mood ?? "reflect"],
+                        transform: `rotate(${slot.rot}deg)`,
+                      } as CSSProperties
+                    }
+                  />
+                }
+              >
+                <div className="relative size-[84%]">
+                  <Image
+                    src={drink.imageUrl}
+                    alt={drink.name}
+                    fill
+                    loading="eager"
+                    priority={idx === 1 || idx === 4}
+                    quality={90}
+                    sizes="150px"
+                    className="specimen"
+                  />
+                </div>
+              </TooltipTrigger>
+              <TooltipPopup side="bottom" sideOffset={8}>
+                {tipLabel}
+              </TooltipPopup>
+            </Tooltip>
+          );
+        })}
+      </div>
+
+      {/* Center Focal Composition */}
+      <div
+        className={cn(
+          "relative z-20 flex w-full min-w-0 flex-col items-center px-4 text-center sm:px-6",
+          locale === "en" ? "max-w-[880px]" : "max-w-[740px]",
+        )}
+      >
+        <motion.h1 {...enter(0)} id="home-title" className="headline text-ink">
+          {locale === "cn" ? (
+            <>
+              <span className="whitespace-nowrap">今晚想喝一杯</span>
+              <br />
+              <span className="whitespace-nowrap">属于</span>
+              {leadDrink && (
+                <Link
+                  href={localizePath(`/cocktail/${leadDrink.slug}`, locale)}
+                  aria-label={leadDrink.name}
+                  className="group/fan relative mx-2 inline-flex h-[48px] w-[68px] -translate-y-1 align-middle sm:mx-2.5 sm:h-[68px] sm:w-[96px]"
+                >
+                  {backDrink && (
+                    <span
+                      className="absolute top-[3px] left-[24px] grid h-[44px] w-[38px] rotate-10 place-items-center rounded-[10px] border-[1.5px] border-white p-1 shadow-[0_0_0_1px_rgba(11,11,13,0.06),0_10px_22px_-4px_rgba(11,11,13,0.12)] transition-transform duration-300 ease-out group-hover/fan:translate-x-1 group-hover/fan:rotate-14 sm:left-[36px] sm:h-[64px] sm:w-[54px] sm:rounded-[14px]"
+                      style={{ backgroundColor: MOOD_COLORS[backDrink.mood ?? "reflect"] }}
+                    >
+                      <span className="relative block size-[92%]">
+                        <Image src={backDrink.imageUrl} alt="" fill sizes="64px" className="specimen" />
+                      </span>
+                    </span>
+                  )}
+                  <span
+                    className="absolute top-0 left-[2px] grid h-[44px] w-[38px] -rotate-7 place-items-center rounded-[10px] border-[1.5px] border-white p-1 shadow-[0_0_0_1px_rgba(11,11,13,0.06),0_10px_22px_-4px_rgba(11,11,13,0.12)] transition-[transform,background-color] duration-300 ease-out group-hover/fan:-translate-x-1 group-hover/fan:-rotate-11 sm:h-[64px] sm:w-[54px] sm:rounded-[14px]"
+                    style={{ backgroundColor: moodTint }}
+                  >
+                    <AnimatePresence mode="wait" initial={false}>
+                      <motion.span
+                        key={leadDrink.slug}
+                        initial={reduce ? false : { opacity: 0, scale: 0.92 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.92 }}
+                        transition={{ duration: DUR.feedback, ease: EASE_OUT }}
+                        className="relative block size-[92%]"
+                      >
+                        <Image src={leadDrink.imageUrl} alt="" fill priority sizes="64px" className="specimen" />
+                      </motion.span>
+                    </AnimatePresence>
+                  </span>
+                </Link>
+              )}
+              <span className="whitespace-nowrap">
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.span key={mood} {...swap()} className="inline-block">
+                    {moodLabel}
                   </motion.span>
                 </AnimatePresence>
+                的酒
               </span>
-              <span>/ 06 ·</span>
-              <AnimatePresence initial={false} mode="wait">
-                <motion.span key={mood} {...swap()} className="inline-block">
-                  {moodLabel}
-                </motion.span>
-              </AnimatePresence>
-            </span>
-            <span>CN · EN</span>
-          </div>
-
-          <div className="my-auto py-7 sm:py-9 lg:py-8">
-            <motion.h1 {...enter(0)} id="home-title" className="headline text-ink">
-              <span className="block">{dict.home.headline[0]}</span>
-              <span className="block">{dict.home.headline[1]}</span>
-            </motion.h1>
-
-            <motion.p
-              {...enter(1)}
-              className={`mt-5 text-[0.9375rem] leading-relaxed text-note sm:text-[1rem] ${
-                locale === "cn" ? "max-w-[26em]" : "max-w-[38ch]"
-              }`}
-            >
-              {dict.home.lede}
-            </motion.p>
-
-            {/* Mobile inline glass preview — shares the same pigment wash & directional motion */}
-            {active && (
-              <div
-                className="studio-plinth relative mt-6 overflow-hidden rounded-[2px] p-4 lg:hidden"
-                style={{ "--plinth-mood": moodHex } as CSSProperties}
-              >
-                <div className="flex items-center justify-between text-[11px] font-mono tracking-[0.06em] text-ink/70">
-                  <span className="inline-flex items-center gap-1.5 num">
-                    <span>{format(dict.home.pouredFor, { mood: moodLabel })}</span>
-                    {shown.length > 1 && (
-                      <span>
-                        · {formattedDrinkIdx}/{String(shown.length).padStart(2, "0")}
+            </>
+          ) : (
+            <>
+              <span className="whitespace-nowrap">{dict.home.headline[0]}</span>
+              <br />
+              <span className="inline-flex flex-wrap items-center justify-center">
+                {leadDrink && (
+                  <Link
+                    href={localizePath(`/cocktail/${leadDrink.slug}`, locale)}
+                    aria-label={leadDrink.name}
+                    className="group/fan relative mr-2.5 inline-flex h-[46px] w-[66px] -translate-y-0.5 align-middle sm:mr-3 sm:h-[64px] sm:w-[92px]"
+                  >
+                    {backDrink && (
+                      <span
+                        className="absolute top-[3px] left-[22px] grid h-[42px] w-[36px] rotate-10 place-items-center rounded-[10px] border-[1.5px] border-white p-1 shadow-[0_0_0_1px_rgba(11,11,13,0.06),0_10px_22px_-4px_rgba(11,11,13,0.12)] transition-transform duration-300 ease-out group-hover/fan:translate-x-1 group-hover/fan:rotate-14 sm:left-[34px] sm:h-[60px] sm:w-[52px] sm:rounded-[14px]"
+                        style={{ backgroundColor: MOOD_COLORS[backDrink.mood ?? "reflect"] }}
+                      >
+                        <span className="relative block size-[92%]">
+                          <Image src={backDrink.imageUrl} alt="" fill sizes="64px" className="specimen" />
+                        </span>
                       </span>
                     )}
-                  </span>
-                  <div className="flex items-center gap-1.5">
-                    {shown.length > 1 && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => stepDrink(-1)}
-                          aria-label={dict.home.prevDrink}
-                          className="grid size-7 place-items-center rounded-[2px] border border-ink/20 bg-elevated/30 text-ink transition-[background-color,border-color,scale] duration-[var(--dur-feedback)] active:scale-95 active:duration-[var(--dur-press)]"
-                        >
-                          <ChevronLeft className="size-3.5" strokeWidth={1.6} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => stepDrink(1)}
-                          aria-label={dict.home.nextDrink}
-                          className="grid size-7 place-items-center rounded-[2px] border border-ink/20 bg-elevated/30 text-ink transition-[background-color,border-color,scale] duration-[var(--dur-feedback)] active:scale-95 active:duration-[var(--dur-press)]"
-                        >
-                          <ChevronRight className="size-3.5" strokeWidth={1.6} />
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </div>
-                <div className="relative mx-auto my-2 flex aspect-[4/3.1] w-full max-w-[18rem] items-center justify-center overflow-hidden">
-                  <AnimatePresence initial={false} mode="wait">
-                    <motion.div
-                      key={active.slug}
-                      initial={!interacted || reduce ? false : { opacity: 0, scale: 0.985, x: stepDir * STEP_SHIFT }}
-                      animate={{ opacity: 1, scale: 1, x: 0 }}
-                      exit={
-                        !interacted || reduce
-                          ? { opacity: 0, transition: { duration: 0.01 } }
-                          : { opacity: 0, scale: 0.99, x: -stepDir * 10, transition: { duration: DUR.exit, ease: EASE_IN } }
-                      }
-                      transition={{ duration: interacted && !reduce ? DUR.turn : 0, ease: EASE_OUT }}
-                      className="flex size-full items-center justify-center"
+                    <span
+                      className="absolute top-0 left-[2px] grid h-[42px] w-[36px] -rotate-7 place-items-center rounded-[10px] border-[1.5px] border-white p-1 shadow-[0_0_0_1px_rgba(11,11,13,0.06),0_10px_22px_-4px_rgba(11,11,13,0.12)] transition-[transform,background-color] duration-300 ease-out group-hover/fan:-translate-x-1 group-hover/fan:-rotate-11 sm:h-[60px] sm:w-[52px] sm:rounded-[14px]"
+                      style={{ backgroundColor: moodTint }}
                     >
-                      <Link
-                        href={localizePath(`/cocktail/${active.slug}`, locale)}
-                        className="flex size-full items-center justify-center"
-                      >
-                        <Image
-                          src={active.imageUrl}
-                          alt={active.name}
-                          width={480}
-                          height={480}
-                          priority
-                          unoptimized
-                          className="specimen h-full w-auto max-w-full p-1"
-                        />
-                      </Link>
-                    </motion.div>
-                  </AnimatePresence>
-                </div>
-                <div className="flex items-baseline justify-between gap-3 border-t border-ink/[0.14] pt-2.5">
-                  <AnimatePresence initial={false} mode="wait">
-                    <motion.div key={active.slug} {...swap()} className="min-w-0 truncate">
-                      <Link
-                        href={localizePath(`/cocktail/${active.slug}`, locale)}
-                        className="font-display text-lg font-medium text-ink"
-                      >
-                        {active.name}
-                      </Link>
-                    </motion.div>
-                  </AnimatePresence>
-                  <Link
-                    href={localizePath(`/cocktail/${active.slug}`, locale)}
-                    className="link group/link shrink-0 inline-flex items-center gap-1 text-xs font-medium"
-                  >
-                    <span>{dict.home.viewRecipe}</span>
-                    <span aria-hidden className="arrow">→</span>
+                      <span className="relative block size-[92%]">
+                        <Image src={leadDrink.imageUrl} alt="" fill priority sizes="64px" className="specimen" />
+                      </span>
+                    </span>
                   </Link>
-                </div>
-              </div>
-            )}
-
-            {/* Architectural 2×3 Mood Matrix with sliding obsidian selection plate */}
-            <fieldset className="mt-7 border-0 p-0 sm:mt-8">
-              <div className="mb-2.5 flex items-baseline justify-between gap-3 text-xs">
-                <legend className="font-medium text-note">{dict.home.moodPrompt}</legend>
-                <AnimatePresence initial={false} mode="wait">
-                  <motion.span key={mood} {...swap()} className="truncate font-medium text-ink">
-                    {moodNote}
-                  </motion.span>
-                </AnimatePresence>
-              </div>
-
-              <div className="grid grid-cols-3 border-t border-l border-ink/[0.14]">
-                {MOODS.map((code) => {
-                  const selected = code === mood;
-                  return (
-                    <button
-                      key={code}
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() => selectMood(code)}
-                      className={cn(
-                        "group/mood relative flex min-h-11 items-center gap-2 overflow-hidden border-r border-b border-ink/[0.14] px-2.5 py-2.5 text-left text-[0.8125rem] whitespace-nowrap transition-[background-color,color,scale] duration-[var(--dur-feedback)] ease-out active:scale-[0.98] active:duration-[var(--dur-press)] sm:gap-2.5 sm:px-3.5",
-                        selected ? "font-medium text-elevated" : "bg-transparent text-note hover:bg-elevated hover:text-ink",
-                      )}
-                    >
-                      {selected && (
-                        <motion.span
-                          layoutId={reduce ? undefined : "hero-mood-cell"}
-                          transition={SPRING_SETTLE}
-                          aria-hidden
-                          className="absolute inset-0 bg-ink"
-                        />
-                      )}
-                      <span
-                        aria-hidden
-                        className={cn(
-                          "relative z-10 size-2.5 shrink-0 rounded-[1px] ring-1 transition-colors duration-[var(--dur-feedback)]",
-                          selected ? "ring-white/30" : "ring-ink/12",
-                        )}
-                        style={{ backgroundColor: MOOD_COLORS[code] }}
-                      />
-                      <span className="relative z-10 truncate">{dict.options.moods[code].label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </fieldset>
-
-            <motion.div {...enter(2)} className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
-              <Button
-                render={<Link href={`${localizePath("/questions", locale)}?mood=${mood}`} />}
-                className={cn(
-                  "min-h-12 px-7 text-[0.9375rem] max-sm:w-full",
-                  locale === "en" ? "sm:min-w-[14.75rem]" : "sm:min-w-[11.5rem]",
                 )}
-              >
-                <motion.span
-                  key={mood}
-                  initial={reduce ? false : { opacity: 0, y: 4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: DUR.feedback, ease: EASE_OUT }}
-                  className="inline-flex items-center gap-2"
-                >
-                  <span>{format(dict.home.ctaForMood, { mood: moodLabel })}</span>
-                  <span aria-hidden className="arrow">→</span>
-                </motion.span>
-              </Button>
-
-              <SurpriseModal
-                locale={locale}
-                drinks={allDrinks}
-                dict={{ surprise: dict.surprise, bar: dict.bar, options: dict.options, vocab: dict.vocab }}
-                variant="hero"
-              />
-            </motion.div>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-ink/[0.1] pt-4 text-xs text-note">
-            <span>{dict.home.ctaNote}</span>
-            <span className="num">{format(dict.home.heroMenuCount, { n: allDrinks.length })}</span>
-          </div>
-        </div>
-
-        {/* Right Full-Bleed Pigment Stage (Desktop) */}
-        <motion.figure
-          ref={figure as React.Ref<HTMLElement>}
-          {...enter(0)}
-          className="studio-plinth relative hidden flex-col justify-between overflow-hidden px-8 py-9 lg:col-span-7 lg:flex xl:px-12 xl:py-11"
-          style={{ "--plinth-mood": moodHex } as CSSProperties}
-          onPointerEnter={() => setHeld(true)}
-          onPointerLeave={() => setHeld(false)}
-          onFocusCapture={() => setHeld(true)}
-          onBlurCapture={() => setHeld(false)}
-          onKeyDown={(e) => {
-            if (e.key === "ArrowLeft") {
-              e.preventDefault();
-              stepDrink(-1);
-            } else if (e.key === "ArrowRight") {
-              e.preventDefault();
-              stepDrink(1);
-            }
-          }}
-        >
-          {/* Stage Top Bar */}
-          <div className="flex items-center justify-between gap-4">
-            <span className="eyebrow-mono inline-flex items-center gap-1.5 text-ink/75 num">
-              <AnimatePresence initial={false} mode="wait">
-                <motion.span key={mood} {...swap()} className="inline-block">
-                  {format(dict.home.pouredFor, { mood: moodLabel })}
-                </motion.span>
-              </AnimatePresence>
-              {shown.length > 1 && (
-                <>
-                  <span>·</span>
-                  <span className="inline-flex overflow-hidden">
-                    <AnimatePresence initial={false} mode="popLayout">
-                      <motion.span key={`${mood}-${formattedDrinkIdx}`} {...numberTick(stepDir)} className="inline-block">
-                        {formattedDrinkIdx}
-                      </motion.span>
-                    </AnimatePresence>
-                  </span>
-                  <span>/ {String(shown.length).padStart(2, "0")}</span>
-                </>
-              )}
-            </span>
-
-            <div className="flex items-center gap-1.5">
-              {active && (
-                <FavoriteButton
-                  drink={{ ...active, imageUrl: active.imageUrl ?? active.thumbnailUrl }}
-                  saveLabel={dict.bar.saveDrink}
-                  savedLabel={dict.bar.savedDrink}
-                  className="size-8.5 border-ink/20 bg-elevated/25 hover:bg-elevated/60"
-                />
-              )}
-              {shown.length > 1 && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => stepDrink(-1)}
-                    aria-label={dict.home.prevDrink}
-                    className="grid size-8.5 place-items-center rounded-[2px] border border-ink/20 bg-elevated/25 text-ink transition-[background-color,border-color,scale] duration-[var(--dur-feedback)] hover:border-ink/45 hover:bg-elevated/60 active:scale-95 active:duration-[var(--dur-press)]"
-                  >
-                    <ChevronLeft className="size-3.5" strokeWidth={1.6} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPaused((v) => !v)}
-                    aria-label={paused ? dict.home.playRotation : dict.home.pauseRotation}
-                    className="grid size-8.5 place-items-center rounded-[2px] border border-ink/20 bg-elevated/25 text-ink transition-[background-color,border-color,scale] duration-[var(--dur-feedback)] hover:border-ink/45 hover:bg-elevated/60 active:scale-95 active:duration-[var(--dur-press)]"
-                  >
-                    <AnimatePresence initial={false} mode="wait">
-                      <motion.span key={paused ? "play" : "pause"} {...iconSwap()} className="inline-flex">
-                        {paused ? (
-                          <Play className="size-3 translate-x-[0.5px]" strokeWidth={1.6} />
-                        ) : (
-                          <Pause className="size-3" strokeWidth={1.6} />
-                        )}
-                      </motion.span>
-                    </AnimatePresence>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => stepDrink(1)}
-                    aria-label={dict.home.nextDrink}
-                    className="grid size-8.5 place-items-center rounded-[2px] border border-ink/20 bg-elevated/25 text-ink transition-[background-color,border-color,scale] duration-[var(--dur-feedback)] hover:border-ink/45 hover:bg-elevated/60 active:scale-95 active:duration-[var(--dur-press)]"
-                  >
-                    <ChevronRight className="size-3.5" strokeWidth={1.6} />
-                  </button>
-                </>
-              )}
-            </div>
-          </div>
-
-          {/* Monumental Studio Cocktail Photograph */}
-          <div className="group relative mx-auto my-auto h-[clamp(25rem,56vh,35rem)] w-full max-w-[36rem]">
-            <span aria-hidden className="glass-shadow absolute inset-x-[30%] bottom-[13%] h-[3.5%]" />
-            <AnimatePresence initial={false}>
-              {active && (
-                <motion.div
-                  key={active.slug}
-                  initial={!interacted || reduce ? false : { opacity: 0, scale: 0.985, x: stepDir * STEP_SHIFT }}
-                  animate={{ opacity: 1, scale: 1, x: 0 }}
-                  exit={
-                    !interacted || reduce
-                      ? { opacity: 0, transition: { duration: 0.01 } }
-                      : {
-                          opacity: 0,
-                          scale: 0.99,
-                          x: -stepDir * 12,
-                          transition: { duration: DUR.exit, ease: EASE_IN },
-                        }
-                  }
-                  transition={{ duration: interacted && !reduce ? DUR.turn : 0, ease: EASE_OUT }}
-                  className="absolute inset-0"
-                >
-                  <Link
-                    href={localizePath(`/cocktail/${active.slug}`, locale)}
-                    className="relative block size-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ink"
-                  >
-                    <Image
-                      src={active.imageUrl}
-                      alt={active.name}
-                      fill
-                      priority
-                      unoptimized
-                      sizes="560px"
-                      className="specimen scale-[0.94] p-2 transition-[translate,scale] duration-[var(--dur-turn)] ease-out group-hover:-translate-y-1.5 group-hover:scale-[0.98]"
-                    />
-                  </Link>
-                </motion.div>
-              )}
-            </AnimatePresence>
-            {next && next.slug !== active?.slug && (
-              <div className="pointer-events-none invisible absolute size-0 overflow-hidden" aria-hidden>
-                <Image src={next.imageUrl} alt="" width={16} height={16} />
-              </div>
-            )}
-          </div>
-
-          {/* Stage Hairline Caption Footer */}
-          {active && (
-            <figcaption className="flex items-baseline justify-between gap-6 border-t border-ink/[0.15] pt-4">
-              <AnimatePresence initial={false} mode="wait">
-                <motion.div
-                  key={active.slug}
-                  initial={reduce ? false : { opacity: 0, y: 4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, transition: { duration: DUR.exit, ease: EASE_IN } }}
-                  transition={{ duration: DUR.feedback, ease: EASE_OUT }}
-                  className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5"
-                >
-                  <Link
-                    href={localizePath(`/cocktail/${active.slug}`, locale)}
-                    className="font-display text-[1.625rem] font-medium leading-tight text-ink transition-opacity hover:opacity-70"
-                  >
-                    {active.name}
-                  </Link>
-                  {active.altName && active.altName !== active.name && (
-                    <span className="truncate text-small text-ink/70">{active.altName}</span>
-                  )}
-                  <span className="text-xs text-ink/65">
-                    · {spiritAndStrengthLabels(active.baseSpirit, active.alcoholLevel, dict.vocab.spirits, dict.vocab.alcohol).join(" · ")}
-                  </span>
-                </motion.div>
-              </AnimatePresence>
-              <Link
-                href={localizePath(`/cocktail/${active.slug}`, locale)}
-                className="link group/link shrink-0 inline-flex items-center gap-1.5 text-small font-medium text-ink"
-              >
-                <span>{dict.home.viewRecipe}</span>
-                <span aria-hidden className="arrow">→</span>
-              </Link>
-            </figcaption>
+                <span>{dict.home.headline[1]}</span>
+              </span>
+            </>
           )}
-        </motion.figure>
+        </motion.h1>
+
+        {/* Floating Machined Mood Composer Pill */}
+        <motion.div
+          {...enter(1)}
+          className={cn(
+            "cosmos-composer mt-6 flex w-full min-w-0 flex-col gap-2.5 rounded-[22px] p-2.5 sm:mt-8 sm:flex-row sm:items-center sm:justify-between sm:gap-2 sm:rounded-full sm:py-1.5 sm:pr-1.5 sm:pl-2.5",
+            locale === "en" ? "max-w-[820px]" : "max-w-[660px]",
+          )}
+        >
+          <div
+            role="group"
+            aria-label={dict.home.moodPrompt}
+            className="no-scrollbar flex w-full min-w-0 items-center justify-between gap-0.5 overflow-x-auto sm:w-auto sm:justify-start sm:gap-0.5"
+          >
+            {MOODS.map((code) => {
+              const selected = code === mood;
+              return (
+                <button
+                  key={code}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => setPicked(code)}
+                  className={cn(
+                    "relative inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-2 text-[0.78125rem] font-medium whitespace-nowrap transition-colors duration-[var(--dur-feedback)] sm:gap-1.5 sm:py-2",
+                    locale === "en" ? "sm:px-2.5 sm:text-[0.8125rem]" : "sm:px-3 sm:text-[0.84375rem]",
+                    selected ? "font-semibold text-ink" : "text-note hover:text-ink",
+                  )}
+                >
+                  {selected && (
+                    <motion.span
+                      layoutId={reduce ? undefined : "cosmos-hero-mood-pill"}
+                      transition={SPRING_SETTLE}
+                      aria-hidden
+                      className="absolute inset-0 rounded-full bg-surface shadow-[inset_0_0_0_1px_rgba(11,11,13,0.06)]"
+                    />
+                  )}
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "relative z-10 size-1.5 shrink-0 rounded-full transition-transform duration-200",
+                      selected ? "scale-125 opacity-100" : "opacity-65",
+                    )}
+                    style={{ backgroundColor: MOOD_DOTS[code] }}
+                  />
+                  <span className="relative z-10">{dict.options.moods[code].label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <Button
+            render={<Link href={`${localizePath("/questions", locale)}?mood=${mood}`} />}
+            size="lg"
+            className="w-full shrink-0 sm:w-auto"
+          >
+            <span>{format(dict.home.ctaForMood, { mood: moodLabel })}</span>
+            <ArrowRight className="size-3.5 arrow" strokeWidth={2} aria-hidden />
+          </Button>
+        </motion.div>
+
+        {/* Quiet Live Tasting Ribbon */}
+        <motion.div
+          {...enter(2)}
+          className="mt-5 flex flex-wrap items-center justify-center gap-x-3.5 gap-y-2 text-[0.8125rem] text-note sm:text-[0.84375rem]"
+        >
+          {leadDrink && (
+            <Link
+              href={localizePath(`/cocktail/${leadDrink.slug}`, locale)}
+              className="group/prev inline-flex items-center gap-1 border-b border-ink/18 pb-0.5 font-medium text-ink transition-colors hover:border-ink"
+            >
+              <span>
+                {locale === "cn" ? "今晚代表：" : "Tonight: "}
+                {leadDrink.name}
+                {leadDrink.altName && leadDrink.altName !== leadDrink.name ? ` · ${leadDrink.altName}` : ""}
+              </span>
+              <ArrowUpRight className="size-3.5 text-note transition-transform group-hover/prev:translate-x-0.5 group-hover/prev:-translate-y-0.5 group-hover/prev:text-ink" strokeWidth={1.75} aria-hidden />
+            </Link>
+          )}
+          <span aria-hidden className="text-ink/20">·</span>
+          <SurpriseModal
+            locale={locale}
+            drinks={allDrinks}
+            dict={{ surprise: dict.surprise, bar: dict.bar, options: dict.options, vocab: dict.vocab }}
+            variant="hero"
+          />
+          <span aria-hidden className="text-ink/20 max-sm:hidden">·</span>
+          <Link
+            href={localizePath("/gallery", locale)}
+            className="group/link inline-flex items-center gap-1 font-medium text-note transition-colors hover:text-ink"
+          >
+            <span>{format(dict.home.heroMenuCount, { n: allDrinks.length })}</span>
+            <ArrowRight className="size-3.5 arrow" strokeWidth={1.75} aria-hidden />
+          </Link>
+        </motion.div>
       </div>
+
+      {/* Subtle Scroll Cue */}
+      <a
+        href="#home-clusters"
+        aria-label={dict.home.menuTitle}
+        className="absolute bottom-5 left-1/2 z-20 grid size-9 -translate-x-1/2 place-items-center rounded-full border border-ink/[0.08] bg-white/90 text-note shadow-xs backdrop-blur-sm transition-[transform,color] duration-200 hover:translate-y-0.5 hover:text-ink"
+      >
+        <ArrowDown className="size-4" strokeWidth={1.75} aria-hidden />
+      </a>
     </section>
   );
 }

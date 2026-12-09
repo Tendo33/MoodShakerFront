@@ -4,7 +4,7 @@
 @property --plinth-mood {
   syntax: "<color>";
   inherits: true;
-  initial-value: #ccc9c0;
+  initial-value: #f4f4f5;
 }
 
 :root {
@@ -16,46 +16,108 @@
   --dur-field: 600ms;
   --dur-develop: 700ms;
   --dur-ambient: 1600ms;
+
+  /* coss ui (@base-ui/react) semantic tokens mapped onto COSMOS BAR optical white. */
+  --background: #ffffff;
+  --foreground: #0b0b0d;
+  --card: #ffffff;
+  --card-foreground: #0b0b0d;
+  --popover: #ffffff;
+  --popover-foreground: #0b0b0d;
+  --primary: #0b0b0d;
+  --primary-foreground: #ffffff;
+  --secondary: #f5f5f7;
+  --secondary-foreground: #0b0b0d;
+  --muted: #f5f5f7;
+  --muted-foreground: #5c5c63;
+  --accent: #ededf0;
+  --accent-foreground: #0b0b0d;
+  --destructive: #d92d20;
+  --destructive-foreground: #b42318;
+  --success: #2ea072;
+  --success-foreground: #1b6b4b;
+  --info: #4b7fd1;
+  --info-foreground: #2e59a0;
+  --warning: #d99b26;
+  --warning-foreground: #8f6310;
+  --border: rgb(11 11 13 / 0.08);
+  --input: rgb(11 11 13 / 0.12);
+  --ring: rgb(11 11 13 / 0.28);
+  --radius: 0.75rem;
 }
 
-/* MoodShaker — Contemporary Cocktail Gallery & Tasting Monograph System. */
-@theme {
-  --color-bone: #fbfaf7;
-  --color-canvas: #f6f4f0;
-  --color-surface: #edeae3;
-  --color-elevated: #fbfaf7;
-  --color-ink: #121211;
-  --color-note: #5c5a55;
-  --color-brand: #121211;
-  --color-brand-hover: #292826;
-  --color-link: #121211;
-  --color-link-dark: #f4f1ea;
-  --color-night: #0d0d0c;
-  --color-night-surface: #181816;
-  --color-ivory: #f4f1ea;
-  --color-desk: #e5e1d8;
-  --color-destructive: #b42318;
-  --color-success: #1f5c3a;
+/* MoodShaker — COSMOS BAR Optical Curation System (powered by coss ui / @base-ui/react). */
+@theme inline {
+  /* coss ui semantic Tailwind color mappings */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
 
-  /* Six calibrated mineral gallery pigments mirrored by lib/moods.ts. */
-  --color-unwind: #b5cbbd;
-  --color-celebrate: #e8cf94;
-  --color-blue: #b4c6dc;
-  --color-romantic: #e2bec2;
-  --color-spark: #cfdba0;
-  --color-reflect: #ccc9c0;
+  /* COSMOS BAR core surfaces & ink */
+  --color-bone: #ffffff;
+  --color-canvas: #ffffff;
+  --color-surface: #f5f5f7;
+  --color-elevated: #ffffff;
+  --color-ink: #0b0b0d;
+  --color-note: #5c5c63;
+  --color-brand: #0b0b0d;
+  --color-brand-hover: #26262b;
+  --color-link: #0b0b0d;
+  --color-link-dark: #f5f5f7;
+  --color-night: #0b0b0d;
+  --color-night-surface: #151518;
+  --color-ivory: #f5f5f7;
+  --color-desk: #ededf0;
+
+  /* Six calibrated optical studio paper tints mirrored by lib/moods.ts. */
+  --color-unwind: #f2f6f3;
+  --color-celebrate: #f9f6ee;
+  --color-blue: #f1f5fa;
+  --color-romantic: #faf2f4;
+  --color-spark: #f5f8ee;
+  --color-reflect: #f4f4f5;
+
+  /* Six chromatic constellation dots (<2% screen area). */
+  --color-dot-unwind: #2ea072;
+  --color-dot-celebrate: #d99b26;
+  --color-dot-blue: #4b7fd1;
+  --color-dot-romantic: #d94c6a;
+  --color-dot-spark: #7ab32e;
+  --color-dot-reflect: #6b6e75;
 
   --font-sans: var(--font-inter), "PingFang SC", var(--font-noto-sans-sc), -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
-  --font-display: var(--font-newsreader), var(--font-noto-serif-sc), "Songti SC", "STSong", Georgia, serif;
-  --font-editorial: var(--font-newsreader), var(--font-noto-serif-sc), Georgia, serif;
+  --font-display: var(--font-inter), "PingFang SC", var(--font-noto-sans-sc), -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  --font-editorial: var(--font-inter), "PingFang SC", var(--font-noto-sans-sc), -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: var(--font-ticket), ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
 
   --text-small: clamp(0.8125rem, 0.8rem + 0.08vw, 0.875rem);
   --text-body: clamp(0.9375rem, 0.92rem + 0.12vw, 1.0625rem);
   --text-lead: clamp(1.0625rem, 1rem + 0.25vw, 1.25rem);
-  --text-head: clamp(2rem, 1.45rem + 1.8vw, 3.25rem);
+  --text-head: clamp(1.85rem, 1.35rem + 1.5vw, 2.75rem);
 
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in: cubic-bezier(0.4, 0, 1, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 }
@@ -65,11 +127,12 @@
     color-scheme: light;
     -webkit-text-size-adjust: 100%;
     scroll-behavior: smooth;
-    scroll-padding-top: 4.5rem;
+    scroll-padding-top: 5rem;
   }
 
   body {
     font-synthesis-weight: none;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     min-height: 100dvh;
     overflow-x: clip;
     background-color: var(--color-canvas);
@@ -77,7 +140,7 @@
     font-family: var(--font-sans);
     font-size: var(--text-body);
     line-height: 1.58;
-    letter-spacing: -0.008em;
+    letter-spacing: -0.01em;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -89,108 +152,142 @@
 
   h1, h2, h3 {
     font-family: var(--font-display);
-    font-weight: 500;
-    letter-spacing: -0.02em;
-    line-height: 1.08;
+    font-weight: 700;
+    letter-spacing: -0.028em;
+    line-height: 1.1;
     text-wrap: balance;
   }
   :lang(zh-CN) h1, :lang(zh-CN) h2, :lang(zh-CN) h3 {
-    font-weight: 500;
-    letter-spacing: -0.01em;
-    line-height: 1.18;
+    font-weight: 700;
+    letter-spacing: 0;
+    line-height: 1.2;
     word-break: keep-all;
     overflow-wrap: anywhere;
   }
 
   p { text-wrap: pretty; }
-  ::selection { background: rgb(18 18 17 / 0.14); color: var(--color-ink); }
+  ::selection { background: rgb(11 11 13 / 0.12); color: var(--color-ink); }
   :focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
   textarea, input { caret-color: var(--color-ink); }
-  * { scrollbar-width: thin; scrollbar-color: rgb(18 18 17 / 0.22) transparent; }
+  * { scrollbar-width: thin; scrollbar-color: rgb(11 11 13 / 0.18) transparent; }
 }
 
 @layer components {
   .gallery-header {
-    background-color: rgb(246 244 240 / 0.9);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    border-bottom: 1px solid rgb(18 18 17 / 0.1);
+    background-color: rgb(255 255 255 / 0.86);
+    backdrop-filter: blur(18px) saturate(160%);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    border-bottom: 1px solid transparent;
     transition: border-color var(--dur-feedback) var(--ease-out), background-color var(--dur-feedback) var(--ease-out);
   }
   :root[data-scrolled] .gallery-header {
-    background-color: rgb(246 244 240 / 0.96);
-    border-bottom-color: rgb(18 18 17 / 0.16);
+    background-color: rgb(255 255 255 / 0.94);
+    border-bottom-color: rgb(11 11 13 / 0.07);
   }
 
-  /* Calibrated Mineral Pigment Gallery Bay: seamless multiply glassware on living architectural color fields. */
+  /* Optical Studio Paper Plate: subtle softbox bloom + crystal-clear multiply glassware. */
   .studio-plinth {
     position: relative;
     background:
-      radial-gradient(ellipse 76% 64% at 50% 44%, color-mix(in srgb, #ffffff 18%, var(--plinth-mood, var(--color-reflect))) 0%, var(--plinth-mood, var(--color-reflect)) 78%);
-    transition: --plinth-mood var(--dur-field) var(--ease-out);
+      radial-gradient(ellipse 76% 64% at 50% 46%, rgb(255 255 255 / 0.52) 0%, transparent 72%),
+      var(--plinth-mood, var(--color-reflect));
+    box-shadow: inset 0 0 0 1px rgb(11 11 13 / 0.045);
+    transition:
+      --plinth-mood var(--dur-field) var(--ease-out),
+      box-shadow var(--dur-feedback) var(--ease-out),
+      transform var(--dur-turn) var(--ease-out);
+  }
+
+  .cosmos-plate {
+    box-shadow:
+      0 0 0 1px rgb(11 11 13 / 0.045),
+      inset 0 1px 0 rgb(255 255 255 / 0.88),
+      0 12px 32px -6px rgb(11 11 13 / 0.06);
+  }
+
+  .cosmos-composer {
+    background: #ffffff;
+    box-shadow:
+      0 1px 2px rgb(11 11 13 / 0.03),
+      0 18px 44px -10px rgb(11 11 13 / 0.1),
+      0 0 0 1px rgb(11 11 13 / 0.065),
+      inset 0 1px 0 rgb(255 255 255 / 0.95);
+  }
+
+  .cosmos-float {
+    background: #ffffff;
+    box-shadow:
+      0 0 0 1px rgb(11 11 13 / 0.055),
+      0 2px 6px rgb(11 11 13 / 0.03),
+      0 16px 40px -8px rgb(11 11 13 / 0.08);
   }
 
   .glass-shadow {
     pointer-events: none;
-    background: radial-gradient(ellipse 42% 100% at 50% 50%, rgb(18 18 17 / 0.085) 0%, rgb(18 18 17 / 0.025) 48%, transparent 74%);
+    background: radial-gradient(ellipse 40% 100% at 50% 50%, rgb(11 11 13 / 0.07) 0%, rgb(11 11 13 / 0.02) 48%, transparent 74%);
     transition: transform var(--dur-turn) var(--ease-out), opacity var(--dur-turn) var(--ease-out);
   }
   .group:hover .glass-shadow {
     transform: scaleX(1.06) scaleY(0.92);
-    opacity: 0.72;
+    opacity: 0.65;
   }
 
   .studio-tile {
-    background: var(--color-elevated);
-    border: 1px solid rgb(18 18 17 / 0.12);
-    transition: background-color var(--dur-feedback) var(--ease-out), border-color var(--dur-feedback) var(--ease-out), scale var(--dur-feedback) var(--ease-out);
+    background: var(--color-surface);
+    border: 1.5px solid transparent;
+    border-radius: 1rem;
+    transition:
+      background-color var(--dur-feedback) var(--ease-out),
+      border-color var(--dur-feedback) var(--ease-out),
+      box-shadow var(--dur-feedback) var(--ease-out),
+      scale var(--dur-feedback) var(--ease-out);
   }
 
   .segmented-track {
-    background-color: transparent;
-    border: 1px solid rgb(18 18 17 / 0.16);
-    border-radius: 2px;
+    background-color: var(--color-surface);
+    border: 1px solid rgb(11 11 13 / 0.05);
+    border-radius: 999px;
     padding: 0.1875rem;
   }
 
   .no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
   .no-scrollbar::-webkit-scrollbar { display: none; }
 
-  .frame { width: 100%; max-width: 1440px; margin-inline: auto; padding-inline: clamp(20px, 4vw, 48px); }
-  .sheet { width: min(100%, 76rem); margin-inline: auto; padding-inline: clamp(20px, 4vw, 48px); }
+  .frame { width: 100%; max-width: 1400px; margin-inline: auto; padding-inline: clamp(16px, 3.2vw, 36px); }
+  .sheet { width: min(100%, 78rem); margin-inline: auto; padding-inline: clamp(16px, 3.2vw, 36px); }
 
-  .title { font-size: clamp(2.125rem, 1.55rem + 2.1vw, 3.5rem); line-height: 1.08; letter-spacing: -0.02em; }
-  :lang(zh-CN) .title { font-size: clamp(2rem, 1.45rem + 1.85vw, 3.25rem); line-height: 1.18; letter-spacing: -0.01em; }
+  .title { font-size: clamp(2rem, 1.45rem + 1.8vw, 3.1rem); line-height: 1.1; letter-spacing: -0.028em; }
+  :lang(zh-CN) .title { font-size: clamp(1.85rem, 1.4rem + 1.6vw, 2.85rem); line-height: 1.2; letter-spacing: 0; }
 
-  .headline { font-size: clamp(2.25rem, 1.4rem + 2.35vw, 3.6rem); font-weight: 500; line-height: 1.07; letter-spacing: -0.024em; }
-  :lang(zh-CN) .headline { font-size: clamp(2.35rem, 1.65rem + 2.5vw, 4.1rem); line-height: 1.14; letter-spacing: -0.012em; }
+  .headline { font-size: clamp(2.35rem, 1.55rem + 2.6vw, 4.25rem); font-weight: 700; line-height: 1.08; letter-spacing: -0.032em; }
+  :lang(zh-CN) .headline { font-size: clamp(2.15rem, 1.5rem + 2.4vw, 4.15rem); font-weight: 700; line-height: 1.18; letter-spacing: 0; }
 
   .title-measure { max-width: 18ch; }
-  :lang(zh-CN) .title-measure { max-width: 12em; }
+  :lang(zh-CN) .title-measure { max-width: 14em; }
   .measure { max-width: 48ch; }
   :lang(zh-CN) .measure { max-width: 30em; }
 
   .bg-night :focus-visible { outline-color: var(--color-ivory); }
-  .bg-night ::selection { background: rgb(244 241 234 / 0.24); color: var(--color-ivory); }
+  .bg-night ::selection { background: rgb(245 245 247 / 0.22); color: var(--color-ivory); }
 
   .wordmark {
     font-family: var(--font-display);
-    font-weight: 400;
+    font-weight: 700;
     font-size: clamp(2.25rem, 4.8vw, 5.5rem);
     line-height: 0.94;
-    letter-spacing: -0.03em;
-    color: rgb(18 18 17 / 0.11);
+    letter-spacing: 0.08em;
+    color: rgb(11 11 13 / 0.08);
     white-space: nowrap;
     user-select: none;
   }
 
-  .label { font-family: var(--font-sans); font-weight: 500; letter-spacing: 0.01em; line-height: 1.3; }
+  .label { font-family: var(--font-sans); font-weight: 500; letter-spacing: 0; line-height: 1.3; }
 
   .eyebrow-mono {
     font-family: var(--font-mono);
     font-size: 0.6875rem;
-    font-weight: 400;
-    letter-spacing: 0.1em;
+    font-weight: 500;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     line-height: 1.4;
   }
@@ -201,32 +298,24 @@
     align-items: center;
     justify-content: center;
     min-height: 2rem;
-    padding-inline: 0.5rem;
-    font-size: 0.8125rem;
-    font-weight: 400;
-    letter-spacing: 0.015em;
+    padding-inline: 0.625rem;
+    border-radius: 999px;
+    font-size: 0.875rem;
+    font-weight: 500;
     color: var(--color-note);
     white-space: nowrap;
-    transition: color var(--dur-feedback) var(--ease-out), opacity var(--dur-press) var(--ease-out);
+    transition: color var(--dur-feedback) var(--ease-out), background-color var(--dur-feedback) var(--ease-out), opacity var(--dur-press) var(--ease-out);
   }
-  .nav-link:hover, .nav-link[aria-current="page"] { color: var(--color-ink); }
-  .nav-link[aria-current="page"] { font-weight: 500; }
-  .nav-link[aria-current="page"]::after {
-    content: "";
-    position: absolute;
-    inset-inline: 0.5rem;
-    bottom: 0.15rem;
-    height: 1.5px;
-    background: var(--color-ink);
-  }
-  .nav-link:active { opacity: 0.6; }
+  .nav-link:hover { color: var(--color-ink); background-color: rgb(11 11 13 / 0.04); }
+  .nav-link[aria-current="page"] { color: var(--color-ink); font-weight: 600; background-color: var(--color-surface); }
+  .nav-link:active { opacity: 0.65; }
 
   .link {
     color: var(--color-link);
     text-decoration: underline;
-    text-decoration-color: rgb(18 18 17 / 0.28);
+    text-decoration-color: rgb(11 11 13 / 0.22);
     text-decoration-thickness: 1px;
-    text-underline-offset: 0.3em;
+    text-underline-offset: 0.32em;
     transition: color var(--dur-feedback) var(--ease-out), text-decoration-color var(--dur-feedback) var(--ease-out), opacity var(--dur-press) var(--ease-out);
   }
   .link:hover { text-decoration-color: var(--color-ink); }
@@ -248,16 +337,16 @@
 
   .num { font-variant-numeric: tabular-nums; }
 
-  .text-section { font-family: var(--font-display); font-size: clamp(1.5rem, 1.25rem + 0.85vw, 2.125rem); font-weight: 500; letter-spacing: -0.018em; line-height: 1.18; }
-  :lang(zh-CN) .text-section { letter-spacing: -0.01em; line-height: 1.28; }
+  .text-section { font-family: var(--font-display); font-size: clamp(1.375rem, 1.15rem + 0.7vw, 1.85rem); font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
+  :lang(zh-CN) .text-section { letter-spacing: 0; line-height: 1.28; }
 
-  .caption { font-family: var(--font-display); font-size: clamp(1.125rem, 1.05rem + 0.22vw, 1.3125rem); font-weight: 500; line-height: 1.26; letter-spacing: -0.012em; }
-  :lang(zh-CN) .caption { letter-spacing: 0; line-height: 1.34; }
+  .caption { font-family: var(--font-display); font-size: clamp(0.9375rem, 0.9rem + 0.14vw, 1.0625rem); font-weight: 600; line-height: 1.32; letter-spacing: -0.01em; }
+  :lang(zh-CN) .caption { letter-spacing: 0; line-height: 1.38; }
 
-  .section-gap { margin-top: clamp(4.5rem, 9vh, 7rem); }
+  .section-gap { margin-top: clamp(3.5rem, 7vh, 5.5rem); }
 
-  .drink-name { font-family: var(--font-display); font-size: clamp(2.35rem, 1.7rem + 2.1vw, 3.75rem); font-weight: 500; line-height: 1.06; letter-spacing: -0.022em; }
-  :lang(zh-CN) .drink-name { font-size: clamp(2.125rem, 1.6rem + 1.75vw, 3.35rem); line-height: 1.16; letter-spacing: -0.012em; }
+  .drink-name { font-family: var(--font-display); font-size: clamp(2.15rem, 1.55rem + 1.9vw, 3.25rem); font-weight: 700; line-height: 1.08; letter-spacing: -0.028em; }
+  :lang(zh-CN) .drink-name { font-size: clamp(2rem, 1.5rem + 1.65vw, 3.1rem); line-height: 1.16; letter-spacing: 0; }
 }
 
 @media (max-height: 520px) {
@@ -316,15 +405,15 @@ dialog.bar-drawer[open] { translate: 0 0; scale: 1; transition-duration: var(--d
 @starting-style { dialog.bar-drawer[open] { opacity: 0; translate: 28px 0; scale: 1; } }
 dialog.guided-dialog, dialog.guided-dialog[open] { translate: 0 0; scale: 1; }
 @starting-style { dialog.guided-dialog[open] { opacity: 0; translate: 0 0; scale: 1; } }
-dialog::backdrop { opacity: 0; backdrop-filter: blur(6px); transition: opacity var(--dur-exit) var(--ease-in); }
+dialog::backdrop { opacity: 0; backdrop-filter: blur(8px); transition: opacity var(--dur-exit) var(--ease-in); }
 dialog[open]::backdrop { opacity: 1; transition-duration: var(--dur-feedback); transition-timing-function: var(--ease-out); }
 @starting-style { dialog[open]::backdrop { opacity: 0; } }
 
 .link-hint {
   pointer-events: none;
   position: absolute;
-  inset-inline: 0.4rem;
-  bottom: 0.1rem;
+  inset-inline: 0.5rem;
+  bottom: 0.15rem;
   height: 1.5px;
   background: currentColor;
   opacity: 0;
@@ -342,5 +431,5 @@ main:has([data-bleed-end]) ~ footer { margin-top: 0; }
 @media print {
   header, footer, [data-no-print] { display: none !important; }
   body { background: #ffffff !important; color: #000000 !important; }
-  .studio-plinth { box-shadow: none !important; border: 1px solid #d4d0c7 !important; }
+  .studio-plinth { box-shadow: none !important; border: 1px solid #d4d4d8 !important; }
 }

@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type HTMLAttributes } from "react";
+import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Check, Loader2, Share } from "lucide-react";
 import { Button } from "@/components/action-button";
+import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogPopup, DialogTitle } from "@/components/ui/dialog";
+import { toastManager } from "@/components/ui/toast";
 import type { Dictionary } from "@/lib/dictionaries";
 import type { RecipeView } from "@/lib/domain/recipe";
 import type { Mood } from "@/lib/domain/vocabulary";
@@ -19,14 +21,13 @@ interface Props {
   dict: Pick<Dictionary, "vocab" | "detail" | "drink">;
 }
 
-/** Generates and previews the Gallery Monograph tasting card on public cocktail pages. */
+/** Generates and previews the COSMOS BAR 1080×1350 tasting card using coss ui Dialog. */
 export function ShareCardButton({ recipe, imageUrl, mood, slug, dict }: Props) {
+  const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [savedFlash, setSavedFlash] = useState(false);
   const [error, setError] = useState(false);
   const [card, setCard] = useState<{ url: string; blob: Blob; filename: string; title: string } | null>(null);
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
   const t = dict.drink;
 
   useEffect(() => {
@@ -54,7 +55,7 @@ export function ShareCardButton({ recipe, imageUrl, mood, slug, dict }: Props) {
         filename: `moodshaker-${slug}.png`,
         title: recipe.name,
       });
-      dialogRef.current?.showModal();
+      setOpen(true);
     } catch {
       setError(true);
     } finally {
@@ -69,7 +70,8 @@ export function ShareCardButton({ recipe, imageUrl, mood, slug, dict }: Props) {
       const delivered = await deliverCard(card.blob, card.filename, card.title);
       if (delivered) {
         setSavedFlash(true);
-        dialogRef.current?.close();
+        toastManager.add({ title: t.shared, type: "success" });
+        setOpen(false);
       }
     } catch {
       setError(true);
@@ -83,8 +85,8 @@ export function ShareCardButton({ recipe, imageUrl, mood, slug, dict }: Props) {
       <Button
         type="button"
         variant="secondary"
+        size="lg"
         disabled={busy}
-        className="min-h-11 px-4 text-[0.9375rem]"
         aria-busy={busy || undefined}
         aria-label={busy ? t.sharing : savedFlash ? t.shared : t.share}
         onClick={() => void openPreview()}
@@ -99,7 +101,7 @@ export function ShareCardButton({ recipe, imageUrl, mood, slug, dict }: Props) {
                 : "scale-95 opacity-0 duration-[var(--dur-exit)] ease-in",
             )}
           >
-            <Share className="size-3.5 text-note" strokeWidth={1.5} />
+            <Share className="size-3.5 text-note" strokeWidth={1.75} />
             {t.share}
           </span>
           <span
@@ -123,7 +125,7 @@ export function ShareCardButton({ recipe, imageUrl, mood, slug, dict }: Props) {
                 : "scale-95 opacity-0 duration-[var(--dur-exit)] ease-in",
             )}
           >
-            <Check aria-hidden className="size-3.5 text-success" strokeWidth={2} />
+            <Check aria-hidden className="size-3.5 text-success" strokeWidth={2.25} />
             {t.shared}
           </span>
         </span>
@@ -132,56 +134,55 @@ export function ShareCardButton({ recipe, imageUrl, mood, slug, dict }: Props) {
         {busy ? t.sharing : savedFlash ? t.shared : ""}
       </p>
       <AnimatePresence initial={false}>
-        {error && !dialogRef.current?.open && (
-          <motion.p
-            key="share-error"
-            role="alert"
-            {...notice()}
-            className="basis-full text-xs text-destructive"
-          >
+        {error && !open && (
+          <motion.p key="share-error" role="alert" {...notice()} className="basis-full text-xs text-destructive">
             {t.actionFailed}
           </motion.p>
         )}
       </AnimatePresence>
-      <dialog
-        ref={dialogRef}
-        aria-labelledby={titleId}
-        className="m-auto max-h-[90dvh] w-[min(28rem,calc(100vw-2rem))] overflow-y-auto rounded-[2px] border border-ink/20 bg-elevated p-6 text-ink shadow-[0_24px_64px_rgba(18,18,17,0.22)] backdrop:bg-night/50"
-        {...({ closedby: "any" } as HTMLAttributes<HTMLDialogElement>)}
-      >
-        <h2 id={titleId} tabIndex={-1} autoFocus className="font-display text-[1.25rem] font-medium focus:outline-none">
-          {t.sharePreview}
-        </h2>
-        <p className="mt-1.5 text-small text-pretty text-note">{t.shareHint}</p>
-        {card && (
-          <motion.img
-            key={card.url}
-            src={card.url}
-            alt={recipe.name}
-            width={1080}
-            height={1350}
-            initial={{ opacity: 0, scale: 0.985 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: DUR.feedback, ease: EASE_OUT }}
-            className="mx-auto mt-5 block h-auto max-h-[54svh] w-auto max-w-full border border-ink/[0.12]"
-          />
-        )}
-        <AnimatePresence initial={false}>
-          {error && (
-            <motion.p key="dialog-error" role="alert" {...notice()} className="mt-4 text-xs text-destructive">
-              {t.actionFailed}
-            </motion.p>
+
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogPopup
+          bottomStickOnMobile
+          className="max-w-[28rem] overflow-hidden rounded-[24px] border border-ink/[0.08] bg-white p-6 text-ink shadow-2xl"
+        >
+          <DialogHeader className="p-0">
+            <DialogTitle className="font-sans text-[1.1875rem] font-bold">{t.sharePreview}</DialogTitle>
+            <DialogDescription className="text-small text-note">{t.shareHint}</DialogDescription>
+          </DialogHeader>
+
+          {card && (
+            <motion.img
+              key={card.url}
+              src={card.url}
+              alt={recipe.name}
+              width={1080}
+              height={1350}
+              initial={{ opacity: 0, scale: 0.985 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: DUR.feedback, ease: EASE_OUT }}
+              className="mx-auto mt-5 block h-auto max-h-[54svh] w-auto max-w-full rounded-[16px] border border-ink/[0.08] shadow-sm"
+            />
           )}
-        </AnimatePresence>
-        <div className="mt-6 flex flex-wrap justify-end gap-2.5">
-          <Button type="button" variant="secondary" size="lg" onClick={() => dialogRef.current?.close()}>
-            {t.shareClose}
-          </Button>
-          <Button type="button" size="lg" onClick={() => void saveCard()}>
-            {t.shareSave}
-          </Button>
-        </div>
-      </dialog>
+
+          <AnimatePresence initial={false}>
+            {error && (
+              <motion.p key="dialog-error" role="alert" {...notice()} className="mt-4 text-xs text-destructive">
+                {t.actionFailed}
+              </motion.p>
+            )}
+          </AnimatePresence>
+
+          <DialogFooter variant="bare" className="mt-6 p-0">
+            <Button type="button" variant="secondary" size="default" onClick={() => setOpen(false)}>
+              {t.shareClose}
+            </Button>
+            <Button type="button" size="default" onClick={() => void saveCard()}>
+              {t.shareSave}
+            </Button>
+          </DialogFooter>
+        </DialogPopup>
+      </Dialog>
     </>
   );
 }

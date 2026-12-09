@@ -2,8 +2,9 @@
 
 import { useId, useState } from "react";
 import { SlidersHorizontal } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 
-/** Smooth GPU-friendly mobile filter disclosure with morphing two-bar `+`/`−` icon. */
+/** Smooth mobile filter disclosure styled in COSMOS BAR soft rounded geometry. */
 export function MobileFilterDisclosure({
   label,
   activeCount,
@@ -17,32 +18,32 @@ export function MobileFilterDisclosure({
   const panelId = useId();
 
   return (
-    <div className="w-full border-y border-ink/[0.14]">
+    <div className="w-full rounded-[18px] bg-surface px-4">
       <button
         type="button"
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((v) => !v)}
-        className="flex min-h-12 w-full items-center justify-between text-small font-medium text-ink transition-[opacity,scale] duration-[var(--dur-feedback)] active:scale-[0.99] active:duration-[var(--dur-press)]"
+        className="flex min-h-12 w-full items-center justify-between text-small font-medium text-ink transition-[opacity,scale] duration-[var(--dur-feedback)] active:scale-[0.99]"
       >
         <span className="inline-flex items-center gap-2">
-          <SlidersHorizontal className="size-3.5 text-note" strokeWidth={1.5} aria-hidden />
+          <SlidersHorizontal className="size-3.5 text-note" strokeWidth={1.75} aria-hidden />
           <span>{label}</span>
           {activeCount > 0 && (
-            <span className="rounded-[2px] bg-ink px-1.5 py-0.5 font-mono text-[11px] font-medium text-elevated num">
+            <Badge className="rounded-full bg-ink px-1.5 font-mono text-[10.5px] text-white num">
               {activeCount}
-            </span>
+            </Badge>
           )}
         </span>
         <svg viewBox="0 0 12 12" aria-hidden className="size-3 text-note">
-          <line x1="1.5" y1="6" x2="10.5" y2="6" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" />
+          <line x1="1.5" y1="6" x2="10.5" y2="6" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
           <line
             x1="6"
             y1="1.5"
             x2="6"
             y2="10.5"
             stroke="currentColor"
-            strokeWidth="1.25"
+            strokeWidth="1.4"
             strokeLinecap="round"
             className="origin-center transition-[transform,opacity] duration-[var(--dur-feedback)] ease-out motion-reduce:transition-none"
             style={{
@@ -64,7 +65,7 @@ export function MobileFilterDisclosure({
         aria-hidden={!open}
       >
         <div className="overflow-hidden">
-          <div className="pb-3">{children}</div>
+          <div className="pb-4">{children}</div>
         </div>
       </div>
     </div>

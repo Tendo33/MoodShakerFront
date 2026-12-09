@@ -1,34 +1,52 @@
 import type { Mood } from "@/lib/domain/vocabulary";
 
 /**
- * Six calibrated mineral gallery pigments on one OKLCH lightness plane
- * (L 0.818–0.862, C 0.014–0.078). Cocktail studio photographs multiply directly
- * onto these fields so glass refraction and liquid hues stay luminous without
- * white cut-out frames. `app/globals.css` mirrors these hex values;
- * `tests/lib/moods.test.ts` fails if they drift.
+ * Six calibrated ultra-light optical studio paper tints on one OKLCH lightness
+ * plane (L 0.964–0.974, C 0.002–0.014). Both seeded transparent WebPs and newly
+ * generated white-background studio photographs multiply cleanly (`mix-blend-mode:
+ * multiply`) onto these optical plates with zero white cutout seams.
+ * `app/globals.css` mirrors these hex values; `tests/lib/moods.test.ts` verifies parity.
  */
 export const MOOD_COLORS: Record<Mood, string> = {
-  unwind: "#b5cbbd", // celadon mist
-  celebrate: "#e8cf94", // champagne ochre
-  blue: "#b4c6dc", // slate rain
-  romantic: "#e2bec2", // crushed rose clay
-  spark: "#cfdba0", // yuzu lime
-  reflect: "#ccc9c0", // warm travertine slate
+  unwind: "#f2f6f3", // celadon optical mist
+  celebrate: "#f9f6ee", // champagne optical paper
+  blue: "#f1f5fa", // atmospheric ice tint
+  romantic: "#faf2f4", // rose quartz paper
+  spark: "#f5f8ee", // yuzu optical paper
+  reflect: "#f4f4f5", // archival slate paper
 };
 
-/** The oklch() coordinates of the same six mineral gallery pigments. */
+/** The oklch() coordinates of the same six optical studio paper tints. */
 export const MOOD_OKLCH: Record<Mood, string> = {
-  unwind: "oklch(0.822 0.036 156)",
-  celebrate: "oklch(0.855 0.078 86)",
-  blue: "oklch(0.818 0.042 248)",
-  romantic: "oklch(0.822 0.045 10)",
-  spark: "oklch(0.862 0.074 118)",
-  reflect: "oklch(0.828 0.014 95)",
+  unwind: "oklch(0.968 0.008 155)",
+  celebrate: "oklch(0.972 0.012 88)",
+  blue: "oklch(0.966 0.010 248)",
+  romantic: "oklch(0.964 0.011 8)",
+  spark: "oklch(0.974 0.014 118)",
+  reflect: "oklch(0.964 0.002 260)",
 };
 
-/** Seed and legacy drinks without an order still receive the warm mineral stone field. */
+/**
+ * Six chromatic constellation accents used exclusively as 6px mood dots and
+ * nocturnal stage highlights (<2% screen area).
+ */
+export const MOOD_DOTS: Record<Mood, string> = {
+  unwind: "#2ea072",
+  celebrate: "#d99b26",
+  blue: "#4b7fd1",
+  romantic: "#d94c6a",
+  spark: "#7ab32e",
+  reflect: "#6b6e75",
+};
+
+/** Seed and legacy drinks without an order receive the archival slate optical paper. */
 export function moodColor(mood: Mood | null | undefined): string {
   return mood ? MOOD_COLORS[mood] : MOOD_COLORS.reflect;
+}
+
+/** Chromatic constellation dot accent for a mood. */
+export function moodDot(mood: Mood | null | undefined): string {
+  return mood ? MOOD_DOTS[mood] : MOOD_DOTS.reflect;
 }
 
 /** The mood a visitor most likely has at this hour, so the home page differs by time of day. */
