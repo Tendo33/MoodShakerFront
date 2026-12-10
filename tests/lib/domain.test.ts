@@ -40,6 +40,11 @@ describe("order", () => {
     assert.equal(orderSchema.safeParse({ ...valid, spirits: ["absinthe"] }).success, false);
     assert.equal(orderSchema.safeParse({ ...valid, notes: "x".repeat(301) }).success, false);
   });
+
+  it("deduplicates repeated spirits in the order", () => {
+    const parsed = orderSchema.parse({ ...valid, spirits: ["gin", "whiskey", "gin"] });
+    assert.deepEqual(parsed.spirits, ["gin", "whiskey"]);
+  });
 });
 
 describe("buildSlug", () => {

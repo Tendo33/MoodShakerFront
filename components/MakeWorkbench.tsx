@@ -3,13 +3,13 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import NumberFlow from "@number-flow/react";
-import { Check, Wine } from "lucide-react";
+import { Check, Star, Wine } from "lucide-react";
 import { GuidedMixMode } from "@/components/GuidedMixMode";
 import { IngredientChecklist } from "@/components/IngredientChecklist";
 import { MethodSteps } from "@/components/MethodSteps";
 import { toastManager } from "@/components/ui/toast";
-import { recordDrinkMade, saveTastingNote, useTastingLog } from "@/lib/bar-store";
-import { format, type Dictionary } from "@/lib/dictionaries";
+import { recordDrinkMade, saveTastingNote, saveTastingRating, useTastingLog } from "@/lib/bar-store";
+import type { Dictionary } from "@/lib/dictionaries";
 import type { RecipeView } from "@/lib/domain/recipe";
 import type { Mood } from "@/lib/domain/vocabulary";
 import type { Measure } from "@/lib/measures";
@@ -38,6 +38,8 @@ export function MakeWorkbench({
   const log = useTastingLog();
   const entry = log[ticketKey];
   const madeCount = entry?.madeCount ?? 0;
+  const rating = entry?.rating ?? 0;
+  const [madePrefix, madeSuffix = ""] = bar.madeCount.split("{n}");
 
   const [draftNote, setDraftNote] = useState<string | null>(null);
   const [savedFlash, setSavedFlash] = useState(false);
@@ -94,6 +96,8 @@ export function MakeWorkbench({
                 ingredientsCopied: t.ingredientsCopied,
                 keepAwake: t.keepAwake,
                 awakeOn: t.awakeOn,
+                estimatedVolume: t.estimatedVolume,
+                printRecipe: t.printRecipe,
               }}
             />
           </section>
@@ -147,19 +151,49 @@ export function MakeWorkbench({
                     )}
                   </motion.span>
                 </AnimatePresence>
-                <span className="inline-flex items-center gap-1 num">
+                <span className="inline-flex items-center gap-0.5 num">
                   {madeCount > 0 ? (
                     <>
-                      <span>{format(bar.madeCount, { n: madeCount }).replace(String(madeCount), "").trim() ? format(bar.madeCount, { n: madeCount }) : null}</span>
-                      {!format(bar.madeCount, { n: madeCount }).replace(String(madeCount), "").trim() && (
-                        <NumberFlow value={madeCount} />
-                      )}
+                      {madePrefix && <span>{madePrefix}</span>}
+                      <NumberFlow value={madeCount} />
+                      {madeSuffix && <span>{madeSuffix}</span>}
                     </>
                   ) : (
                     bar.madeIt
                   )}
                 </span>
               </button>
+            </div>
+            <div className="mt-3 flex items-center justify-between gap-2">
+              <span className="text-xs text-note">{bar.ratingLabel}</span>
+              <div className="inline-flex items-center gap-0.5" role="group" aria-label={bar.ratingLabel}>
+                {[1, 2, 3, 4, 5].map((star) => {
+                  const filled = star <= rating;
+                  return (
+                    <button
+                      key={star}
+                      type="button"
+                      aria-label={`${bar.ratingLabel}: ${star}/5`}
+                      aria-pressed={rating === star}
+                      onClick={() => {
+                        const next = rating === star ? undefined : star;
+                        saveTastingRating(ticketKey, next);
+                        toastManager.add({
+                          title: next ? `${bar.ratingLabel} · ${"★".repeat(next)}` : bar.ratingCleared,
+                          type: "info",
+                        });
+                      }}
+                      className="grid size-7 place-items-center rounded-full text-note/50 transition-[color,transform] duration-[var(--dur-feedback)] hover:scale-110 hover:text-ink active:scale-95"
+                    >
+                      <Star
+                        className={`size-3.5 transition-colors ${filled ? "fill-ink text-ink" : "text-ink/25"}`}
+                        strokeWidth={1.75}
+                        aria-hidden
+                      />
+                    </button>
+                  );
+                })}
+              </div>
             </div>
             <textarea
               rows={2}

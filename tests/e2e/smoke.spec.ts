@@ -292,3 +292,89 @@ test("a sent order is kept as answers only, never with a key", async ({ page }) 
   });
   expect(stored).not.toContain(editToken);
 });
+
+test("riff on this carries a published cocktail into the questionnaire", async ({ page }) => {
+  await page.goto("/en/cocktail/boulevardier");
+  await expect(page.getByRole("heading", { level: 1, name: "Boulevardier" })).toBeVisible();
+
+  await page.getByRole("link", { name: "Riff on this drink" }).click();
+  await expect(page).toHaveURL(/\/en\/questions\?remix=boulevardier$/);
+  await expect(page.getByText("Riffing on Boulevardier")).toBeVisible();
+  await expect(page.getByRole("radio", { name: /Creative/ })).toBeChecked();
+  await expect(page.locator("#notes")).toHaveValue(/Inspired by Boulevardier/);
+});
+
+test("gallery and catalog API support ingredient search and pantry insights", async ({ page }) => {
+  await page.goto("/en/gallery");
+  const search = page.getByRole("searchbox");
+  await search.fill("Campari");
+  await expect(page.getByRole("link", { name: /Boulevardier/ }).first()).toBeVisible();
+
+  const res = await page.request.get("/api/catalog?lang=en&q=Campari&pantryInsight=1&pantry=whiskey");
+  expect(res.status()).toBe(200);
+  const body = await res.json();
+  expect(body.ok).toBe(true);
+  expect(body.data.drinks.some((d: { slug: string }) => d.slug === "boulevardier")).toBe(true);
+  expect(body.data.pantryInsight.totalCatalog).toBeGreaterThan(0);
+  expect(JSON.stringify(body)).not.toMatch(/editToken/i);
+});
+
+test("detail sheet pantry status, volume scaling, star rating, and single-portal My Bar drawer", async ({ page }) => {
+  await page.goto("/en/cocktail/boulevardier");
+  await expect(page.getByText(/Calls for Whiskey/)).toBeVisible();
+  await page.getByRole("button", { name: "I have this" }).click();
+  await expect(page.getByText(/Whiskey is in your pantry/)).toBeVisible();
+
+  // Star rating persists in local tasting log.
+  await page.getByRole("button", { name: "Personal rating: 5/5" }).click();
+  await expect(page.getByRole("button", { name: "Personal rating: 5/5" })).toHaveAttribute("aria-pressed", "true");
+
+  // Volume scales when switching to 2x.
+  const oneServe = page.getByText(/~\d+ ml/);
+  await expect(oneServe).toBeVisible();
+  const initialVol = await oneServe.textContent();
+  await page.getByRole("tab", { name: "2×" }).click();
+  await expect(oneServe).not.toHaveText(initialVol!);
+
+  // Opening My Bar opens exactly one sheet portal (no duplicate sheet portals).
+  await page.getByRole("button", { name: "My Bar" }).first().click();
+  await expect(page.getByRole("dialog", { name: "Your Private Bar" })).toHaveCount(1);
+  await page.getByRole("tab", { name: /Home Pantry/ }).click();
+  await expect(page.getByText("NEXT BOTTLE TO STOCK")).toBeVisible();
+});
+
+test("deleting a private drink from My Bar removes it from Postgres and keeps token out of URLs", async ({ page }) => {
+  test.skip(!process.env.DATABASE_URL, "needs DATABASE_URL to plant a private drink");
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1, prepare: false });
+  const id = `e2edel${Date.now().toString(36)}`;
+  const editToken = `token-${id}`;
+  const hash = createHash("sha256").update(editToken).digest("hex");
+  const urls: string[] = [];
+  page.on("request", (request) => urls.push(request.url()));
+
+  try {
+    await sql`
+      insert into drinks (id, edit_token_hash, "order", recipe, base_spirit, mood, alcohol_level, flavor_profiles)
+      select ${id}, ${hash}, "order", recipe, base_spirit, mood, alcohol_level, flavor_profiles
+      from drinks where id = 'seed-boulevardier'`;
+
+    await page.addInitScript(
+      (saved) => localStorage.setItem("moodshaker:drinks", JSON.stringify([saved])),
+      { id, editToken, name: { cn: "待删除测试酒", en: "Delete Test Drink" }, createdAt: new Date().toISOString() },
+    );
+
+    await page.goto("/en");
+    await page.getByRole("button", { name: "My Bar" }).first().click();
+    await expect(page.getByRole("link", { name: /Delete Test Drink/ })).toBeVisible();
+    await page.getByRole("button", { name: "Delete private drink" }).click();
+    await page.getByRole("button", { name: "Delete", exact: true }).click();
+    await expect(page.getByRole("link", { name: /Delete Test Drink/ })).toHaveCount(0);
+
+    const remaining = await sql`select id from drinks where id = ${id}`;
+    expect(remaining).toHaveLength(0);
+    expect(urls.filter((url) => url.includes(editToken))).toEqual([]);
+  } finally {
+    await sql`delete from drinks where id = ${id}`;
+    await sql.end();
+  }
+});

@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { BrandMark } from "@/components/BrandMark";
-import { HeaderSearchPill, type SearchDrink } from "@/components/HeaderSearchPill";
+import { HeaderCommandPalette, HeaderSearchTrigger, type SearchDrink } from "@/components/HeaderSearchPill";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { MenuLink } from "@/components/MenuLink";
-import { MyBarDrawer } from "@/components/MyBarDrawer";
+import { MyBarButton, MyBarDrawer } from "@/components/MyBarDrawer";
 import { ScrollRule } from "@/components/ScrollRule";
 import { Button } from "@/components/action-button";
 import type { Dictionary } from "@/lib/dictionaries";
@@ -61,22 +61,22 @@ export function SiteHeader({
 
           <nav className="hidden items-center gap-1 sm:flex">
             <MenuLink href={localizePath("/gallery", locale)}>{dict.nav.menu}</MenuLink>
-            <MyBarDrawer locale={locale} dict={{ bar: dict.bar, vocab: dict.vocab, backup: dict.backup }} />
+            <MyBarButton label={dict.bar.button} />
           </nav>
         </div>
 
         <div className="flex items-center justify-center">
-          <HeaderSearchPill locale={locale} dict={searchDict} drinks={drinks} />
+          <HeaderSearchTrigger locale={locale} dict={{ gallery: dict.gallery }} />
         </div>
 
         <div className="flex shrink-0 items-center justify-end gap-0.5 whitespace-nowrap sm:gap-2.5">
           <div className="flex items-center gap-0.5 sm:hidden">
             <MenuLink href={localizePath("/gallery", locale)}>{dict.nav.menu}</MenuLink>
-            <HeaderSearchPill locale={locale} dict={searchDict} drinks={drinks} mobileTrigger />
-            <MyBarDrawer locale={locale} dict={{ bar: dict.bar, vocab: dict.vocab, backup: dict.backup }} />
+            <HeaderSearchTrigger locale={locale} dict={{ gallery: dict.gallery }} mobileTrigger />
+            <MyBarButton label={dict.bar.button} />
           </div>
           <div className="hidden sm:flex md:hidden">
-            <HeaderSearchPill locale={locale} dict={searchDict} drinks={drinks} mobileTrigger />
+            <HeaderSearchTrigger locale={locale} dict={{ gallery: dict.gallery }} mobileTrigger />
           </div>
           <LanguageSwitch locale={locale} label={dict.nav.switchTo} ariaLabel={dict.nav.switchLabel} />
           <Button
@@ -88,6 +88,13 @@ export function SiteHeader({
           </Button>
         </div>
       </div>
+      {/* Single-portal overlays mounted once so events never open duplicate modals/sheets */}
+      <HeaderCommandPalette locale={locale} dict={searchDict} drinks={drinks} />
+      <MyBarDrawer
+        locale={locale}
+        dict={{ bar: dict.bar, vocab: dict.vocab, backup: dict.backup }}
+        catalogDrinks={drinks}
+      />
     </header>
   );
 }

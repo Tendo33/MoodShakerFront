@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type HTMLAttributes } from "react";
+import { useEffect, useId, useRef, useState, type HTMLAttributes, type TouchEvent } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ArrowLeft, ArrowRight, Check, ListChecks, Pause, Play, RotateCcw, Wine, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ListChecks, Pause, Play, RotateCcw, Volume2, VolumeX, Wine, X } from "lucide-react";
 import { recordDrinkMade } from "@/lib/bar-store";
 import { format, type Dictionary } from "@/lib/dictionaries";
 import type { RecipeView } from "@/lib/domain/recipe";
@@ -10,19 +10,35 @@ import type { Mood } from "@/lib/domain/vocabulary";
 import { formatMeasure, SERVING_OPTIONS, type Measure } from "@/lib/measures";
 import { MOOD_DOTS } from "@/lib/moods";
 import { DUR, EASE_IN, EASE_OUT, STEP_SHIFT, enter, iconSwap } from "@/lib/motion";
-import { extractSeconds, formatClock, useCountdown } from "@/lib/timers";
+import { extractSeconds, formatClock, playTimerChime, useCountdown } from "@/lib/timers";
 
 function FocusedTimer({
   seconds,
   label,
   labels,
+  soundEnabled,
+  toggleSignal,
 }: {
   seconds: number;
   label: string;
   labels: Pick<Dictionary["recipe"], "timerStart" | "timerPause" | "timerReset" | "timerDone">;
+  soundEnabled: boolean;
+  toggleSignal: number;
 }) {
-  const timer = useCountdown(seconds);
+  const timer = useCountdown(seconds, {
+    onFinish: () => {
+      if (soundEnabled) playTimerChime();
+    },
+  });
   const reduce = useReducedMotion();
+  const { toggle: toggleTimer } = timer;
+  const prevSignal = useRef(toggleSignal);
+  useEffect(() => {
+    if (toggleSignal !== prevSignal.current) {
+      prevSignal.current = toggleSignal;
+      toggleTimer();
+    }
+  }, [toggleSignal, toggleTimer]);
   const iconState = timer.finished ? "done" : timer.running ? "pause" : "timer";
 
   return (
@@ -126,6 +142,9 @@ export function GuidedMixMode({
   const [dir, setDir] = useState<1 | -1>(1);
   const [showIngredients, setShowIngredients] = useState(false);
   const [logged, setLogged] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(true);
+  const [timerSignal, setTimerSignal] = useState(0);
+  const touchStartX = useRef<number | null>(null);
   const sentinelRef = useRef<WakeLockSentinel | null>(null);
 
   const total = recipe.steps.length;
@@ -172,11 +191,35 @@ export function GuidedMixMode({
       } else if (e.key.toLowerCase() === "i" && !e.metaKey && !e.ctrlKey && !e.altKey) {
         e.preventDefault();
         setShowIngredients((v) => !v);
+      } else if (e.key === " " && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        const tag = (e.target as HTMLElement | null)?.tagName;
+        if (tag === "BUTTON" || tag === "A" || tag === "INPUT") return;
+        e.preventDefault();
+        if (duration) {
+          setTimerSignal((n) => n + 1);
+        } else if (!finished) {
+          setDir(1);
+          setIndex((i) => Math.min(i + 1, total));
+        }
       }
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, total]);
+  }, [open, total, duration, finished]);
+
+  function onTouchStart(event: TouchEvent) {
+    touchStartX.current = event.touches[0]?.clientX ?? null;
+  }
+
+  function onTouchEnd(event: TouchEvent) {
+    if (touchStartX.current === null) return;
+    const endX = event.changedTouches[0]?.clientX ?? touchStartX.current;
+    const dx = endX - touchStartX.current;
+    touchStartX.current = null;
+    if (Math.abs(dx) < 56) return;
+    if (dx < 0 && index < total) jumpTo(index + 1);
+    else if (dx > 0 && index > 0) jumpTo(index - 1);
+  }
 
   if (total === 0) return null;
 
@@ -260,6 +303,20 @@ export function GuidedMixMode({
             <div className="flex shrink-0 items-center gap-2">
               <button
                 type="button"
+                aria-pressed={soundEnabled}
+                aria-label={soundEnabled ? dict.guided.soundOn : dict.guided.soundOff}
+                title={soundEnabled ? dict.guided.soundOn : dict.guided.soundOff}
+                onClick={() => setSoundEnabled((v) => !v)}
+                className="grid size-9 place-items-center rounded-full bg-white/10 text-ivory/80 transition-[background-color,color,scale] duration-[var(--dur-feedback)] hover:bg-white/18 hover:text-white active:scale-95"
+              >
+                {soundEnabled ? (
+                  <Volume2 className="size-3.5" strokeWidth={1.75} aria-hidden />
+                ) : (
+                  <VolumeX className="size-3.5 text-ivory/50" strokeWidth={1.75} aria-hidden />
+                )}
+              </button>
+              <button
+                type="button"
                 aria-expanded={showIngredients}
                 onClick={() => setShowIngredients((v) => !v)}
                 className={`inline-flex h-9 items-center gap-1.5 rounded-full px-4 text-xs font-medium transition-[background-color,color,scale] duration-[var(--dur-feedback)] active:scale-[0.97] ${
@@ -281,7 +338,11 @@ export function GuidedMixMode({
           </div>
 
           {/* Stable centered step canvas */}
-          <div className="frame relative flex flex-1 flex-col justify-center overflow-y-auto py-8">
+          <div
+            onTouchStart={onTouchStart}
+            onTouchEnd={onTouchEnd}
+            className="frame relative flex flex-1 flex-col justify-center overflow-y-auto py-8"
+          >
             <div className="mx-auto w-full max-w-3xl text-center">
               <AnimatePresence mode="wait" initial={false}>
                 {finished ? (
@@ -381,6 +442,8 @@ export function GuidedMixMode({
                         seconds={duration.seconds}
                         label={duration.label}
                         labels={dict.recipe}
+                        soundEnabled={soundEnabled}
+                        toggleSignal={timerSignal}
                       />
                     )}
                   </motion.div>

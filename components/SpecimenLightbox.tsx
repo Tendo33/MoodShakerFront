@@ -52,7 +52,7 @@ export function SpecimenLightbox({
           className="max-w-[40rem] overflow-hidden rounded-[24px] border border-ink/[0.08] bg-white p-6 text-ink shadow-2xl"
         >
           <DialogHeader className="p-0 pb-4">
-            <DialogTitle className="font-sans text-[1.25rem] font-bold text-ink">{alt}</DialogTitle>
+            <DialogTitle className="font-editorial text-[1.375rem] font-medium text-ink">{alt}</DialogTitle>
             {subtitle && <DialogDescription className="text-xs text-note">{subtitle}</DialogDescription>}
           </DialogHeader>
 

@@ -3,7 +3,7 @@ import { generateImage, ProviderError } from "@/lib/ai/provider";
 import { authorizeDrink } from "@/lib/authorize";
 import { setDrinkImage, toView } from "@/lib/db/drinks";
 import { consumeRateLimit } from "@/lib/db/rate-limit";
-import { createRequestId, fail, getClientIp, ok, rateLimitHeaders } from "@/lib/http";
+import { createRequestId, fail, getClientIp, isSameOrigin, ok, rateLimitHeaders } from "@/lib/http";
 import { logger } from "@/lib/log";
 import { assertStorageConfigured, deleteImages, storeImage, StorageError } from "@/lib/storage";
 
@@ -16,6 +16,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const log = logger("image");
 
   try {
+    if (!isSameOrigin(request)) return fail("FORBIDDEN_ORIGIN", 403, requestId);
+
+    // Pre-auth guard stops unauthenticated token probing from hammering Postgres.
+    const authGate = await consumeRateLimit(`image-auth:${getClientIp(request)}`, 60, 60_000);
+    if (!authGate.allowed) return fail("RATE_LIMITED", 429, requestId, rateLimitHeaders(authGate));
+
     const auth = await authorizeDrink(request, params);
     if (!auth.ok) return auth.response;
     const { row } = auth;

@@ -4,6 +4,8 @@ import { inArray } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import {
   createDrink,
+  deleteDrink,
+  findSimilarPublishedDrinks,
   getOwnedDrink,
   getPublishedDrink,
   listPublishedDrinks,
@@ -185,6 +187,22 @@ describe(
       assert.ok(other.drinks.every((drink) => !expected.includes(drink.id)));
       const noTequila = await listPublishedDrinks({ spirit: "tequila", limit: 50 });
       assert.ok(noTequila.drinks.every((drink) => !expected.includes(drink.id)));
+    });
+
+    it("deletes an owned drink permanently and ranks similar published drinks", async () => {
+      const poured = await pour(`Zz DeleteMe ${tag}`);
+      const owned = await getOwnedDrink(poured.drink.id, poured.editToken);
+      assert.ok(owned);
+      const slug = await publishDrink(owned!);
+      assert.equal((await getPublishedDrink(slug))?.id, poured.drink.id);
+
+      const similar = await findSimilarPublishedDrinks((await getPublishedDrink(slug))!, 3);
+      assert.ok(similar.every((match) => match.row.id !== poured.drink.id));
+
+      const deleted = await deleteDrink((await getOwnedDrink(poured.drink.id, poured.editToken))!);
+      assert.equal(deleted, true);
+      assert.equal(await getOwnedDrink(poured.drink.id, poured.editToken), null);
+      assert.equal(await getPublishedDrink(slug), null);
     });
   },
 );

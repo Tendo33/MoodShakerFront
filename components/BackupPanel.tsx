@@ -66,6 +66,11 @@ export function BackupPanel({
           ? "Added 1 drink"
           : labels.imported.replace("{n}", String(result.added));
       setMessage({ text: formatted, error: false });
+    } else if (result.barAdded > 0) {
+      setMessage({
+        text: labels.exported === "Backup saved" ? "Bar data restored" : "已恢复收藏与酒柜记录",
+        error: false,
+      });
     } else {
       setMessage({ text: labels.importedNone, error: false });
     }

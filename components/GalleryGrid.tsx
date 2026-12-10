@@ -4,14 +4,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import * as motion from "motion/react-client";
 import { AnimatePresence, useReducedMotion } from "motion/react";
 import NumberFlow from "@number-flow/react";
-import { Search, Sparkles, X } from "lucide-react";
+import { Loader2, Search, Sparkles, X } from "lucide-react";
 import { Button } from "@/components/action-button";
 import { CocktailCard } from "@/components/CocktailCard";
 import { Kbd } from "@/components/ui/kbd";
 import { Tabs, TabsList, TabsTab } from "@/components/ui/tabs";
 import { canMakeWithPantry, openMyBarDrawer, usePantry } from "@/lib/bar-store";
 import { format, type Dictionary } from "@/lib/dictionaries";
-import type { AlcoholLevel } from "@/lib/domain/vocabulary";
+import type { AlcoholLevel, BaseSpirit, FlavorProfile, Mood } from "@/lib/domain/vocabulary";
 import type { Locale } from "@/lib/i18n";
 import { spiritAndStrengthLabels } from "@/lib/measures";
 import { DUR, EASE_IN, EASE_OUT, NUDGE, SPRING_SETTLE, iconSwap, notice } from "@/lib/motion";
@@ -40,21 +40,70 @@ export function GalleryGrid({
   drinks,
   initialMyBar = false,
   hasMorePages = false,
+  activeFacets,
   dict,
 }: {
   locale: Locale;
   drinks: DrinkSummary[];
   initialMyBar?: boolean;
   hasMorePages?: boolean;
+  activeFacets?: { mood?: Mood; spirit?: BaseSpirit; alcohol?: AlcoholLevel; flavor?: FlavorProfile };
   dict: Pick<Dictionary, "gallery" | "options" | "vocab" | "bar">;
 }) {
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortMode>("default");
   const [onlyMyBar, setOnlyMyBar] = useState(initialMyBar);
+  const [remoteCatalog, setRemoteCatalog] = useState<{ key: string; drinks: DrinkSummary[] } | null>(null);
+  const [loadingRemote, setLoadingRemote] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const pantry = usePantry();
   const reduce = useReducedMotion();
   const trimmed = query.trim().toLowerCase();
+
+  const needsFullCatalog =
+    hasMorePages && (Boolean(trimmed) || (onlyMyBar && pantry.length > 0) || sort !== "default");
+
+  const remoteQueryKey = useMemo(() => {
+    if (!needsFullCatalog) return "";
+    const params = new URLSearchParams();
+    params.set("lang", locale);
+    params.set("limit", "60");
+    if (activeFacets?.mood) params.set("mood", activeFacets.mood);
+    if (activeFacets?.spirit) params.set("spirit", activeFacets.spirit);
+    if (activeFacets?.alcohol) params.set("alcohol", activeFacets.alcohol);
+    if (activeFacets?.flavor) params.set("flavor", activeFacets.flavor);
+    if (trimmed) params.set("q", trimmed);
+    if (onlyMyBar && pantry.length > 0) params.set("spirits", pantry.join(","));
+    if (sort === "light" || sort === "strong") params.set("sort", sort);
+    return params.toString();
+  }, [needsFullCatalog, locale, activeFacets, trimmed, onlyMyBar, pantry, sort]);
+
+  useEffect(() => {
+    if (!remoteQueryKey) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      setLoadingRemote(true);
+      try {
+        const res = await fetch(`/api/catalog?${remoteQueryKey}`, { signal: controller.signal });
+        const payload = (await res.json().catch(() => null)) as
+          | { ok: true; data: { drinks: DrinkSummary[] } }
+          | null;
+        if (!controller.signal.aborted && payload?.ok) {
+          setRemoteCatalog({ key: remoteQueryKey, drinks: payload.data.drinks });
+        }
+      } catch {
+        // Offline or aborted: keep local filter view.
+      } finally {
+        if (!controller.signal.aborted) setLoadingRemote(false);
+      }
+    }, trimmed ? 180 : 0);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+      setLoadingRemote(false);
+    };
+  }, [remoteQueryKey, trimmed]);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -68,9 +117,13 @@ export function GalleryGrid({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
+  const usingRemote = Boolean(remoteQueryKey && remoteCatalog && remoteCatalog.key === remoteQueryKey);
+
   const filtered = useMemo(() => {
+    if (usingRemote && remoteCatalog) return remoteCatalog.drinks;
+    const tokens = trimmed ? trimmed.split(/\s+/).filter(Boolean) : [];
     let list = onlyMyBar && pantry.length > 0 ? drinks.filter((d) => canMakeWithPantry(d.baseSpirit, pantry)) : drinks;
-    if (trimmed) {
+    if (tokens.length > 0) {
       list = list.filter((d) => {
         const hay = [
           d.name,
@@ -79,10 +132,11 @@ export function GalleryGrid({
           dict.vocab.alcohol[d.alcoholLevel],
           d.mood ? dict.options.moods[d.mood].label : "",
           ...d.flavorProfiles.map((f) => dict.vocab.flavors[f]),
+          ...d.ingredients.map((i) => i.name),
         ]
           .join(" ")
           .toLowerCase();
-        return hay.includes(trimmed);
+        return tokens.every((token) => hay.includes(token));
       });
     }
     if (sort === "default") return list;
@@ -90,7 +144,7 @@ export function GalleryGrid({
       const diff = STRENGTH_RANK[a.alcoholLevel] - STRENGTH_RANK[b.alcoholLevel];
       return sort === "light" ? diff : -diff;
     });
-  }, [drinks, trimmed, sort, onlyMyBar, pantry, dict]);
+  }, [usingRemote, remoteCatalog, drinks, trimmed, sort, onlyMyBar, pantry, dict]);
 
   const pantryReadyCount = useMemo(
     () => (pantry.length > 0 ? drinks.filter((d) => canMakeWithPantry(d.baseSpirit, pantry)).length : 0),
@@ -108,12 +162,20 @@ export function GalleryGrid({
     <div className="mt-10">
       <div className="mb-7 flex flex-wrap items-center justify-between gap-x-5 gap-y-3 border-b border-ink/[0.085] pb-3.5">
         <div className="flex flex-1 flex-wrap items-center gap-3.5">
-          <div className="relative w-full sm:max-w-[15rem]">
-            <Search
-              className="pointer-events-none absolute top-1/2 left-0 size-3.5 -translate-y-1/2 text-note/75"
-              strokeWidth={1.65}
-              aria-hidden
-            />
+          <div className="relative w-full sm:max-w-[16rem]">
+            {loadingRemote ? (
+              <Loader2
+                className="pointer-events-none absolute top-1/2 left-0 size-3.5 -translate-y-1/2 animate-spin text-note/75"
+                strokeWidth={1.65}
+                aria-hidden
+              />
+            ) : (
+              <Search
+                className="pointer-events-none absolute top-1/2 left-0 size-3.5 -translate-y-1/2 text-note/75"
+                strokeWidth={1.65}
+                aria-hidden
+              />
+            )}
             <input
               ref={inputRef}
               type="search"
@@ -125,7 +187,7 @@ export function GalleryGrid({
                   inputRef.current?.blur();
                 }
               }}
-              placeholder={locale === "cn" ? "过滤本页酒单…" : "Filter this list…"}
+              placeholder={locale === "cn" ? "搜酒名、基酒或原料…" : "Search drinks or ingredients…"}
               aria-label={dict.gallery.searchPlaceholder}
               className="h-9 w-full bg-transparent pr-7 pl-6 text-small text-ink transition-colors duration-[var(--dur-feedback)] placeholder:text-note/65 focus:outline-none"
             />
@@ -208,7 +270,7 @@ export function GalleryGrid({
         </div>
       </div>
 
-      {hasMorePages && (trimmed || onlyMyBar || sort !== "default") && (
+      {hasMorePages && !usingRemote && (trimmed || onlyMyBar || sort !== "default") && (
         <p className="mb-4 text-xs text-note">{dict.gallery.pageScopeNote}</p>
       )}
 

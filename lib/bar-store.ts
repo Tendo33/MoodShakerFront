@@ -27,6 +27,7 @@ export interface TastingEntry {
   madeCount: number;
   lastMadeAt?: string;
   note?: string;
+  rating?: number;
 }
 
 export type TastingLog = Record<string, TastingEntry>;
@@ -241,7 +242,7 @@ export function saveTastingNote(key: string, note: string): void {
   const prev = current[key] ?? { madeCount: 0 };
   const trimmed = note.trim();
   const next: TastingLog = { ...current };
-  if (!trimmed && prev.madeCount === 0) {
+  if (!trimmed && prev.madeCount === 0 && !prev.rating) {
     delete next[key];
   } else {
     next[key] = { ...prev, note: trimmed || undefined };
@@ -255,6 +256,108 @@ export function saveTastingNote(key: string, note: string): void {
   } catch {
     // Safe to ignore.
   }
+}
+
+export function saveTastingRating(key: string, rating: number | undefined): void {
+  const current = readTastingLogSnapshot();
+  const prev = current[key] ?? { madeCount: 0 };
+  const normalized = rating && rating >= 1 && rating <= 5 ? Math.round(rating) : undefined;
+  const next: TastingLog = { ...current };
+  if (!normalized && prev.madeCount === 0 && !prev.note) {
+    delete next[key];
+  } else {
+    next[key] = { ...prev, rating: normalized };
+  }
+  try {
+    const raw = JSON.stringify(next);
+    localStorage.setItem(LOG_KEY, raw);
+    cachedLogRaw = raw;
+    cachedLogMap = next;
+    emitChange();
+  } catch {
+    // Safe to ignore.
+  }
+}
+
+/** Snapshot readers for v2 full-bar backup export/import. */
+export function getBarBackupPayload(): {
+  favorites: FavoriteDrink[];
+  pantry: StockableSpirit[];
+  tastingLog: TastingLog;
+} {
+  return {
+    favorites: readFavoritesSnapshot(),
+    pantry: readPantrySnapshot(),
+    tastingLog: readTastingLogSnapshot(),
+  };
+}
+
+export function mergeBarBackupPayload(incoming: {
+  favorites?: FavoriteDrink[];
+  pantry?: StockableSpirit[];
+  tastingLog?: TastingLog;
+}): number {
+  let addedCount = 0;
+
+  if (incoming.favorites && incoming.favorites.length > 0) {
+    const current = readFavoritesSnapshot();
+    const seen = new Set(current.map((d) => d.slug));
+    const fresh = incoming.favorites.filter((d) => !seen.has(d.slug));
+    if (fresh.length > 0) {
+      const next = [...current, ...fresh].slice(0, MAX_FAVORITES);
+      try {
+        const raw = JSON.stringify(next);
+        localStorage.setItem(FAVORITES_KEY, raw);
+        cachedFavRaw = raw;
+        cachedFavList = next;
+        addedCount += Math.max(0, next.length - current.length);
+      } catch {
+        // Safe to ignore.
+      }
+    }
+  }
+
+  if (incoming.pantry && incoming.pantry.length > 0) {
+    const current = readPantrySnapshot();
+    const merged = Array.from(new Set([...current, ...incoming.pantry.filter((s) => VALID_SPIRITS.has(s))]));
+    if (merged.length !== current.length) {
+      try {
+        const raw = JSON.stringify(merged);
+        localStorage.setItem(PANTRY_KEY, raw);
+        cachedPantryRaw = raw;
+        cachedPantryList = merged;
+        addedCount += merged.length - current.length;
+      } catch {
+        // Safe to ignore.
+      }
+    }
+  }
+
+  if (incoming.tastingLog && Object.keys(incoming.tastingLog).length > 0) {
+    const current = readTastingLogSnapshot();
+    const next: TastingLog = { ...current };
+    let logAdded = 0;
+    for (const [key, entry] of Object.entries(incoming.tastingLog)) {
+      if (!next[key]) {
+        next[key] = entry;
+        logAdded += 1;
+      }
+    }
+    if (logAdded > 0) {
+      try {
+        const raw = JSON.stringify(next);
+        localStorage.setItem(LOG_KEY, raw);
+        cachedLogRaw = raw;
+        cachedLogMap = next;
+        addedCount += logAdded;
+      } catch {
+        // Safe to ignore.
+      }
+    }
+  }
+
+  if (addedCount > 0) emitChange();
+  return addedCount;
 }
 
 /** Whether a cocktail can be made with the user's stocked spirits (mocktails always qualify). */

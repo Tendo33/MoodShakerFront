@@ -53,4 +53,58 @@ describe("published catalog index", () => {
     ]);
     assert.deepEqual(queryPublishedCatalog(dup, { flavor: "refreshing" }).map((r) => r.id), ["dup"]);
   });
+
+  it("searches across bilingual names, ingredients, and vocab with multi-token AND matching", () => {
+    const spiced = makeRow("d", "ginger-spark", t2, {
+      mood: "spark",
+      baseSpirit: "none",
+      alcoholLevel: "none",
+      flavorProfiles: ["spicy", "refreshing"],
+      recipe: {
+        ...sampleRecipe,
+        name: { cn: "姜汁火花", en: "Ginger Spark" },
+        ingredients: [
+          {
+            name: { cn: "生姜汁", en: "Fresh ginger juice" },
+            amount: { cn: "20", en: "20" },
+            unit: { cn: "ml", en: "ml" },
+            substitute: null,
+          },
+          {
+            name: { cn: "薄荷叶", en: "Mint leaves" },
+            amount: { cn: "6", en: "6" },
+            unit: { cn: "片", en: "leaves" },
+            substitute: null,
+          },
+        ],
+      },
+    });
+    const indexed = buildPublishedCatalog([...catalog.sorted, spiced]);
+    assert.deepEqual(queryPublishedCatalog(indexed, { q: "mint" }).map((r) => r.id), ["d"]);
+    assert.deepEqual(queryPublishedCatalog(indexed, { q: "薄荷 生姜" }).map((r) => r.id), ["d"]);
+    assert.deepEqual(queryPublishedCatalog(indexed, { q: "whiskey smoky" }).map((r) => r.id), ["a"]);
+    assert.deepEqual(queryPublishedCatalog(indexed, { q: "薄荷 威士忌" }), []);
+  });
+
+  it("filters by pantry spirits (including mocktails) and sorts by strength", () => {
+    const mocktail = makeRow("m", "zero-proof", t1, {
+      mood: "unwind",
+      baseSpirit: "none",
+      alcoholLevel: "none",
+      flavorProfiles: ["refreshing"],
+    });
+    const indexed = buildPublishedCatalog([...catalog.sorted, mocktail]);
+    assert.deepEqual(
+      queryPublishedCatalog(indexed, { spirits: ["whiskey"] }).map((r) => r.id),
+      ["m", "a"],
+    );
+    assert.deepEqual(
+      queryPublishedCatalog(indexed, { sort: "light" }).map((r) => r.id),
+      ["m", "b", "c", "a"],
+    );
+    assert.deepEqual(
+      queryPublishedCatalog(indexed, { sort: "strong" }).map((r) => r.id),
+      ["a", "c", "b", "m"],
+    );
+  });
 });

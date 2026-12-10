@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import NumberFlow from "@number-flow/react";
-import { ArrowLeft, ArrowRight, Check, RotateCcw, Wine } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, RotateCcw, Sparkles, Wine } from "lucide-react";
 import { Button } from "@/components/action-button";
 import { MotionImage } from "@/components/MotionImage";
 import { PourProgress } from "@/components/PourProgress";
@@ -21,7 +21,9 @@ import {
   STRENGTHS,
   STYLES,
   type Mood,
+  type SkillLevel,
   type StockableSpirit,
+  type Strength,
 } from "@/lib/domain/vocabulary";
 import { localizePath, type Locale } from "@/lib/i18n";
 import { MOOD_COLORS, MOOD_DOTS } from "@/lib/moods";
@@ -78,44 +80,92 @@ function parseDraft(raw: string | null): SavedDraft | null {
   } catch { return null; }
 }
 
+export interface RemixSource {
+  slug: string;
+  name: string;
+  mood: Mood;
+  strength: Strength;
+  spirits: StockableSpirit[];
+  skill: SkillLevel;
+  imageUrl: string | null;
+}
+
 interface Props {
   locale: Locale;
   dict: Labels;
   moodImages: MoodImages;
   initialMood: Mood | null;
   again?: boolean;
+  remixSource?: RemixSource | null;
 }
 
 export function Questionnaire(props: Props) {
   const raw = useSyncExternalStore(noSubscription, readDraft, () => null);
   const [initial] = useState(() => parseDraft(raw));
-  const { initialMood } = props;
+  const { initialMood, remixSource } = props;
+  const remixed = useMemo(
+    () =>
+      remixSource
+        ? {
+            step: STEPS.length - 1,
+            draft: {
+              mood: remixSource.mood,
+              strength: remixSource.strength,
+              spirits: remixSource.spirits,
+              skill: remixSource.skill,
+              style: "creative" as const,
+              notes: format(props.dict.questions.style.remixStarter, { name: remixSource.name }).slice(
+                0,
+                MAX_NOTES_LENGTH,
+              ),
+            },
+          }
+        : null,
+    [remixSource, props.dict.questions.style.remixStarter],
+  );
   const saved = useMemo(() => {
+    if (remixed) return null;
     const draft = initial ?? parseDraft(raw);
     if (!initialMood) return draft;
     return draft?.draft.mood === initialMood ? { ...draft, step: Math.max(draft.step, 1) } : null;
-  }, [initial, raw, initialMood]);
+  }, [initial, raw, initialMood, remixed]);
   const handed = useMemo(
-    () => (initialMood ? { step: 1, draft: { ...EMPTY_DRAFT, mood: initialMood } } : null),
-    [initialMood],
+    () => (initialMood && !remixed ? { step: 1, draft: { ...EMPTY_DRAFT, mood: initialMood } } : null),
+    [initialMood, remixed],
   );
   const lastRaw = useSyncExternalStore(noSubscription, readLastOrderRaw, () => null);
   const carried = useMemo(() => {
-    if (!props.again || initialMood) return null;
+    if (!props.again || initialMood || remixed) return null;
     const last = parseLastOrder(lastRaw);
     return last ? { step: STEPS.length - 1, draft: { ...EMPTY_DRAFT, ...last } } : null;
-  }, [props.again, initialMood, lastRaw]);
+  }, [props.again, initialMood, lastRaw, remixed]);
+
+  const formKey = remixed
+    ? `remix-${remixSource?.slug}`
+    : saved
+      ? "restored"
+      : carried
+        ? "carried"
+        : "fresh";
 
   return (
     <QuestionnaireForm
-      key={saved ? "restored" : carried ? "carried" : "fresh"}
-      initial={saved ?? handed ?? carried}
+      key={formKey}
+      initial={remixed ?? saved ?? handed ?? carried}
+      allowPantryAutoSync={!remixed && !saved && !carried}
       {...props}
     />
   );
 }
 
-function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { initial: SavedDraft | null }) {
+function QuestionnaireForm({
+  locale,
+  dict,
+  moodImages,
+  remixSource,
+  initial,
+  allowPantryAutoSync,
+}: Props & { initial: SavedDraft | null; allowPantryAutoSync: boolean }) {
   const router = useRouter();
   const t = dict.questions;
   const pantry = usePantry();
@@ -130,6 +180,12 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
   const [error, setError] = useState<string | null>(null);
   const [direction, setDirection] = useState<Direction | null>(null);
   const [pantrySavedFlash, setPantrySavedFlash] = useState(false);
+  const [spiritsTouched, setSpiritsTouched] = useState(false);
+
+  // Pure derivation: on a fresh order before the guest edits spirits, sync stocked Home Pantry spirits.
+  const pantryAutoSynced =
+    allowPantryAutoSync && !spiritsTouched && draft.spirits.length === 0 && pantry.length > 0;
+  const activeSpirits = pantryAutoSynced ? pantry : draft.spirits;
 
   const advance = useRef<number | null>(null);
   const receiptTimer = useRef<number | null>(null);
@@ -194,6 +250,7 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
     (mountedCurrent === "style" && Boolean(draft.style));
 
   function update(patch: Partial<Draft>) {
+    if ("spirits" in patch) setSpiritsTouched(true);
     setDraft((prev) => ({ ...prev, ...patch }));
     focusedError.current = null;
     setError(null);
@@ -240,7 +297,7 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
     setShowReceipt(false);
     setPouring(true);
 
-    const spirits = draft.strength === "none" ? [] : draft.spirits;
+    const spirits = draft.strength === "none" ? [] : activeSpirits;
     const result = await callApi<{ drink: DrinkView; editToken: string }>("/api/drinks", {
       locale,
       mood: draft.mood,
@@ -296,7 +353,7 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
       [
         2,
         draft.skill
-          ? [...(draft.strength === "none" ? [] : draft.spirits.map((s) => dict.vocab.spirits[s])), dict.options.skills[draft.skill].label].join(" · ")
+          ? [...(draft.strength === "none" ? [] : activeSpirits.map((s) => dict.vocab.spirits[s])), dict.options.skills[draft.skill].label].join(" · ")
           : null,
       ],
     ] as [number, string | null][]
@@ -311,8 +368,8 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
       value:
         draft.strength === "none"
           ? dict.vocab.spirits.none
-          : draft.spirits.length
-            ? draft.spirits.map((s) => dict.vocab.spirits[s]).join(locale === "cn" ? "、" : ", ")
+          : activeSpirits.length
+            ? activeSpirits.map((s) => dict.vocab.spirits[s]).join(locale === "cn" ? "、" : ", ")
             : step > 2
               ? dict.home.ticket.anySpirit
               : null,
@@ -489,9 +546,17 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
                         {draft.strength !== "none" && (
                           <fieldset className="border-0 p-0">
                             <div className="flex flex-wrap items-center justify-between gap-3">
-                              <legend className="eyebrow-mono text-note">{t.bar.spirits}</legend>
+                              <div className="flex flex-wrap items-center gap-2.5">
+                                <legend className="eyebrow-mono text-note">{t.bar.spirits}</legend>
+                                {pantryAutoSynced && (
+                                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-success">
+                                    <Check className="size-3" strokeWidth={2.25} aria-hidden />
+                                    {t.pantrySynced}
+                                  </span>
+                                )}
+                              </div>
                               <div className="flex flex-wrap items-center gap-2">
-                                {pantry.length > 0 && (
+                                {pantry.length > 0 && !pantryAutoSynced && (
                                   <button
                                     type="button"
                                     onClick={() => update({ spirits: [...pantry] })}
@@ -502,18 +567,18 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
                                   </button>
                                 )}
                                 <AnimatePresence initial={false}>
-                                  {draft.spirits.length > 0 && (
+                                  {activeSpirits.length > 0 && (
                                     <motion.div key="spirit-actions" {...notice()} className="flex flex-wrap items-center gap-2">
                                       <button
                                         type="button"
-                                        onClick={() => { setPantrySpirits(draft.spirits); setPantrySavedFlash(true); }}
+                                        onClick={() => { setPantrySpirits(activeSpirits); setPantrySavedFlash(true); }}
                                         className="inline-flex h-8 items-center gap-1.5 rounded-full bg-surface px-3 text-xs font-medium text-ink transition-colors hover:bg-desk"
                                       >
                                         {pantrySavedFlash && <Check className="size-3 text-success" strokeWidth={2.2} aria-hidden />}
                                         <span>{pantrySavedFlash ? dict.bar.pantrySaved : dict.bar.saveToPantry}</span>
                                       </button>
                                       <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-ink px-2 font-mono text-xs font-semibold text-white num">
-                                        <NumberFlow value={draft.spirits.length} />
+                                        <NumberFlow value={activeSpirits.length} />
                                       </span>
                                       <button type="button" onClick={() => update({ spirits: [] })} className="link text-xs font-medium">
                                         {t.bar.clearSpirits}
@@ -531,9 +596,9 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
                                   index={index}
                                   image={art(`spirit-${spirit}`)}
                                   label={dict.vocab.spirits[spirit]}
-                                  pressed={draft.spirits.includes(spirit)}
+                                  pressed={activeSpirits.includes(spirit)}
                                   onPressedChange={(pressed) =>
-                                    update({ spirits: pressed ? [...draft.spirits, spirit] : draft.spirits.filter((item) => item !== spirit) })
+                                    update({ spirits: pressed ? [...activeSpirits, spirit] : activeSpirits.filter((item) => item !== spirit) })
                                   }
                                 />
                               ))}
@@ -566,6 +631,31 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
 
                     {current === "style" && (
                       <Question direction={direction} progressLabel={progressText} title={t.style.title} hint={t.style.hint}>
+                        {remixSource && (
+                          <div className="mb-5 flex items-center gap-3.5 rounded-[18px] border border-ink/[0.08] bg-white px-4 py-3 shadow-[0_1px_2px_rgba(18,18,16,0.03)]">
+                            {remixSource.imageUrl && (
+                              <span
+                                className="relative grid size-11 shrink-0 place-items-center overflow-hidden rounded-[10px]"
+                                style={{ backgroundColor: MOOD_COLORS[remixSource.mood] }}
+                              >
+                                <Image
+                                  src={remixSource.imageUrl}
+                                  alt=""
+                                  fill
+                                  sizes="44px"
+                                  className="specimen p-1"
+                                />
+                              </span>
+                            )}
+                            <div className="min-w-0">
+                              <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink">
+                                <Sparkles className="size-3.5 text-note" strokeWidth={1.75} aria-hidden />
+                                <span className="truncate">{format(t.style.remixBanner, { name: remixSource.name })}</span>
+                              </p>
+                              <p className="mt-0.5 text-xs text-note">{t.liveHint}</p>
+                            </div>
+                          </div>
+                        )}
                         <div role="radiogroup" aria-labelledby="question-title" className="grid gap-4 sm:grid-cols-2">
                           {STYLES.map((style, index) => (
                             <Choice
@@ -600,7 +690,7 @@ function QuestionnaireForm({ locale, dict, moodImages, initial }: Props & { init
                             </span>
                           </div>
                           <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label={t.style.quickNotesLabel}>
-                            {t.style.quickNotes.map((chip) => {
+                            {(remixSource ? t.style.remixQuickNotes : t.style.quickNotes).map((chip) => {
                               const active = draft.notes.includes(chip);
                               return (
                                 <button

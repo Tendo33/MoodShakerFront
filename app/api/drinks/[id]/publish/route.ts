@@ -1,7 +1,7 @@
 import { authorizeDrink } from "@/lib/authorize";
 import { publishDrink, toView, withdrawDrink } from "@/lib/db/drinks";
 import { consumeRateLimit } from "@/lib/db/rate-limit";
-import { createRequestId, fail, getClientIp, ok, rateLimitHeaders } from "@/lib/http";
+import { createRequestId, fail, getClientIp, isSameOrigin, ok, rateLimitHeaders } from "@/lib/http";
 import { logger } from "@/lib/log";
 
 type Context = { params: Promise<{ id: string }> };
@@ -10,6 +10,11 @@ type Context = { params: Promise<{ id: string }> };
 export async function POST(request: Request, { params }: Context) {
   let requestId = createRequestId();
   try {
+    if (!isSameOrigin(request)) return fail("FORBIDDEN_ORIGIN", 403, requestId);
+
+    const authGate = await consumeRateLimit(`publish-auth:${getClientIp(request)}`, 60, 60_000);
+    if (!authGate.allowed) return fail("RATE_LIMITED", 429, requestId, rateLimitHeaders(authGate));
+
     const auth = await authorizeDrink(request, params);
     if (!auth.ok) return auth.response;
     requestId = auth.requestId;
@@ -33,6 +38,11 @@ export async function POST(request: Request, { params }: Context) {
 export async function DELETE(request: Request, { params }: Context) {
   let requestId = createRequestId();
   try {
+    if (!isSameOrigin(request)) return fail("FORBIDDEN_ORIGIN", 403, requestId);
+
+    const authGate = await consumeRateLimit(`publish-auth:${getClientIp(request)}`, 60, 60_000);
+    if (!authGate.allowed) return fail("RATE_LIMITED", 429, requestId, rateLimitHeaders(authGate));
+
     const auth = await authorizeDrink(request, params);
     if (!auth.ok) return auth.response;
     requestId = auth.requestId;

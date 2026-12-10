@@ -452,6 +452,7 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
           drinks={drinks}
           initialMyBar={mybar}
           hasMorePages={Boolean(page.nextCursor || page.prevCursor || cursor)}
+          activeFacets={keep}
           dict={{ gallery: dict.gallery, options: dict.options, vocab: dict.vocab, bar: dict.bar }}
         />
       )}

@@ -26,6 +26,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
       baseSpirit: s.baseSpirit,
       alcoholLevel: s.alcoholLevel,
       flavorProfiles: s.flavorProfiles,
+      ingredients: s.ingredients.map((item) => item.name),
     };
   });
 

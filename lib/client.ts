@@ -1,7 +1,15 @@
 "use client";
 
 import { useMemo, useSyncExternalStore } from "react";
-import { buildBackup, MAX_SAVED, mergeSaved, parseSaved, readBackup, type SavedDrink } from "@/lib/backup";
+import {
+  buildBackup,
+  MAX_SAVED,
+  mergeSaved,
+  parseSaved,
+  readFullBackup,
+  type SavedDrink,
+} from "@/lib/backup";
+import { getBarBackupPayload, mergeBarBackupPayload } from "@/lib/bar-store";
 import { orderSchema, type Order } from "@/lib/domain/order";
 
 /**
@@ -31,10 +39,24 @@ export function saveDrink(drink: SavedDrink) {
   }
 }
 
+export function removeSavedDrink(id: string) {
+  const next = parse(readRaw()).filter((item) => item.id !== id);
+  try {
+    localStorage.setItem(KEY, JSON.stringify(next));
+    window.dispatchEvent(new Event(CHANGE_EVENT));
+  } catch {
+    // Safe to ignore.
+  }
+}
+
 /** The backup file's text for what this browser holds, or null when it holds nothing. */
 export function exportDrinks(): string | null {
   const drinks = parse(readRaw());
-  return drinks.length > 0 ? buildBackup(drinks) : null;
+  const bar = getBarBackupPayload();
+  const hasBar =
+    bar.favorites.length > 0 || bar.pantry.length > 0 || Object.keys(bar.tastingLog).length > 0;
+  if (drinks.length === 0 && !hasBar) return null;
+  return buildBackup(drinks, new Date(), hasBar ? bar : undefined);
 }
 
 /**
@@ -43,18 +65,19 @@ export function exportDrinks(): string | null {
  */
 export function importDrinks(
   text: string,
-): { ok: true; added: number; total: number } | { ok: false; reason: "invalid" | "storage" } {
-  const incoming = readBackup(text);
-  if (!incoming) return { ok: false, reason: "invalid" };
+): { ok: true; added: number; barAdded: number; total: number } | { ok: false; reason: "invalid" | "storage" } {
+  const backup = readFullBackup(text);
+  if (!backup) return { ok: false, reason: "invalid" };
 
-  const { merged, added } = mergeSaved(parse(readRaw()), incoming);
+  const { merged, added } = mergeSaved(parse(readRaw()), backup.drinks);
   try {
     localStorage.setItem(KEY, JSON.stringify(merged));
     window.dispatchEvent(new Event(CHANGE_EVENT));
   } catch {
     return { ok: false, reason: "storage" };
   }
-  return { ok: true, added, total: merged.length };
+  const barAdded = backup.bar ? mergeBarBackupPayload(backup.bar) : 0;
+  return { ok: true, added, barAdded, total: merged.length };
 }
 
 /** The last order this browser sent, so "shake another" can start from it. Answers only: it opens nothing. */

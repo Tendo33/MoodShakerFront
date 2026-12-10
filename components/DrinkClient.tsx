@@ -2,13 +2,15 @@
 
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type HTMLAttributes } from "react";
+import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { ArrowRight, Camera, EyeOff, Globe, Loader2, RotateCcw, Share, X } from "lucide-react";
 import { Button } from "@/components/action-button";
 import { BackupPanel } from "@/components/BackupPanel";
 import { DrinkSheet } from "@/components/DrinkSheet";
 import { EmptyState, type Suggestion } from "@/components/EmptyState";
 import { PourProgress } from "@/components/PourProgress";
+import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogPopup, DialogTitle } from "@/components/ui/dialog";
+import { toastManager } from "@/components/ui/toast";
 import { callApi, useSavedDrinks } from "@/lib/client";
 import type { DrinkView } from "@/lib/db/drinks";
 import type { Dictionary } from "@/lib/dictionaries";
@@ -55,10 +57,8 @@ export function DrinkClient({
   const [card, setCard] = useState<{ url: string; blob: Blob; filename: string; title: string } | null>(null);
   const reduce = useReducedMotion();
 
-  const withdrawDialog = useRef<HTMLDialogElement>(null);
-  const shareDialog = useRef<HTMLDialogElement>(null);
-  const withdrawTitleId = useId();
-  const shareTitleId = useId();
+  const [withdrawOpen, setWithdrawOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
 
   const focusTitle = useCallback((node: HTMLElement | null) => {
     if (!node || document.activeElement !== document.body) return;
@@ -123,6 +123,7 @@ export function DrinkClient({
     if (result.ok) {
       setDrink(result.data);
       setFlash(publishing ? "publish" : "withdraw");
+      toastManager.add({ title: publishing ? t.published : t.withdrawn, type: "success" });
     } else setActionError(true);
     setBusy(null);
   }
@@ -136,8 +137,7 @@ export function DrinkClient({
         drink.published && drink.slug ? `${window.location.host}${localizePath(`/cocktail/${drink.slug}`, locale)}` : null;
       const blob = await renderShareCard(localize(drink.recipe, locale), drink.imageUrl, drink.mood, dict, publicUrl);
       setCard({ url: URL.createObjectURL(blob), blob, filename: `moodshaker-${drink.slug ?? drink.id}.png`, title: recipeName });
-      shareDialog.current?.showModal();
-      shareDialog.current?.focus({ preventScroll: true });
+      setShareOpen(true);
     } catch {
       setActionError(true);
     }
@@ -147,12 +147,15 @@ export function DrinkClient({
   async function saveCard() {
     if (!card) return;
     try {
-      await deliverCard(card.blob, card.filename, card.title);
-      setFlash("share");
+      const delivered = await deliverCard(card.blob, card.filename, card.title);
+      if (delivered) {
+        setFlash("share");
+        toastManager.add({ title: t.shared, type: "success" });
+        setShareOpen(false);
+      }
     } catch {
       setActionError(true);
     }
-    shareDialog.current?.close();
   }
 
   const screenExit = { opacity: 0, transition: { duration: DUR.exit, ease: EASE_IN } };
@@ -164,7 +167,7 @@ export function DrinkClient({
 
   return (
     <>
-      <div className="bg-white">
+      <div className="bg-canvas">
         <AnimatePresence mode="wait" initial={false}>
           {phase === "loading" ? (
             <motion.div key="loading" exit={screenExit} role="status" aria-live="polite">
@@ -301,7 +304,7 @@ export function DrinkClient({
                         onClick={() => {
                           if (busy !== null) return;
                           if (drink.published) {
-                            withdrawDialog.current?.showModal();
+                            setWithdrawOpen(true);
                             return;
                           }
                           void togglePublish();
@@ -393,53 +396,64 @@ export function DrinkClient({
         </AnimatePresence>
       </div>
 
-      <dialog
-        ref={withdrawDialog}
-        tabIndex={-1}
-        aria-labelledby={withdrawTitleId}
-        className="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-[24px] border border-ink/[0.08] bg-white p-6 text-ink shadow-2xl outline-none backdrop:bg-black/45"
-        {...({ closedby: "any" } as HTMLAttributes<HTMLDialogElement>)}
-        onClose={(e) => {
-          const choice = e.currentTarget.returnValue;
-          e.currentTarget.returnValue = "";
-          if (choice === "withdraw") void togglePublish();
-        }}
-      >
-        <h2 id={withdrawTitleId} className="font-sans text-[1.1875rem] font-bold">{t.withdrawAsk}</h2>
-        <p className="mt-2 text-small text-pretty text-note">{t.withdrawNote}</p>
-        <div className="mt-6 flex flex-wrap justify-end gap-2">
-          <Button variant="secondary" size="default" autoFocus onClick={() => withdrawDialog.current?.close()}>{t.withdrawKeep}</Button>
-          <Button size="default" onClick={() => withdrawDialog.current?.close("withdraw")}>{t.withdrawConfirm}</Button>
-        </div>
-      </dialog>
+      <Dialog open={withdrawOpen} onOpenChange={setWithdrawOpen}>
+        <DialogPopup
+          bottomStickOnMobile
+          className="max-w-[26rem] overflow-hidden rounded-[24px] border border-ink/[0.08] bg-white p-6 text-ink shadow-2xl"
+        >
+          <DialogHeader className="p-0">
+            <DialogTitle className="font-editorial text-[1.375rem] font-medium">{t.withdrawAsk}</DialogTitle>
+            <DialogDescription className="text-small text-note">{t.withdrawNote}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter variant="bare" className="mt-6 p-0">
+            <Button variant="secondary" size="default" onClick={() => setWithdrawOpen(false)}>
+              {t.withdrawKeep}
+            </Button>
+            <Button
+              size="default"
+              onClick={() => {
+                setWithdrawOpen(false);
+                void togglePublish();
+              }}
+            >
+              {t.withdrawConfirm}
+            </Button>
+          </DialogFooter>
+        </DialogPopup>
+      </Dialog>
 
-      <dialog
-        ref={shareDialog}
-        tabIndex={-1}
-        aria-labelledby={shareTitleId}
-        className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-[24px] border border-ink/[0.08] bg-white p-6 text-ink shadow-2xl outline-none backdrop:bg-black/45"
-        {...({ closedby: "any" } as HTMLAttributes<HTMLDialogElement>)}
-      >
-        <h2 id={shareTitleId} className="font-sans text-[1.1875rem] font-bold">{t.sharePreview}</h2>
-        <p className="mt-1.5 text-small text-pretty text-note">{t.shareHint}</p>
-        {card && (
-          <motion.img
-            key={card.url}
-            src={card.url}
-            alt=""
-            width={1080}
-            height={1350}
-            initial={{ opacity: 0, scale: 0.985 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: DUR.feedback, ease: EASE_OUT }}
-            className="mx-auto mt-5 block h-auto max-h-[58svh] w-auto max-w-full rounded-[16px] border border-ink/[0.08] shadow-sm"
-          />
-        )}
-        <div className="mt-6 flex flex-wrap justify-end gap-2">
-          <Button variant="secondary" size="default" onClick={() => shareDialog.current?.close()}>{t.shareClose}</Button>
-          <Button size="default" onClick={() => void saveCard()}>{t.shareSave}</Button>
-        </div>
-      </dialog>
+      <Dialog open={shareOpen} onOpenChange={setShareOpen}>
+        <DialogPopup
+          bottomStickOnMobile
+          className="max-w-[28rem] overflow-hidden rounded-[24px] border border-ink/[0.08] bg-white p-6 text-ink shadow-2xl"
+        >
+          <DialogHeader className="p-0">
+            <DialogTitle className="font-editorial text-[1.375rem] font-medium">{t.sharePreview}</DialogTitle>
+            <DialogDescription className="text-small text-note">{t.shareHint}</DialogDescription>
+          </DialogHeader>
+          {card && (
+            <motion.img
+              key={card.url}
+              src={card.url}
+              alt=""
+              width={1080}
+              height={1350}
+              initial={{ opacity: 0, scale: 0.985 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: DUR.feedback, ease: EASE_OUT }}
+              className="mx-auto mt-5 block h-auto max-h-[54svh] w-auto max-w-full rounded-[16px] border border-ink/[0.08] shadow-sm"
+            />
+          )}
+          <DialogFooter variant="bare" className="mt-6 p-0">
+            <Button variant="secondary" size="default" onClick={() => setShareOpen(false)}>
+              {t.shareClose}
+            </Button>
+            <Button size="default" onClick={() => void saveCard()}>
+              {t.shareSave}
+            </Button>
+          </DialogFooter>
+        </DialogPopup>
+      </Dialog>
     </>
   );
 }

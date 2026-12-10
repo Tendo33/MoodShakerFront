@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { getClientIp, isSameOrigin } from "@/lib/http";
+import { getClientIp, isSameOrigin, readJson } from "@/lib/http";
 import { localeFromAcceptLanguage, localizePath } from "@/lib/i18n";
 import { serializeJsonLd, toIsoDuration } from "@/lib/seo";
 
@@ -69,5 +69,27 @@ describe("seo", () => {
     assert.equal(toIsoDuration("5 分钟"), "PT5M");
     assert.equal(toIsoDuration("1 hour"), "PT1H");
     assert.equal(toIsoDuration("quick"), null);
+  });
+});
+
+describe("readJson", () => {
+  it("parses valid small JSON and rejects oversized or malformed bodies", async () => {
+    const good = new Request("https://moodshaker.de/api/test", {
+      method: "POST",
+      body: JSON.stringify({ ok: true }),
+    });
+    assert.deepEqual(await readJson(good), { ok: true });
+
+    const huge = new Request("https://moodshaker.de/api/test", {
+      method: "POST",
+      body: JSON.stringify({ pad: "x".repeat(40_000) }),
+    });
+    assert.equal(await readJson(huge), null);
+
+    const broken = new Request("https://moodshaker.de/api/test", {
+      method: "POST",
+      body: "{bad",
+    });
+    assert.equal(await readJson(broken), null);
   });
 });

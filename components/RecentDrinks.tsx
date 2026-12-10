@@ -65,7 +65,7 @@ export function RecentDrinks({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: DUR.feedback, ease: EASE_OUT }}
-      className="bg-white py-12 sm:py-16"
+      className="border-t border-ink/[0.075] bg-canvas py-12 sm:py-16"
       aria-labelledby="yours-heading"
     >
       <div className="frame">

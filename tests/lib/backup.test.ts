@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { buildBackup, MAX_SAVED, mergeSaved, readBackup, type SavedDrink } from "@/lib/backup";
+import { buildBackup, MAX_SAVED, mergeSaved, readBackup, readFullBackup, type SavedDrink } from "@/lib/backup";
 
 const now = new Date("2026-11-30T12:00:00Z");
 const at = (day: number) => new Date(Date.UTC(2026, 0, 1 + day)).toISOString();
@@ -64,6 +64,36 @@ describe("backup file", () => {
   it("reads no more than a browser could hold", () => {
     const many = Array.from({ length: 500 }, (_, index) => drink(`d${index}`, index));
     assert.equal(readBackup(buildBackup(many, now), now)!.length, 200);
+  });
+
+  it("round-trips v2 full-bar backups (favorites, pantry, tasting log) while staying v1-compatible", () => {
+    const drinks = [drink("a", 3)];
+    const bar = {
+      favorites: [
+        {
+          slug: "boulevardier",
+          name: "Boulevardier",
+          altName: "花花公子",
+          mood: "reflect" as const,
+          baseSpirit: "whiskey" as const,
+          alcoholLevel: "high" as const,
+          imageUrl: "/drinks/boulevardier.webp",
+          savedAt: now.toISOString(),
+        },
+      ],
+      pantry: ["whiskey" as const, "gin" as const],
+      tastingLog: {
+        boulevardier: { madeCount: 2, rating: 5, note: "Orange peel twist!" },
+      },
+    };
+    const serialized = buildBackup(drinks, now, bar);
+    assert.equal(JSON.parse(serialized).version, 2);
+    // v1 reader still returns drinks array cleanly.
+    assert.deepEqual(readBackup(serialized, now), drinks);
+    // Full reader restores bar section cleanly.
+    const full = readFullBackup(serialized, now);
+    assert.deepEqual(full?.drinks, drinks);
+    assert.deepEqual(full?.bar, bar);
   });
 });
 

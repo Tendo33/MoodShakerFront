@@ -1,18 +1,27 @@
 import "server-only";
 
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
-import { and, asc, desc, eq, gt, isNotNull, lt, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNotNull, lt, or, sql } from "drizzle-orm";
 import {
+  buildSearchText,
   getPublishedCatalog,
   invalidatePublishedCatalog,
   queryPublishedCatalog,
+  type CatalogSort,
 } from "@/lib/db/catalog-cache";
 import { getDb } from "@/lib/db/client";
 import { drinks, type DrinkRow } from "@/lib/db/schema";
 import { closestStrongGlass, type Order } from "@/lib/domain/order";
 import type { Recipe } from "@/lib/domain/recipe";
+import { rankSimilarDrinks, type SimilarDrinkMatch } from "@/lib/domain/similarity";
 import { buildSlug } from "@/lib/domain/slug";
-import type { AlcoholLevel, BaseSpirit, FlavorProfile, Mood } from "@/lib/domain/vocabulary";
+import type {
+  AlcoholLevel,
+  BaseSpirit,
+  FlavorProfile,
+  Mood,
+  StockableSpirit,
+} from "@/lib/domain/vocabulary";
 
 const ID_ALPHABET = "abcdefghijkmnpqrstuvwxyz23456789";
 
@@ -132,6 +141,13 @@ export async function withdrawDrink(row: DrinkRow): Promise<void> {
   invalidatePublishedCatalog();
 }
 
+/** Permanently deletes an owned drink row and invalidates the public catalog if needed. */
+export async function deleteDrink(row: DrinkRow): Promise<boolean> {
+  const deleted = await getDb().delete(drinks).where(eq(drinks.id, row.id)).returning({ id: drinks.id });
+  if (row.publishedAt) invalidatePublishedCatalog();
+  return deleted.length > 0;
+}
+
 export async function getPublishedDrink(slug: string): Promise<DrinkRow | null> {
   const catalog = await getPublishedCatalog();
   if (catalog) return catalog.bySlug.get(slug) ?? null;
@@ -142,6 +158,25 @@ export async function getPublishedDrink(slug: string): Promise<DrinkRow | null> 
     .where(and(eq(drinks.slug, slug), isNotNull(drinks.publishedAt)))
     .limit(1);
   return row ?? null;
+}
+
+/** Batch slug lookup preserving requested order (O(k) on cache, exact `IN` query fallback). */
+export async function getPublishedDrinksBySlugs(slugs: readonly string[]): Promise<DrinkRow[]> {
+  if (slugs.length === 0) return [];
+  const catalog = await getPublishedCatalog();
+  if (catalog) {
+    return slugs
+      .map((slug) => catalog.bySlug.get(slug))
+      .filter((row): row is DrinkRow => Boolean(row));
+  }
+  const rows = await getDb()
+    .select()
+    .from(drinks)
+    .where(and(inArray(drinks.slug, [...slugs]), isNotNull(drinks.publishedAt)));
+  const bySlug = new Map(rows.map((row) => [row.slug ?? row.id, row]));
+  return slugs
+    .map((slug) => bySlug.get(slug))
+    .filter((row): row is DrinkRow => Boolean(row));
 }
 
 const GALLERY_PAGE_SIZE = 16;
@@ -170,16 +205,28 @@ export async function listPublishedDrinks(options: {
   spirit?: BaseSpirit;
   alcohol?: AlcoholLevel;
   flavor?: FlavorProfile;
+  spirits?: readonly StockableSpirit[];
+  q?: string;
+  sort?: CatalogSort;
   cursor?: string;
   limit?: number;
 }) {
   const limit = options.limit ?? GALLERY_PAGE_SIZE;
-  const at = options.cursor ? decodeCursor(options.cursor) : null;
+  const sort = options.sort ?? "newest";
+  const at = options.cursor && sort === "newest" ? decodeCursor(options.cursor) : null;
   const backwards = at?.direction === "prev";
 
   const catalog = await getPublishedCatalog();
   if (catalog) {
-    const matching = queryPublishedCatalog(catalog, options);
+    const matching = queryPublishedCatalog(catalog, {
+      mood: options.mood,
+      spirit: options.spirit,
+      alcohol: options.alcohol,
+      flavor: options.flavor,
+      spirits: options.spirits,
+      q: options.q,
+      sort,
+    });
     let slice: DrinkRow[];
     if (!at) {
       slice = matching.slice(0, limit + 1);
@@ -206,13 +253,25 @@ export async function listPublishedDrinks(options: {
     }
     const more = slice.length > limit;
     const page = backwards ? slice.slice(0, limit).reverse() : slice.slice(0, limit);
-    if (page.length === 0) return { drinks: page, nextCursor: null, prevCursor: null };
+    if (page.length === 0) return { drinks: page, nextCursor: null, prevCursor: null, total: matching.length };
     return {
       drinks: page,
-      nextCursor: backwards || more ? encodeCursor(page[page.length - 1], "next") : null,
-      prevCursor: at && (!backwards || more) ? encodeCursor(page[0], "prev") : null,
+      nextCursor: sort === "newest" && (backwards || more) ? encodeCursor(page[page.length - 1], "next") : null,
+      prevCursor: sort === "newest" && at && (!backwards || more) ? encodeCursor(page[0], "prev") : null,
+      total: matching.length,
     };
   }
+
+  const tokens = options.q
+    ? options.q
+        .trim()
+        .toLowerCase()
+        .split(/\s+/)
+        .filter(Boolean)
+    : [];
+  const spiritsList =
+    options.spirits && options.spirits.length > 0 ? ["none", ...options.spirits] : null;
+  const needsMemoryFilter = tokens.length > 0 || sort !== "newest";
 
   const rows = await getDb()
     .select()
@@ -223,6 +282,7 @@ export async function listPublishedDrinks(options: {
         options.mood ? eq(drinks.mood, options.mood) : undefined,
         options.spirit ? eq(drinks.baseSpirit, options.spirit) : undefined,
         options.alcohol ? eq(drinks.alcoholLevel, options.alcohol) : undefined,
+        spiritsList ? inArray(drinks.baseSpirit, spiritsList) : undefined,
         // Containment on the jsonb array, served by the GIN index.
         options.flavor ? sql`${drinks.flavorProfiles} @> ${JSON.stringify([options.flavor])}::jsonb` : undefined,
         at
@@ -239,7 +299,28 @@ export async function listPublishedDrinks(options: {
       ),
     )
     .orderBy(...(backwards ? [asc(drinks.publishedAt), asc(drinks.id)] : [desc(drinks.publishedAt), desc(drinks.id)]))
-    .limit(limit + 1);
+    .limit(needsMemoryFilter ? 500 : limit + 1);
+
+  if (needsMemoryFilter) {
+    const filtered =
+      tokens.length > 0
+        ? rows.filter((row) => {
+            const hay = buildSearchText(row);
+            return tokens.every((token) => hay.includes(token));
+          })
+        : rows;
+    if (sort === "light" || sort === "strong") {
+      const rank: Record<string, number> = { none: 0, low: 1, medium: 2, high: 3 };
+      const dir = sort === "light" ? 1 : -1;
+      filtered.sort((a, b) => ((rank[a.alcoholLevel] ?? 2) - (rank[b.alcoholLevel] ?? 2)) * dir);
+    }
+    return {
+      drinks: filtered.slice(0, limit),
+      nextCursor: null,
+      prevCursor: null,
+      total: filtered.length,
+    };
+  }
 
   const more = rows.length > limit;
   const page = backwards ? rows.slice(0, limit).reverse() : rows.slice(0, limit);
@@ -252,6 +333,24 @@ export async function listPublishedDrinks(options: {
     // Anything arrived at from a cursor has pages behind it, unless paging back ran out.
     prevCursor: at && (!backwards || more) ? encodeCursor(page[0], "prev") : null,
   };
+}
+
+/** Multi-axis taste similarity over the published catalog (cached O(N), Postgres fallback). */
+export async function findSimilarPublishedDrinks(
+  source: DrinkRow,
+  limit = 4,
+): Promise<SimilarDrinkMatch<DrinkRow>[]> {
+  const catalog = await getPublishedCatalog();
+  if (catalog) {
+    return rankSimilarDrinks(source, catalog.sorted, limit);
+  }
+  const rows = await getDb()
+    .select()
+    .from(drinks)
+    .where(isNotNull(drinks.publishedAt))
+    .orderBy(desc(drinks.publishedAt), desc(drinks.id))
+    .limit(48);
+  return rankSimilarDrinks(source, rows, limit);
 }
 
 export async function listPublishedSlugs() {

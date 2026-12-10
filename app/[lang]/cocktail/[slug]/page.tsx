@@ -2,15 +2,14 @@ import * as motion from "motion/react-client";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, Sparkles } from "lucide-react";
 import { Button } from "@/components/action-button";
 import { CocktailCard } from "@/components/CocktailCard";
 import { CopyLink } from "@/components/CopyLink";
 import { DrinkSheet } from "@/components/DrinkSheet";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { ShareCardButton } from "@/components/ShareCardButton";
-import { getPublishedDrink, listPublishedDrinks } from "@/lib/db/drinks";
-import type { DrinkRow } from "@/lib/db/schema";
+import { findSimilarPublishedDrinks, getPublishedDrink } from "@/lib/db/drinks";
 import { format, getDictionary } from "@/lib/dictionaries";
 import { closestStrongGlass } from "@/lib/domain/order";
 import { localize } from "@/lib/domain/recipe";
@@ -48,16 +47,12 @@ export default async function CocktailPage({ params }: PageProps<"/[lang]/cockta
   const recipe = localize(row.recipe, locale);
   const mood = row.order?.mood;
 
-  const toSummaries = (rows: DrinkRow[]) =>
-    rows.filter((other) => other.id !== row.id).map((other) => summarize(other, locale));
-
-  const [sameMood, allRecent] = await Promise.all([
-    mood ? orEmpty(listPublishedDrinks({ mood, limit: 5 }).then((p) => toSummaries(p.drinks)), "cocktail") : Promise.resolve([]),
-    orEmpty(listPublishedDrinks({ limit: 12 }).then((p) => toSummaries(p.drinks)), "cocktail"),
-  ]);
-  const onlySameMood = Boolean(mood) && sameMood.length >= 4;
-  const sameMoodSlugs = new Set(sameMood.map((o) => o.slug));
-  const others = (onlySameMood ? sameMood : [...sameMood, ...allRecent.filter((o) => !sameMoodSlugs.has(o.slug))]).slice(0, 4);
+  const similarMatches = await orEmpty(findSimilarPublishedDrinks(row, 4), "cocktail");
+  const hasStrongKinship = similarMatches.some((match) => match.score >= 5);
+  const others = similarMatches.map((match) => ({
+    summary: summarize(match.row, locale),
+    sharedFlavors: match.sharedFlavors,
+  }));
 
   return (
     <>
@@ -123,6 +118,14 @@ export default async function CocktailPage({ params }: PageProps<"/[lang]/cockta
                 <span>{dict.detail.shakeYours}</span>
                 <ArrowRight className="size-3.5 arrow" strokeWidth={2} aria-hidden />
               </Button>
+              <Button
+                variant="secondary"
+                size="lg"
+                render={<Link href={`${localizePath("/questions", locale)}?remix=${encodeURIComponent(slug)}`} />}
+              >
+                <Sparkles className="size-3.5 text-note" strokeWidth={1.75} aria-hidden />
+                <span>{dict.detail.riffOnThis}</span>
+              </Button>
               <ShareCardButton
                 recipe={recipe}
                 imageUrl={row.imageUrl}
@@ -149,9 +152,7 @@ export default async function CocktailPage({ params }: PageProps<"/[lang]/cockta
           <section className="sheet mt-16 border-t border-ink/[0.08] pt-12 sm:mt-20 sm:pt-14" aria-labelledby="more-heading">
             <div className="flex flex-wrap items-baseline justify-between gap-4">
               <motion.h2 {...reveal(0)} id="more-heading" className="text-section text-ink">
-                {mood && onlySameMood
-                  ? format(dict.detail.moreForMood, { mood: dict.options.moods[mood].label })
-                  : dict.detail.more}
+                {hasStrongKinship ? dict.detail.moreSimilar : dict.detail.more}
               </motion.h2>
               <Link
                 href={localizePath("/gallery", locale)}
@@ -162,20 +163,28 @@ export default async function CocktailPage({ params }: PageProps<"/[lang]/cockta
               </Link>
             </div>
             <ul className="mt-7 grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-4 lg:gap-x-5">
-              {others.map((other, index) => (
-                <motion.li key={other.slug} {...reveal(index)} className="min-w-0">
-                  <CocktailCard
-                    drink={other}
-                    locale={locale}
-                    meta={spiritAndStrengthLabels(other.baseSpirit, other.alcoholLevel, dict.vocab.spirits, dict.vocab.alcohol).join(" · ")}
-                    moodLabel={other.mood ? dict.options.moods[other.mood].label : undefined}
-                    saveLabel={dict.bar.saveDrink}
-                    savedLabel={dict.bar.savedDrink}
-                    titleAs="h3"
-                    sizes="(min-width: 1024px) 24vw, 48vw"
-                  />
-                </motion.li>
-              ))}
+              {others.map(({ summary: other, sharedFlavors }, index) => {
+                const kinshipMeta = Array.from(
+                  new Set([
+                    ...spiritAndStrengthLabels(other.baseSpirit, other.alcoholLevel, dict.vocab.spirits, dict.vocab.alcohol),
+                    ...sharedFlavors.slice(0, 1).map((f) => dict.vocab.flavors[f]),
+                  ]),
+                ).join(" · ");
+                return (
+                  <motion.li key={other.slug} {...reveal(index)} className="min-w-0">
+                    <CocktailCard
+                      drink={other}
+                      locale={locale}
+                      meta={kinshipMeta}
+                      moodLabel={other.mood ? dict.options.moods[other.mood].label : undefined}
+                      saveLabel={dict.bar.saveDrink}
+                      savedLabel={dict.bar.savedDrink}
+                      titleAs="h3"
+                      sizes="(min-width: 1024px) 24vw, 48vw"
+                    />
+                  </motion.li>
+                );
+              })}
             </ul>
           </section>
         }

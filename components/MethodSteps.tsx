@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Check, Pause, Play, RotateCcw } from "lucide-react";
 import { format } from "@/lib/dictionaries";
 import { DUR, EASE_OUT, iconSwap, notice, reveal } from "@/lib/motion";
-import { extractSeconds, formatClock, useCountdown } from "@/lib/timers";
+import { extractSeconds, formatClock, playTimerChime, useCountdown } from "@/lib/timers";
 
 interface Step {
   stepNumber: number;
@@ -25,7 +25,7 @@ interface TimerLabels {
 }
 
 function StepTimer({ seconds, label, labels }: { seconds: number; label: string; labels: TimerLabels }) {
-  const timer = useCountdown(seconds);
+  const timer = useCountdown(seconds, { onFinish: playTimerChime });
   const reduce = useReducedMotion();
   const iconState = timer.finished ? "done" : timer.running ? "pause" : "timer";
 

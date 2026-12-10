@@ -4,11 +4,18 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import * as motion from "motion/react-client";
 import { AnimatePresence } from "motion/react";
 import NumberFlow from "@number-flow/react";
-import { Check, Copy, RotateCcw, Sun } from "lucide-react";
+import { Check, Copy, Printer, RotateCcw, Sun } from "lucide-react";
 import { Tabs, TabsList, TabsTab } from "@/components/ui/tabs";
 import { toastManager } from "@/components/ui/toast";
 import { format } from "@/lib/dictionaries";
-import { formatMeasure, MEASURE_KEYS, parseNumericAmount, SERVING_OPTIONS, type Measure } from "@/lib/measures";
+import {
+  estimatePourVolume,
+  formatMeasure,
+  MEASURE_KEYS,
+  parseNumericAmount,
+  SERVING_OPTIONS,
+  type Measure,
+} from "@/lib/measures";
 import { iconSwap, notice } from "@/lib/motion";
 
 const noSubscription = () => () => {};
@@ -52,6 +59,8 @@ export function IngredientChecklist({
     ingredientsCopied: string;
     keepAwake: string;
     awakeOn: string;
+    estimatedVolume: string;
+    printRecipe: string;
   };
 }) {
   const [done, setDone] = useState<ReadonlySet<number>>(new Set());
@@ -132,6 +141,7 @@ export function IngredientChecklist({
   const convertible = items.some((i) => /^(ml|cl)$/i.test(i.unit ?? ""));
   const scalable = items.some((i) => parseNumericAmount(i.amount) !== null);
   const allReady = items.length > 0 && done.size === items.length;
+  const estVolume = estimatePourVolume(items, measure, servings);
 
   return (
     <div className="mt-4">
@@ -190,7 +200,12 @@ export function IngredientChecklist({
             </AnimatePresence>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {estVolume && (
+              <span className="font-mono text-[11px] text-note/80 num">
+                {format(measures.estimatedVolume, { volume: estVolume })}
+              </span>
+            )}
             {wakeSupported && (
               <button
                 type="button"
@@ -219,6 +234,15 @@ export function IngredientChecklist({
                   <span>{copied ? measures.ingredientsCopied : measures.copyIngredients}</span>
                 </motion.span>
               </AnimatePresence>
+            </button>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              aria-label={measures.printRecipe}
+              title={measures.printRecipe}
+              className="grid size-7.5 place-items-center rounded-full bg-surface text-ink/75 transition-[background-color,color,scale] duration-[var(--dur-feedback)] hover:bg-desk hover:text-ink active:scale-[0.95]"
+            >
+              <Printer className="size-3" strokeWidth={1.75} aria-hidden />
             </button>
           </div>
         </div>

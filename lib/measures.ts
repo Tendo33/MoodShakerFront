@@ -56,6 +56,31 @@ export function formatMeasure(
 }
 
 /**
+ * Estimates total measured liquid volume across ingredients (summing ml/cl
+ * entries), scaled by servings and formatted in the active measure unit.
+ * Returns null if no volumetric ingredients are listed.
+ */
+export function estimatePourVolume(
+  items: readonly { amount: string; unit: string | null }[],
+  measure: Measure,
+  servings: number,
+): string | null {
+  let totalMl = 0;
+  for (const item of items) {
+    if (!item.unit) continue;
+    const numeric = parseNumericAmount(item.amount);
+    if (numeric === null) continue;
+    const lower = item.unit.trim().toLowerCase();
+    if (lower === "ml") totalMl += numeric * servings;
+    else if (lower === "cl") totalMl += numeric * 10 * servings;
+  }
+  if (totalMl < 15) return null;
+  if (measure === "oz") return `${tidy(totalMl / ML_PER_OZ)} oz`;
+  if (measure === "tbsp") return `${tidy(totalMl / ML_PER_TBSP)} tbsp`;
+  return `${Math.round(totalMl)} ml`;
+}
+
+/**
  * Builds a concise spirit + alcohol spec list without duplicating
  * "Non-alcoholic · Alcohol-free" in English or "无酒精 · 无酒精" in Chinese.
  */

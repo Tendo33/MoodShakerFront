@@ -101,9 +101,16 @@ export function isSameOrigin(request: HeaderCarrier): boolean {
   }
 }
 
+const MAX_JSON_BYTES = 32 * 1024;
+
 export async function readJson(request: Request): Promise<unknown> {
+  const declared = Number(request.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > MAX_JSON_BYTES) return null;
+
   try {
-    return await request.json();
+    const text = await request.text();
+    if (Buffer.byteLength(text, "utf8") > MAX_JSON_BYTES) return null;
+    return JSON.parse(text);
   } catch {
     return null;
   }

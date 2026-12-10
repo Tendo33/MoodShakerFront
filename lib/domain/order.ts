@@ -15,7 +15,11 @@ export const orderSchema = z.object({
   locale: z.enum(LOCALES),
   mood: z.enum(MOODS),
   strength: z.enum(STRENGTHS),
-  spirits: z.array(z.enum(STOCKABLE_SPIRITS)).max(STOCKABLE_SPIRITS.length).default([]),
+  spirits: z
+    .array(z.enum(STOCKABLE_SPIRITS))
+    .max(STOCKABLE_SPIRITS.length)
+    .default([])
+    .transform((items) => Array.from(new Set(items))),
   skill: z.enum(SKILL_LEVELS),
   style: z.enum(STYLES),
   notes: z.string().trim().max(MAX_NOTES_LENGTH).default(""),

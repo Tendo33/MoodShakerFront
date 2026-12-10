@@ -1,6 +1,7 @@
 import Link from "next/link";
 import * as motion from "motion/react-client";
 import { MakeWorkbench } from "@/components/MakeWorkbench";
+import { PantryStatusBar } from "@/components/PantryStatusBar";
 import { Specimen } from "@/components/Specimen";
 import { SpecimenLightbox } from "@/components/SpecimenLightbox";
 import { format, type Dictionary } from "@/lib/dictionaries";
@@ -211,6 +212,14 @@ export function DrinkSheet({
                 ))}
               </motion.div>
             )}
+
+            <motion.div {...enter(3)}>
+              <PantryStatusBar
+                baseSpirit={recipe.baseSpirit}
+                spiritLabel={spirit ?? vocab.spirits[recipe.baseSpirit]}
+                labels={dict.bar}
+              />
+            </motion.div>
 
             {/* Signed Editorial Bartender Note — open hairline quote instead of SaaS gray callout */}
             {(note || recipe.matchReason) && (

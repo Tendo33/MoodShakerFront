@@ -97,7 +97,11 @@ export interface Dictionary {
       notesCount: string;
       quickNotesLabel: string;
       quickNotes: string[];
+      remixBanner: string;
+      remixStarter: string;
+      remixQuickNotes: string[];
     };
+    pantrySynced: string;
     keyboardHint: string;
     shaking: { title: string; done: string; lines: string[]; note: string };
     errors: Record<"generic" | "rateLimited" | "unavailable", string>;
@@ -144,7 +148,9 @@ export interface Dictionary {
     | "copyIngredients"
     | "ingredientsCopied"
     | "keepAwake"
-    | "awakeOn",
+    | "awakeOn"
+    | "estimatedVolume"
+    | "printRecipe",
     string
   >;
   drink: Record<
@@ -223,7 +229,17 @@ export interface Dictionary {
     string
   >;
   detail: Record<
-    "back" | "pouredFor" | "shakeYours" | "more" | "moreForMood" | "stamp" | "copyLink" | "copied" | "inspectPhoto",
+    | "back"
+    | "pouredFor"
+    | "shakeYours"
+    | "riffOnThis"
+    | "more"
+    | "moreForMood"
+    | "moreSimilar"
+    | "stamp"
+    | "copyLink"
+    | "copied"
+    | "inspectPhoto",
     string
   >;
   footer: { disclaimer: string; credit: string; explore: string; studioLine: string };
@@ -259,6 +275,21 @@ export interface Dictionary {
     tastingNotePlaceholder: string;
     noteSaved: string;
     drawerStats: string;
+    ratingLabel: string;
+    ratingCleared: string;
+    pantryReadyDetail: string;
+    pantryReadyMocktail: string;
+    pantryMissingDetail: string;
+    pantryMarkOwned: string;
+    pantryMarkedToast: string;
+    nextBottleEyebrow: string;
+    nextBottleText: string;
+    nextBottleAdd: string;
+    copyShoppingList: string;
+    shoppingListCopied: string;
+    deletePoured: string;
+    deletePouredConfirm: string;
+    deletePouredDeleted: string;
   };
   surprise: {
     button: string;
@@ -281,6 +312,8 @@ export interface Dictionary {
     ingredientsShow: string;
     ingredientsHide: string;
     keyboardHint: string;
+    soundOn: string;
+    soundOff: string;
   };
   notFound: Record<"title" | "body" | "home", string>;
   error: Record<"title" | "body" | "retry", string>;
