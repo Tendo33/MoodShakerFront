@@ -59,7 +59,7 @@ export function MyBarButton({ label }: { label: string }) {
     <button
       type="button"
       onClick={() => openMyBarDrawer(favorites.length === 0 && poured.length > 0 ? "poured" : undefined)}
-      aria-label={label}
+      aria-label={totalBadge > 0 ? `${label} (${totalBadge})` : label}
       className="nav-link min-h-8 gap-1.5 px-2 text-[0.8125rem] sm:px-2.5 sm:text-sm"
     >
       <Wine className="size-3.5 shrink-0 sm:hidden" strokeWidth={1.75} aria-hidden />
@@ -135,14 +135,15 @@ export function MyBarDrawer({
       const drinks = payload?.ok ? payload.data.drinks : [];
       if (drinks.length === 0) return;
 
-      const byIngredient = new Map<string, string[]>();
+      const byIngredient = new Map<string, { label: string; uses: string[] }>();
       for (const drink of drinks) {
         for (const item of drink.ingredients) {
-          const key = item.name.trim();
-          if (!key) continue;
-          const entries = byIngredient.get(key) ?? [];
-          entries.push(`${drink.name}${item.amount ? ` (${item.amount})` : ""}`);
-          byIngredient.set(key, entries);
+          const display = item.name.trim();
+          if (!display) continue;
+          const normKey = display.toLowerCase();
+          const bucket = byIngredient.get(normKey) ?? { label: display, uses: [] };
+          bucket.uses.push(`${drink.name}${item.amount ? ` (${item.amount})` : ""}`);
+          byIngredient.set(normKey, bucket);
         }
       }
 
@@ -150,8 +151,8 @@ export function MyBarDrawer({
         locale === "cn"
           ? `MoodShaker 备料清单（${drinks.length} 款收藏）`
           : `MoodShaker Shopping List (${drinks.length} saved drinks)`;
-      const lines = Array.from(byIngredient.entries()).map(
-        ([name, uses]) => `• ${name} — ${uses.join(", ")}`,
+      const lines = Array.from(byIngredient.values()).map(
+        ({ label: ingName, uses }) => `• ${ingName} — ${uses.join(", ")}`,
       );
       await navigator.clipboard.writeText(`${header}\n${lines.join("\n")}`);
       toastManager.add({
@@ -159,7 +160,10 @@ export function MyBarDrawer({
         type: "success",
       });
     } catch {
-      // Clipboard or network restricted.
+      toastManager.add({
+        title: locale === "cn" ? "复制失败，请检查剪贴板或网络权限" : "Could not copy shopping list",
+        type: "error",
+      });
     } finally {
       setCopyingList(false);
     }

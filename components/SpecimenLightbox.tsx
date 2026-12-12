@@ -15,6 +15,7 @@ export function SpecimenLightbox({
   subtitle,
   mood,
   zoomLabel,
+  closeLabel,
 }: {
   src: string;
   alt: string;
@@ -35,7 +36,7 @@ export function SpecimenLightbox({
               data-no-print
               onClick={() => setOpen(true)}
               aria-label={zoomLabel}
-              className="absolute right-3.5 bottom-3.5 z-20 grid size-9 place-items-center rounded-full border border-ink/[0.06] bg-white/88 text-ink/80 shadow-xs backdrop-blur-md transition-[background-color,color,scale] duration-[var(--dur-feedback)] hover:bg-white hover:text-ink active:scale-95"
+              className="absolute right-3.5 bottom-3.5 z-20 grid size-9 place-items-center rounded-full border border-ink/[0.06] bg-white/88 text-ink/80 shadow-xs backdrop-blur-md transition-[background-color,color,scale] duration-[var(--dur-feedback)] hover:bg-white hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/30 focus-visible:ring-offset-2 active:scale-95"
             />
           }
         >
@@ -49,6 +50,7 @@ export function SpecimenLightbox({
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogPopup
           bottomStickOnMobile
+          closeProps={{ "aria-label": closeLabel }}
           className="max-w-[40rem] overflow-hidden rounded-[24px] border border-ink/[0.08] bg-white p-6 text-ink shadow-2xl"
         >
           <DialogHeader className="p-0 pb-4">

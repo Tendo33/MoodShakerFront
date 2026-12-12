@@ -111,6 +111,9 @@ async function postJson(
         throw new ProviderError(`Request timed out after ${timeoutMs}ms.`);
       }
       lastError = error;
+      if (attempt < policy.maxAttempts - 1) {
+        await delay(200);
+      }
     }
   }
 
