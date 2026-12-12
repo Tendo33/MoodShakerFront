@@ -4,7 +4,7 @@ import { EMPTY_DRAFT, STEPS, formatShakingClock, parseDraft } from "@/components
 
 describe("questionnaire draft helpers", () => {
   it("parses valid saved drafts and clamps step bounds", () => {
-    const ok = parseDraft(JSON.stringify({ step: 2, draft: { mood: "unwind", spirits: ["gin"], notes: "dry" } }));
+    const ok = parseDraft(JSON.stringify({ step: 2, draft: { mood: "unwind", spirits: ["gin", "not-a-spirit", 42], notes: "dry" } }));
     assert.deepEqual(ok, {
       step: 2,
       draft: { mood: "unwind", spirits: ["gin"], notes: "dry" },

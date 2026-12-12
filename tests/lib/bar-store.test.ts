@@ -90,6 +90,16 @@ describe("bar-store", () => {
     assert.equal(missing.status, "missing");
     assert.deepEqual(missing.missingSpirits, ["whiskey"]);
     assert.deepEqual(missing.specialtyModifiers, ["Campari", "Sweet Vermouth"]);
+
+    // Infused spirits, sparkling wine, and flavored liqueurs/bitters must NOT be swallowed by staples
+    const tricky = assessRecipePantry(
+      "gin",
+      ["Earl Grey Gin", "Sparkling Wine", "Coffee Liqueur", "Orange Bitters", "Sparkling Water"],
+      ["gin"],
+    );
+    assert.deepEqual(tricky.missingSpirits, ["sparkling"]);
+    assert.deepEqual(tricky.specialtyModifiers, ["Coffee Liqueur", "Orange Bitters"]);
+    assert.equal(tricky.status, "missing");
   });
 
   it("toggles and removes favorites and pantry spirits cleanly", () => {

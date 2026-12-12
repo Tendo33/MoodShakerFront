@@ -368,7 +368,10 @@ export function canMakeWithPantry(baseSpirit: BaseSpirit, pantry: readonly Stock
 }
 
 const PANTRY_STAPLES_RE =
-  /\b(ice|water|soda|club soda|sparkling|tonic|ginger beer|ginger ale|cola|lemon|lime|orange|grapefruit|mint|sugar|syrup|simple syrup|honey|salt|egg white|milk|cream|coffee|espresso|tea)\b|冰|水|苏打|汤力|姜汁|可乐|柠檬|青柠|橙|柚|薄荷|糖|蜂蜜|盐|蛋清|牛奶|奶油|咖啡|茶/i;
+  /\b(ice|water|soda|club soda|sparkling water|tonic|ginger beer|ginger ale|cola|lemon|lime|orange|grapefruit|mint|sugar|syrup|simple syrup|honey|salt|egg white|milk|cream|coffee|espresso|tea)\b|冰|水|苏打|汤力|姜汁|可乐|柠檬|青柠|橙|柚|薄荷|糖|蜂蜜|盐|蛋清|牛奶|奶油|咖啡|茶/i;
+
+const LIQUEUR_OR_BITTERS_RE =
+  /\b(liqueur|bitters|vermouth|campari|aperol|cointreau|triple sec|chartreuse|amaro|kahlua|baileys|cynar|maraschino|st-germain|absinthe|schnapps|curacao|curaçao|amaretto|frangelico|drambuie|benedictine|fernet)\b|利口酒|力娇酒|苦精|味美思|金巴利|阿佩罗|君度|苦艾酒|杏仁酒/i;
 
 const SPIRIT_MATCHERS: ReadonlyArray<{ spirit: StockableSpirit; pattern: RegExp }> = [
   { spirit: "gin", pattern: /\bgin\b|金酒|琴酒/i },
@@ -391,8 +394,9 @@ export interface RecipePantryAssessment {
 }
 
 /**
- * Ingredient-aware pantry assessment: checks base spirit AND distinguishes
- * common bar staples (citrus, ice, soda, syrups) from specialty spirits/modifiers.
+ * Ingredient-aware pantry assessment: checks stockable spirits and liqueurs/bitters
+ * BEFORE pantry staples so infused spirits (e.g. "Earl Grey Gin"), "Sparkling Wine",
+ * "Coffee Liqueur", or "Orange Bitters" are never misclassified as common staples.
  */
 export function assessRecipePantry(
   baseSpirit: BaseSpirit,
@@ -409,13 +413,18 @@ export function assessRecipePantry(
   const specialtyModifiers: string[] = [];
   for (const rawName of ingredientNames) {
     const name = rawName.trim();
-    if (!name || PANTRY_STAPLES_RE.test(name)) continue;
+    if (!name) continue;
     const matched = SPIRIT_MATCHERS.find((m) => m.pattern.test(name));
     if (matched) {
       if (!owned.has(matched.spirit)) missingSpirits.add(matched.spirit);
-    } else {
-      specialtyModifiers.push(name);
+      continue;
     }
+    if (LIQUEUR_OR_BITTERS_RE.test(name)) {
+      specialtyModifiers.push(name);
+      continue;
+    }
+    if (PANTRY_STAPLES_RE.test(name)) continue;
+    specialtyModifiers.push(name);
   }
 
   const missingList = Array.from(missingSpirits);

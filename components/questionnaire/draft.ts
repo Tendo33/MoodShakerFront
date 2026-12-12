@@ -1,6 +1,8 @@
 import type { Dictionary } from "@/lib/dictionaries";
 import type { Order } from "@/lib/domain/order";
-import type { Mood, StockableSpirit } from "@/lib/domain/vocabulary";
+import { STOCKABLE_SPIRITS, type Mood, type StockableSpirit } from "@/lib/domain/vocabulary";
+
+const VALID_SPIRITS = new Set<string>(STOCKABLE_SPIRITS);
 
 export type Labels = Pick<Dictionary, "questions" | "options" | "vocab" | "home" | "bar">;
 export type Draft = Partial<Omit<Order, "locale" | "spirits" | "notes">> & {
@@ -50,7 +52,9 @@ export function parseDraft(raw: string | null): SavedDraft | null {
       draft: {
         ...EMPTY_DRAFT,
         ...saved.draft,
-        spirits: Array.isArray(saved.draft.spirits) ? saved.draft.spirits : [],
+        spirits: Array.isArray(saved.draft.spirits)
+          ? saved.draft.spirits.filter((s: unknown): s is StockableSpirit => typeof s === "string" && VALID_SPIRITS.has(s))
+          : [],
         notes: typeof saved.draft.notes === "string" ? saved.draft.notes : "",
       },
       step,
