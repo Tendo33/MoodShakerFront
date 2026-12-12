@@ -59,7 +59,12 @@ test("every drawn check uses the feedback clock", () => {
   // One tick, one clock: the wait screen, the answer photographs and the
   // ingredient list draw the same path at the same speed, never on `turn` and
   // never on a duration invented at the call site.
-  for (const file of ["Questionnaire.tsx", "IngredientChecklist.tsx", "DrinkClient.tsx"]) {
+  for (const file of [
+    "questionnaire/Controls.tsx",
+    "questionnaire/ShakingStage.tsx",
+    "IngredientChecklist.tsx",
+    "DrinkClient.tsx",
+  ]) {
     const source = readFileSync(new URL(`../../components/${file}`, import.meta.url), "utf8");
     const lines = source.split("\n").filter((line) => line.includes("stroke-dashoffset") || line.includes("pathLength"));
     assert.ok(lines.length > 0, `${file} should still draw a check`);

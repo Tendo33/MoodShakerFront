@@ -366,3 +366,71 @@ export function canMakeWithPantry(baseSpirit: BaseSpirit, pantry: readonly Stock
   if (baseSpirit === "none") return true;
   return (pantry as readonly string[]).includes(baseSpirit);
 }
+
+const PANTRY_STAPLES_RE =
+  /\b(ice|water|soda|club soda|sparkling|tonic|ginger beer|ginger ale|cola|lemon|lime|orange|grapefruit|mint|sugar|syrup|simple syrup|honey|salt|egg white|milk|cream|coffee|espresso|tea)\b|冰|水|苏打|汤力|姜汁|可乐|柠檬|青柠|橙|柚|薄荷|糖|蜂蜜|盐|蛋清|牛奶|奶油|咖啡|茶/i;
+
+const SPIRIT_MATCHERS: ReadonlyArray<{ spirit: StockableSpirit; pattern: RegExp }> = [
+  { spirit: "gin", pattern: /\bgin\b|金酒|琴酒/i },
+  { spirit: "vodka", pattern: /\bvodka\b|伏特加/i },
+  { spirit: "rum", pattern: /\brum\b|朗姆/i },
+  { spirit: "whiskey", pattern: /\b(whiskey|whisky|bourbon|rye|scotch)\b|威士忌|波本|黑麦/i },
+  { spirit: "tequila", pattern: /\b(tequila|mezcal)\b|龙舌兰|梅斯卡尔/i },
+  { spirit: "brandy", pattern: /\b(brandy|cognac|armagnac|pisco)\b|白兰地|干邑/i },
+  {
+    spirit: "sparkling",
+    pattern: /\b(champagne|prosecco|cava|sparkling wine|wine|sake|sherry|port)\b|香槟|起泡酒|普罗塞克|清酒|雪莉|波特/i,
+  },
+];
+
+export interface RecipePantryAssessment {
+  status: "ready" | "almost" | "missing";
+  hasBaseSpirit: boolean;
+  missingSpirits: StockableSpirit[];
+  specialtyModifiers: string[];
+}
+
+/**
+ * Ingredient-aware pantry assessment: checks base spirit AND distinguishes
+ * common bar staples (citrus, ice, soda, syrups) from specialty spirits/modifiers.
+ */
+export function assessRecipePantry(
+  baseSpirit: BaseSpirit,
+  ingredientNames: readonly string[],
+  pantry: readonly StockableSpirit[],
+): RecipePantryAssessment {
+  const owned = new Set<string>(pantry);
+  const hasBaseSpirit = baseSpirit === "none" ? true : owned.has(baseSpirit);
+  const missingSpirits = new Set<StockableSpirit>();
+  if (baseSpirit !== "none" && baseSpirit !== "other" && !owned.has(baseSpirit)) {
+    missingSpirits.add(baseSpirit as StockableSpirit);
+  }
+
+  const specialtyModifiers: string[] = [];
+  for (const rawName of ingredientNames) {
+    const name = rawName.trim();
+    if (!name || PANTRY_STAPLES_RE.test(name)) continue;
+    const matched = SPIRIT_MATCHERS.find((m) => m.pattern.test(name));
+    if (matched) {
+      if (!owned.has(matched.spirit)) missingSpirits.add(matched.spirit);
+    } else {
+      specialtyModifiers.push(name);
+    }
+  }
+
+  const missingList = Array.from(missingSpirits);
+  const status: RecipePantryAssessment["status"] =
+    missingList.length === 0 && specialtyModifiers.length === 0
+      ? "ready"
+      : (missingList.length === 0 && specialtyModifiers.length <= 2) ||
+          (missingList.length === 1 && specialtyModifiers.length === 0)
+        ? "almost"
+        : "missing";
+
+  return {
+    status,
+    hasBaseSpirit,
+    missingSpirits: missingList,
+    specialtyModifiers,
+  };
+}

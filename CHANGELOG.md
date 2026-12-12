@@ -2,6 +2,14 @@
 
 All notable changes to MoodShaker are documented in this file.
 
+## [3.6.0] - 2026-12-12
+
+### Changed
+- **Modularized Questionnaire architecture**: split the 1,252-line `components/Questionnaire.tsx` monolith into cohesive modules under `components/questionnaire/` (`draft.ts`, `TastingBrief.tsx`, `Controls.tsx`, `ShakingStage.tsx`) with dedicated unit tests (`tests/lib/questionnaire-draft.test.ts`).
+
+### Added
+- **Ingredient-aware Pantry assessment**: added `assessRecipePantry` in `lib/bar-store.ts` distinguishing common bar staples from specialty spirits/modifiers (`ready` / `almost` / `missing` status) with full unit coverage.
+
 ## [3.5.1] - 2026-12-12
 
 ### Changed

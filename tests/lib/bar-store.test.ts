@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import {
+  assessRecipePantry,
   canMakeWithPantry,
   clearPantry,
   getBarBackupPayload,
@@ -71,6 +72,24 @@ describe("bar-store", () => {
     assert.equal(canMakeWithPantry("none", ["gin"]), true);
     assert.equal(canMakeWithPantry("gin", ["gin", "rum"]), true);
     assert.equal(canMakeWithPantry("whiskey", ["gin", "rum"]), false);
+  });
+
+  it("assesses recipe ingredients against pantry spirits and separates staples from modifiers", () => {
+    const negroni = assessRecipePantry("gin", ["London Dry Gin", "Campari", "Sweet Vermouth", "Orange peel"], ["gin"]);
+    assert.equal(negroni.status, "almost");
+    assert.equal(negroni.hasBaseSpirit, true);
+    assert.deepEqual(negroni.missingSpirits, []);
+    assert.deepEqual(negroni.specialtyModifiers, ["Campari", "Sweet Vermouth"]);
+
+    const gt = assessRecipePantry("gin", ["金酒", "汤力水", "青柠角"], ["gin"]);
+    assert.equal(gt.status, "ready");
+    assert.deepEqual(gt.missingSpirits, []);
+    assert.deepEqual(gt.specialtyModifiers, []);
+
+    const missing = assessRecipePantry("whiskey", ["Bourbon", "Campari", "Sweet Vermouth"], ["gin"]);
+    assert.equal(missing.status, "missing");
+    assert.deepEqual(missing.missingSpirits, ["whiskey"]);
+    assert.deepEqual(missing.specialtyModifiers, ["Campari", "Sweet Vermouth"]);
   });
 
   it("toggles and removes favorites and pantry spirits cleanly", () => {
