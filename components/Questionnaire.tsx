@@ -9,15 +9,15 @@ import { ArrowLeft, ArrowRight, Check, RotateCcw, Sparkles, Wine } from "lucide-
 import { Button } from "@/components/action-button";
 import { setPantrySpirits, usePantry } from "@/lib/bar-store";
 import {
-  callApi,
   ensureDrinkImageRequest,
   parseLastOrder,
   readLastOrderRaw,
   saveDrink,
   saveLastOrder,
   stashPouredDrink,
+  streamPourDrink,
+  type StreamPourStage,
 } from "@/lib/client";
-import type { DrinkView } from "@/lib/db/drinks";
 import { format } from "@/lib/dictionaries";
 import { MAX_NOTES_LENGTH } from "@/lib/domain/order";
 import {
@@ -163,6 +163,7 @@ function QuestionnaireForm({
   const [mountedStep, setMountedStep] = useState(initial?.step ?? 0);
   const [draft, setDraft] = useState<Draft>(initial?.draft ?? EMPTY_DRAFT);
   const [pouring, setPouring] = useState(false);
+  const [liveStage, setLiveStage] = useState<StreamPourStage | null>(null);
   const [poured, setPoured] = useState(false);
   const [showReceipt, setShowReceipt] = useState(false);
   const [printed, setPrinted] = useState<Printed | null>(null);
@@ -284,23 +285,28 @@ function QuestionnaireForm({
     setError(null);
     setDirection(null);
     setShowReceipt(false);
+    setLiveStage("validating");
     setPouring(true);
 
     const spirits = draft.strength === "none" ? [] : activeSpirits;
-    const result = await callApi<{ drink: DrinkView; editToken: string }>("/api/drinks", {
-      locale,
-      mood: draft.mood,
-      strength: draft.strength,
-      spirits,
-      skill: draft.skill,
-      style: draft.style,
-      notes: draft.notes,
-      ...(remixSource?.slug ? { remixFromSlug: remixSource.slug } : {}),
-    });
+    const result = await streamPourDrink(
+      {
+        locale,
+        mood: draft.mood,
+        strength: draft.strength,
+        spirits,
+        skill: draft.skill,
+        style: draft.style,
+        notes: draft.notes,
+        ...(remixSource?.slug ? { remixFromSlug: remixSource.slug } : {}),
+      },
+      { onStage: (stage) => setLiveStage(stage) },
+    );
 
     if (!result.ok) {
       submitting.current = false;
       setDirection(null);
+      setLiveStage(null);
       setPouring(false);
       setError(
         result.code === "RATE_LIMITED"
@@ -392,6 +398,7 @@ function QuestionnaireForm({
               mood={draft.mood}
               dict={t.shaking}
               done={poured}
+              liveStage={liveStage}
               showReceipt={showReceipt}
               printed={printed}
               order={{ title: t.order, rows: briefRows, step, total: STEPS.length, progress: progressText, mood: draft.mood }}

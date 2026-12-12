@@ -3,7 +3,6 @@ import "server-only";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { and, asc, desc, eq, gt, inArray, isNotNull, lt, or, sql } from "drizzle-orm";
 import {
-  buildSearchText,
   getPublishedCatalog,
   invalidatePublishedCatalog,
   queryPublishedCatalog,
@@ -271,7 +270,21 @@ export async function listPublishedDrinks(options: {
     : [];
   const spiritsList =
     options.spirits && options.spirits.length > 0 ? ["none", ...options.spirits] : null;
-  const needsMemoryFilter = tokens.length > 0 || sort !== "newest";
+  const escapeLike = (token: string) => token.replace(/[\\%_]/g, "\\$&");
+  const tokenClauses = tokens.map((token) => {
+    const pattern = `%${escapeLike(token)}%`;
+    return sql`(${drinks.recipe}::text || ' ' || ${drinks.baseSpirit} || ' ' || ${drinks.mood} || ' ' || ${drinks.alcoholLevel}) ILIKE ${pattern} ESCAPE '\\'`;
+  });
+
+  const strengthOrderExpr = sql<number>`CASE ${drinks.alcoholLevel} WHEN 'none' THEN 0 WHEN 'low' THEN 1 WHEN 'medium' THEN 2 WHEN 'high' THEN 3 ELSE 2 END`;
+  const orderByClauses =
+    sort === "light"
+      ? [asc(strengthOrderExpr), desc(drinks.publishedAt), desc(drinks.id)]
+      : sort === "strong"
+        ? [desc(strengthOrderExpr), desc(drinks.publishedAt), desc(drinks.id)]
+        : backwards
+          ? [asc(drinks.publishedAt), asc(drinks.id)]
+          : [desc(drinks.publishedAt), desc(drinks.id)];
 
   const rows = await getDb()
     .select()
@@ -285,6 +298,7 @@ export async function listPublishedDrinks(options: {
         spiritsList ? inArray(drinks.baseSpirit, spiritsList) : undefined,
         // Containment on the jsonb array, served by the GIN index.
         options.flavor ? sql`${drinks.flavorProfiles} @> ${JSON.stringify([options.flavor])}::jsonb` : undefined,
+        ...tokenClauses,
         at
           ? backwards
             ? or(
@@ -298,29 +312,8 @@ export async function listPublishedDrinks(options: {
           : undefined,
       ),
     )
-    .orderBy(...(backwards ? [asc(drinks.publishedAt), asc(drinks.id)] : [desc(drinks.publishedAt), desc(drinks.id)]))
-    .limit(needsMemoryFilter ? 500 : limit + 1);
-
-  if (needsMemoryFilter) {
-    const filtered =
-      tokens.length > 0
-        ? rows.filter((row) => {
-            const hay = buildSearchText(row);
-            return tokens.every((token) => hay.includes(token));
-          })
-        : rows;
-    if (sort === "light" || sort === "strong") {
-      const rank: Record<string, number> = { none: 0, low: 1, medium: 2, high: 3 };
-      const dir = sort === "light" ? 1 : -1;
-      filtered.sort((a, b) => ((rank[a.alcoholLevel] ?? 2) - (rank[b.alcoholLevel] ?? 2)) * dir);
-    }
-    return {
-      drinks: filtered.slice(0, limit),
-      nextCursor: null,
-      prevCursor: null,
-      total: filtered.length,
-    };
-  }
+    .orderBy(...orderByClauses)
+    .limit(limit + 1);
 
   const more = rows.length > limit;
   const page = backwards ? rows.slice(0, limit).reverse() : rows.slice(0, limit);
@@ -329,13 +322,13 @@ export async function listPublishedDrinks(options: {
   return {
     drinks: page,
     // Having walked back from a cursor, the row we came from is still ahead.
-    nextCursor: backwards || more ? encodeCursor(page[page.length - 1], "next") : null,
+    nextCursor: sort === "newest" && (backwards || more) ? encodeCursor(page[page.length - 1], "next") : null,
     // Anything arrived at from a cursor has pages behind it, unless paging back ran out.
-    prevCursor: at && (!backwards || more) ? encodeCursor(page[0], "prev") : null,
+    prevCursor: sort === "newest" && at && (!backwards || more) ? encodeCursor(page[0], "prev") : null,
   };
 }
 
-/** Multi-axis taste similarity over the published catalog (cached O(N), Postgres fallback). */
+/** Multi-axis taste similarity over the published catalog (cached O(N), Postgres candidate fallback). */
 export async function findSimilarPublishedDrinks(
   source: DrinkRow,
   limit = 4,
@@ -344,12 +337,22 @@ export async function findSimilarPublishedDrinks(
   if (catalog) {
     return rankSimilarDrinks(source, catalog.sorted, limit);
   }
+  const flavorArray = source.flavorProfiles.length > 0 ? source.flavorProfiles : null;
   const rows = await getDb()
     .select()
     .from(drinks)
-    .where(isNotNull(drinks.publishedAt))
+    .where(
+      and(
+        isNotNull(drinks.publishedAt),
+        or(
+          eq(drinks.baseSpirit, source.baseSpirit),
+          eq(drinks.mood, source.mood),
+          flavorArray ? sql`${drinks.flavorProfiles} ?| ARRAY[${sql.join(flavorArray.map((f) => sql`${f}`), sql`, `)}]::text[]` : undefined,
+        ),
+      ),
+    )
     .orderBy(desc(drinks.publishedAt), desc(drinks.id))
-    .limit(48);
+    .limit(180);
   return rankSimilarDrinks(source, rows, limit);
 }
 

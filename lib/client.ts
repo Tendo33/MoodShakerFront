@@ -228,3 +228,96 @@ export async function callApi<T>(
     return { ok: false, code: "NETWORK", status: 0 };
   }
 }
+
+export type StreamPourStage = "validating" | "drafting" | "repairing" | "saving";
+
+/**
+ * Streams a pour over POST-SSE (`/api/drinks/stream`) and reports real server stage
+ * transitions via `onStage`. Falls back seamlessly to JSON `POST /api/drinks` if the
+ * server responds with JSON or streaming is unavailable.
+ */
+export async function streamPourDrink(
+  body: unknown,
+  options?: { onStage?: (stage: StreamPourStage, attempt?: number) => void },
+): Promise<{ ok: true; data: { drink: DrinkView; editToken: string } } | { ok: false; code: string; status: number }> {
+  try {
+    const response = await fetch("/api/drinks/stream", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
+      body: JSON.stringify(body),
+    });
+
+    const contentType = response.headers.get("content-type") ?? "";
+    if (!response.ok || !contentType.includes("text/event-stream") || !response.body) {
+      const payload = (await response.json().catch(() => null)) as
+        | { ok: true; data: { drink: DrinkView; editToken: string } }
+        | { ok: false; error: { code: string } }
+        | null;
+      if (payload?.ok) return { ok: true, data: payload.data };
+      return { ok: false, code: payload?.error?.code ?? "INTERNAL", status: response.status };
+    }
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    let finalResult:
+      | { ok: true; data: { drink: DrinkView; editToken: string } }
+      | { ok: false; code: string; status: number }
+      | null = null;
+
+    const processFrame = (frame: string) => {
+      let eventName = "message";
+      const dataLines: string[] = [];
+      for (const rawLine of frame.split("\n")) {
+        const line = rawLine.replace(/\r$/, "");
+        if (!line || line.startsWith(":")) continue;
+        if (line.startsWith("event:")) eventName = line.slice(6).trim();
+        else if (line.startsWith("data:")) dataLines.push(line.slice(5).trim());
+      }
+      if (dataLines.length === 0) return;
+      try {
+        const parsed = JSON.parse(dataLines.join("\n")) as Record<string, unknown>;
+        if (eventName === "stage" && typeof parsed.stage === "string") {
+          options?.onStage?.(
+            parsed.stage as StreamPourStage,
+            typeof parsed.attempt === "number" ? parsed.attempt : undefined,
+          );
+        } else if (eventName === "complete" && parsed.drink && typeof parsed.editToken === "string") {
+          finalResult = {
+            ok: true,
+            data: { drink: parsed.drink as DrinkView, editToken: parsed.editToken },
+          };
+        } else if (eventName === "error") {
+          finalResult = {
+            ok: false,
+            code: typeof parsed.code === "string" ? parsed.code : "INTERNAL",
+            status: 502,
+          };
+        }
+      } catch {
+        // Ignore malformed SSE frame
+      }
+    };
+
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (value) {
+        buffer += decoder.decode(value, { stream: true });
+        let sep = buffer.indexOf("\n\n");
+        while (sep !== -1) {
+          processFrame(buffer.slice(0, sep));
+          buffer = buffer.slice(sep + 2);
+          sep = buffer.indexOf("\n\n");
+        }
+      }
+      if (done) {
+        if (buffer.trim()) processFrame(buffer);
+        break;
+      }
+    }
+
+    return finalResult ?? { ok: false, code: "NETWORK", status: 0 };
+  } catch {
+    return { ok: false, code: "NETWORK", status: 0 };
+  }
+}

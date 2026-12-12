@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { MotionImage } from "@/components/MotionImage";
 import { PourProgress } from "@/components/PourProgress";
+import type { StreamPourStage } from "@/lib/client";
 import type { Mood } from "@/lib/domain/vocabulary";
 import { MOOD_DOTS } from "@/lib/moods";
 import {
@@ -24,10 +25,18 @@ import { TastingBrief } from "./TastingBrief";
 
 const LINE_STARTS = [0, 6, 16, 30];
 
+const STAGE_TO_STEP: Record<StreamPourStage, number> = {
+  validating: 0,
+  drafting: 1,
+  repairing: 2,
+  saving: 3,
+};
+
 export function ShakingStage({
   mood,
   dict,
   done,
+  liveStage = null,
   showReceipt,
   printed,
   order,
@@ -35,6 +44,7 @@ export function ShakingStage({
   mood: Mood;
   dict: Labels["questions"]["shaking"];
   done: boolean;
+  liveStage?: StreamPourStage | null;
   showReceipt: boolean;
   printed: Printed | null;
   order: { title: string; rows: BriefRow[]; step: number; total: number; progress: string; mood: Mood };
@@ -47,7 +57,14 @@ export function ShakingStage({
     return () => window.clearInterval(timer);
   }, [done]);
 
-  const active = done ? dict.lines.length : LINE_STARTS.filter((s) => s <= elapsed).length - 1;
+  const timerStep = Math.max(0, LINE_STARTS.filter((s) => s <= elapsed).length - 1);
+  const stageStep = liveStage ? STAGE_TO_STEP[liveStage] : 0;
+  // Real server stage leads progression; during long LLM drafting, timer gently steps up to index 2 max
+  const active = done
+    ? dict.lines.length
+    : liveStage
+      ? Math.min(dict.lines.length - 1, Math.max(stageStep, liveStage === "drafting" ? Math.min(2, timerStep) : stageStep))
+      : timerStep;
   const moodDotHex = MOOD_DOTS[mood];
 
   return (

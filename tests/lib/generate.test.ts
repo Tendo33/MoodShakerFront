@@ -41,9 +41,13 @@ describe("generateRecipe", () => {
   it("repairs once, feeding the validation issues back", async () => {
     const broken = { ...sampleDraft, baseSpirit: "absinthe" };
     const { chat, calls } = scripted(JSON.stringify(broken), JSON.stringify(sampleDraft));
-    const recipe = await generateRecipe(order, chat);
+    const stages: string[] = [];
+    const recipe = await generateRecipe(order, chat, null, {
+      onStage: (stage, attempt) => stages.push(`${stage}:${attempt}`),
+    });
     assert.equal(recipe.baseSpirit, "gin");
     assert.equal(calls.length, 2);
+    assert.deepEqual(stages, ["drafting:1", "validating:1", "repairing:2", "validating:2"]);
     const repair = calls[1].messages.at(-1)!;
     assert.equal(repair.role, "user");
     assert.match(repair.content, /baseSpirit/);

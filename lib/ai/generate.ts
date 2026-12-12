@@ -58,10 +58,13 @@ export function parseCompletion(content: string): unknown {
   }
 }
 
+export type PourStage = "validating" | "drafting" | "repairing" | "saving";
+
 export async function generateRecipe(
   order: Order,
   chat: ChatFn,
   remix?: RemixContext | null,
+  hooks?: { onStage?: (stage: "drafting" | "validating" | "repairing", attempt: number) => void },
 ): Promise<Recipe> {
   const messages: ChatMessage[] = [
     { role: "system", content: buildSystemPrompt(order.style) },
@@ -71,7 +74,9 @@ export async function generateRecipe(
   let issues = "";
 
   for (let call = 1; call <= MAX_CALLS; call += 1) {
+    hooks?.onStage?.(call === 1 ? "drafting" : "repairing", call);
     const content = await chat({ messages, jsonSchema });
+    hooks?.onStage?.("validating", call);
     const payload = parseCompletion(content);
 
     if (payload === null) {
