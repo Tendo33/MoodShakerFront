@@ -330,6 +330,7 @@ export const cn: Dictionary = {
     ratingLabel: "个人评分",
     ratingCleared: "已清除评分",
     pantryReadyDetail: "家庭酒柜已有{spirit} · 可直接开调",
+    pantryAlsoNeeds: "另需 {items}",
     pantryReadyMocktail: "无酒精特调 · 家里常备原料即可开调",
     pantryMissingDetail: "需要一瓶{spirit}",
     pantryMarkOwned: "标记家里已有",

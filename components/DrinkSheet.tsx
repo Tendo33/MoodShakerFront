@@ -217,6 +217,9 @@ export function DrinkSheet({
               <PantryStatusBar
                 baseSpirit={recipe.baseSpirit}
                 spiritLabel={spirit ?? vocab.spirits[recipe.baseSpirit]}
+                ingredientNames={recipe.ingredients.map((item) => item.name)}
+                spiritLabels={vocab.spirits}
+                locale={locale}
                 labels={dict.bar}
               />
             </motion.div>

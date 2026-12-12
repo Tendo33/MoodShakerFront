@@ -278,6 +278,7 @@ export interface Dictionary {
     ratingLabel: string;
     ratingCleared: string;
     pantryReadyDetail: string;
+    pantryAlsoNeeds: string;
     pantryReadyMocktail: string;
     pantryMissingDetail: string;
     pantryMarkOwned: string;

@@ -330,6 +330,7 @@ export const en: Dictionary = {
     ratingLabel: "Personal rating",
     ratingCleared: "Rating cleared",
     pantryReadyDetail: "{spirit} is in your pantry · Ready to mix",
+    pantryAlsoNeeds: "Also needs {items}",
     pantryReadyMocktail: "Zero-proof · Ready to mix at home",
     pantryMissingDetail: "Calls for {spirit}",
     pantryMarkOwned: "I have this",
