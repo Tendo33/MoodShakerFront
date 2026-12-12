@@ -7,7 +7,7 @@
 <h3>回答四个问题，拿到一杯属于今晚的酒——中英双语 AI 调酒师，输出校验配方、酒的照片与可带走的酒单卡。</h3>
 
 <p>
-  <a href="package.json"><img src="https://img.shields.io/badge/Version-3.0.0-F59E0B?style=flat&labelColor=0D1117" alt="Version 3.0.0" /></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Version-3.5.1-F59E0B?style=flat&labelColor=0D1117" alt="Version 3.5.1" /></a>
   <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-16-1F2937?style=flat&labelColor=0D1117&logo=nextdotjs&logoColor=E5E7EB" alt="Next.js 16" /></a>
   <a href="https://www.postgresql.org/"><img src="https://img.shields.io/badge/PostgreSQL-Drizzle-1F2937?style=flat&labelColor=0D1117&logo=postgresql&logoColor=E5E7EB" alt="PostgreSQL + Drizzle" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-1F2937?style=flat&labelColor=0D1117" alt="MIT License" /></a>

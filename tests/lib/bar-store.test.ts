@@ -1,0 +1,167 @@
+import assert from "node:assert/strict";
+import { afterEach, beforeEach, describe, it } from "node:test";
+import {
+  canMakeWithPantry,
+  clearPantry,
+  getBarBackupPayload,
+  mergeBarBackupPayload,
+  recordDrinkMade,
+  removeFavorite,
+  saveTastingNote,
+  saveTastingRating,
+  setPantrySpirits,
+  toggleFavorite,
+  togglePantrySpirit,
+} from "@/lib/bar-store";
+
+class MemoryStorage implements Storage {
+  private map = new Map<string, string>();
+  get length(): number {
+    return this.map.size;
+  }
+  clear(): void {
+    this.map.clear();
+  }
+  getItem(key: string): string | null {
+    return this.map.get(key) ?? null;
+  }
+  key(index: number): string | null {
+    return Array.from(this.map.keys())[index] ?? null;
+  }
+  removeItem(key: string): void {
+    this.map.delete(key);
+  }
+  setItem(key: string, value: string): void {
+    this.map.set(key, String(value));
+  }
+}
+
+const origLocalStorage = globalThis.localStorage;
+const origWindow = globalThis.window;
+
+beforeEach(() => {
+  const storage = new MemoryStorage();
+  Object.defineProperty(globalThis, "localStorage", { value: storage, configurable: true, writable: true });
+  Object.defineProperty(globalThis, "window", {
+    value: { dispatchEvent: () => true },
+    configurable: true,
+    writable: true,
+  });
+  clearPantry();
+});
+
+afterEach(() => {
+  Object.defineProperty(globalThis, "localStorage", { value: origLocalStorage, configurable: true, writable: true });
+  Object.defineProperty(globalThis, "window", { value: origWindow, configurable: true, writable: true });
+});
+
+describe("bar-store", () => {
+  it("evaluates canMakeWithPantry across spirits and mocktails", () => {
+    assert.equal(canMakeWithPantry("gin", []), false);
+    assert.equal(canMakeWithPantry("none", []), false);
+    assert.equal(canMakeWithPantry("none", ["gin"]), true);
+    assert.equal(canMakeWithPantry("gin", ["gin", "rum"]), true);
+    assert.equal(canMakeWithPantry("whiskey", ["gin", "rum"]), false);
+  });
+
+  it("toggles and removes favorites and pantry spirits cleanly", () => {
+    const negroni = {
+      slug: "negroni",
+      name: "Negroni",
+      mood: "unwind" as const,
+      baseSpirit: "gin" as const,
+      alcoholLevel: "high" as const,
+      imageUrl: "/negroni.webp",
+    };
+    const added = toggleFavorite(negroni);
+    assert.equal(added, true);
+    assert.equal(getBarBackupPayload().favorites.length, 1);
+
+    const removed = toggleFavorite(negroni);
+    assert.equal(removed, false);
+    assert.equal(getBarBackupPayload().favorites.length, 0);
+
+    toggleFavorite({
+      slug: "gin-tonic",
+      name: "Gin & Tonic",
+      mood: "celebrate",
+      baseSpirit: "gin",
+      alcoholLevel: "low",
+      imageUrl: "/gt.webp",
+    });
+    removeFavorite("gin-tonic");
+    assert.equal(getBarBackupPayload().favorites.length, 0);
+
+    togglePantrySpirit("gin");
+    togglePantrySpirit("rum");
+    assert.deepEqual(getBarBackupPayload().pantry, ["gin", "rum"]);
+    setPantrySpirits(["whiskey"]);
+    assert.deepEqual(getBarBackupPayload().pantry, ["whiskey"]);
+    clearPantry();
+    assert.deepEqual(getBarBackupPayload().pantry, []);
+  });
+
+  it("records tasting counts, trims notes, clamps ratings, and merges backups without duplicates", () => {
+    assert.equal(recordDrinkMade("slug:negroni"), 1);
+    assert.equal(recordDrinkMade("slug:negroni"), 2);
+    saveTastingNote("slug:negroni", "  Extra orange peel  ");
+    saveTastingRating("slug:negroni", 4.6);
+
+    const snap = getBarBackupPayload();
+    assert.equal(snap.tastingLog["slug:negroni"]?.madeCount, 2);
+    assert.equal(snap.tastingLog["slug:negroni"]?.note, "Extra orange peel");
+    assert.equal(snap.tastingLog["slug:negroni"]?.rating, 5);
+
+    // Invalid rating clears rating while preserving madeCount/note
+    saveTastingRating("slug:negroni", 9);
+    assert.equal(getBarBackupPayload().tastingLog["slug:negroni"]?.rating, undefined);
+
+    // Empty entry with zero count/note/rating is pruned
+    saveTastingNote("slug:empty", "temp");
+    saveTastingNote("slug:empty", "   ");
+    assert.equal(getBarBackupPayload().tastingLog["slug:empty"], undefined);
+
+    // Backup merge deduplicates favorites and filters invalid spirits
+    toggleFavorite({
+      slug: "negroni",
+      name: "Negroni",
+      mood: "unwind",
+      baseSpirit: "gin",
+      alcoholLevel: "high",
+      imageUrl: "/negroni.webp",
+    });
+    const mergedCount = mergeBarBackupPayload({
+      favorites: [
+        {
+          slug: "negroni",
+          name: "Negroni",
+          mood: "unwind",
+          baseSpirit: "gin",
+          alcoholLevel: "high",
+          imageUrl: "/negroni.webp",
+          savedAt: "2026-01-01",
+        },
+        {
+          slug: "martini",
+          name: "Martini",
+          mood: "reflect",
+          baseSpirit: "gin",
+          alcoholLevel: "high",
+          imageUrl: "/martini.webp",
+          savedAt: "2026-01-02",
+        },
+      ],
+      pantry: ["gin", "rum"],
+      tastingLog: {
+        "slug:negroni": { madeCount: 99 },
+        "slug:martini": { madeCount: 1, rating: 4 },
+      },
+    });
+    assert.equal(mergedCount, 4); // 1 new favorite + 2 pantry + 1 new log entry
+    const after = getBarBackupPayload();
+    assert.equal(after.favorites.length, 2);
+    assert.deepEqual(after.pantry, ["gin", "rum"]);
+    assert.equal(after.tastingLog["slug:negroni"]?.madeCount, 2); // existing entry preserved
+    assert.equal(after.tastingLog["slug:martini"]?.rating, 4);
+  });
+});

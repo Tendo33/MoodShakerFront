@@ -2,13 +2,18 @@
 
 import * as motion from "motion/react-client";
 import { AnimatePresence, useReducedMotion } from "motion/react";
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { ArrowDown, ArrowRight, ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/action-button";
-import { SurpriseModal } from "@/components/SurpriseModal";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "@/components/ui/tooltip";
+
+const SurpriseModal = dynamic(
+  () => import("@/components/SurpriseModal").then((mod) => mod.SurpriseModal),
+  { ssr: false },
+);
 import { format, type Dictionary } from "@/lib/dictionaries";
 import { MOODS, type AlcoholLevel, type BaseSpirit, type Mood } from "@/lib/domain/vocabulary";
 import { localizePath, type Locale } from "@/lib/i18n";

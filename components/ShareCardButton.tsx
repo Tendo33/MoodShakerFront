@@ -10,7 +10,6 @@ import type { Dictionary } from "@/lib/dictionaries";
 import type { RecipeView } from "@/lib/domain/recipe";
 import type { Mood } from "@/lib/domain/vocabulary";
 import { DUR, EASE_OUT, notice } from "@/lib/motion";
-import { deliverCard, renderShareCard } from "@/lib/share-card";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -47,6 +46,7 @@ export function ShareCardButton({ recipe, imageUrl, mood, slug, dict }: Props) {
     setBusy(true);
     setError(false);
     try {
+      const { renderShareCard } = await import("@/lib/share-card");
       const publicUrl = `${window.location.host}${window.location.pathname}`;
       const blob = await renderShareCard(recipe, imageUrl, mood, dict, publicUrl);
       setCard({
@@ -67,6 +67,7 @@ export function ShareCardButton({ recipe, imageUrl, mood, slug, dict }: Props) {
     if (!card) return;
     setError(false);
     try {
+      const { deliverCard } = await import("@/lib/share-card");
       const delivered = await deliverCard(card.blob, card.filename, card.title);
       if (delivered) {
         setSavedFlash(true);

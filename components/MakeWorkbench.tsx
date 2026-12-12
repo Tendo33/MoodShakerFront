@@ -1,11 +1,15 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import NumberFlow from "@number-flow/react";
 import { Check, Star, Wine } from "lucide-react";
-import { GuidedMixMode } from "@/components/GuidedMixMode";
 import { IngredientChecklist } from "@/components/IngredientChecklist";
+
+const GuidedMixMode = dynamic(
+  () => import("@/components/GuidedMixMode").then((mod) => mod.GuidedMixMode),
+);
 import { MethodSteps } from "@/components/MethodSteps";
 import { toastManager } from "@/components/ui/toast";
 import { recordDrinkMade, saveTastingNote, saveTastingRating, useTastingLog } from "@/lib/bar-store";
