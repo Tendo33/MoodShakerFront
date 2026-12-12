@@ -12,7 +12,6 @@ import { Tooltip, TooltipPopup, TooltipTrigger } from "@/components/ui/tooltip";
 
 const SurpriseModal = dynamic(
   () => import("@/components/SurpriseModal").then((mod) => mod.SurpriseModal),
-  { ssr: false },
 );
 import { format, type Dictionary } from "@/lib/dictionaries";
 import { MOODS, type AlcoholLevel, type BaseSpirit, type Mood } from "@/lib/domain/vocabulary";

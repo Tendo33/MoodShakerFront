@@ -47,7 +47,16 @@ beforeEach(() => {
     configurable: true,
     writable: true,
   });
+  // Flush module-level snapshot caches cleanly between tests
   clearPantry();
+  for (const fav of getBarBackupPayload().favorites) {
+    removeFavorite(fav.slug);
+  }
+  for (const key of Object.keys(getBarBackupPayload().tastingLog)) {
+    saveTastingNote(key, "");
+    saveTastingRating(key, undefined);
+  }
+  storage.clear();
 });
 
 afterEach(() => {
