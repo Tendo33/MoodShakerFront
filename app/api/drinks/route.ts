@@ -34,7 +34,7 @@ export async function POST(request: Request) {
     const { drink, editToken } = await createDrink(parsed.data, recipe);
 
     log.info("Drink poured", { drinkId: drink.id, durationMs: Date.now() - startedAt });
-    return ok({ drink, editToken }, { headers });
+    return ok({ drink, editToken }, { headers, requestId });
   } catch (error) {
     log.error("Pour failed", { error, durationMs: Date.now() - startedAt });
     if (error instanceof ProviderError) return fail("PROVIDER_FAILED", 502, requestId);

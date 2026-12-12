@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { CatalogSort } from "@/lib/db/catalog-cache";
 import { getPublishedCatalog } from "@/lib/db/catalog-cache";
 import { getPublishedDrinksBySlugs, listPublishedDrinks } from "@/lib/db/drinks";
@@ -90,7 +91,6 @@ export async function GET(request: Request) {
     let total: number;
     let pantryInsight: PantryInsight | undefined;
 
-    const catalog = await getPublishedCatalog();
     if (requestedSlugs) {
       const matched = await getPublishedDrinksBySlugs(requestedSlugs);
       summaries = matched.map((row) => summarize(row, locale));
@@ -110,6 +110,7 @@ export async function GET(request: Request) {
       total = page.total ?? summaries.length;
     }
 
+    const catalog = await getPublishedCatalog();
     if (wantPantryInsight) {
       const pool = catalog ? catalog.sorted : (await listPublishedDrinks({ limit: 200 })).drinks;
       pantryInsight = computePantryInsight(pool, pantryOwned);
@@ -121,15 +122,21 @@ export async function GET(request: Request) {
       ...(pantryInsight ? { pantryInsight } : {}),
     };
 
-    return Response.json(
-      { ok: true, data },
-      {
-        status: 200,
-        headers: {
-          "Cache-Control": "public, max-age=15, stale-while-revalidate=60",
-        },
-      },
-    );
+    const headers: Record<string, string> = {
+      "Cache-Control": "public, max-age=15, stale-while-revalidate=60",
+      Vary: "Accept-Encoding",
+    };
+
+    if (catalog) {
+      const tagSeed = `${catalog.loadedAt}:${locale}:${url.search}:${total}:${summaries.map((d) => d.slug).join(",")}`;
+      const etag = `W/"${createHash("sha256").update(tagSeed).digest("base64url").slice(0, 16)}"`;
+      headers.ETag = etag;
+      if (request.headers.get("if-none-match") === etag) {
+        return new Response(null, { status: 304, headers });
+      }
+    }
+
+    return Response.json({ ok: true, data }, { status: 200, headers });
   } catch (error) {
     logger("catalog", { requestId }).error("Catalog query failed", { error });
     return fail("INTERNAL", 500, requestId);

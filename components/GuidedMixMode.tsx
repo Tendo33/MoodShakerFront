@@ -163,15 +163,24 @@ export function GuidedMixMode({
   useEffect(() => {
     if (!open || typeof navigator === "undefined" || !("wakeLock" in navigator)) return;
     let live = true;
-    void navigator.wakeLock
-      .request("screen")
-      .then((sentinel) => {
-        if (!live) return sentinel.release();
-        sentinelRef.current = sentinel;
-      })
-      .catch(() => undefined);
+    const acquire = () => {
+      if (!live || document.visibilityState !== "visible") return;
+      void navigator.wakeLock
+        .request("screen")
+        .then((sentinel) => {
+          if (!live) return sentinel.release();
+          sentinelRef.current = sentinel;
+        })
+        .catch(() => undefined);
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") acquire();
+    };
+    acquire();
+    document.addEventListener("visibilitychange", onVisibilityChange);
     return () => {
       live = false;
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       void sentinelRef.current?.release().catch(() => undefined);
       sentinelRef.current = null;
     };

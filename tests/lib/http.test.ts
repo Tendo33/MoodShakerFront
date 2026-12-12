@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { getClientIp, isSameOrigin, readJson } from "@/lib/http";
+import { fail, getClientIp, isSameOrigin, ok, readJson } from "@/lib/http";
 import { localeFromAcceptLanguage, localizePath } from "@/lib/i18n";
 import { serializeJsonLd, toIsoDuration } from "@/lib/seo";
 
@@ -91,5 +91,29 @@ describe("readJson", () => {
       body: "{bad",
     });
     assert.equal(await readJson(broken), null);
+
+    // Chunked stream exceeding MAX_JSON_BYTES without Content-Length is aborted early.
+    const streamedHuge = new Request("https://moodshaker.de/api/test", {
+      method: "POST",
+      duplex: "half",
+      body: new ReadableStream({
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode(`{"a":"${"z".repeat(20_000)}`));
+          controller.enqueue(new TextEncoder().encode(`${"z".repeat(20_000)}"}`));
+          controller.close();
+        },
+      }),
+    } as RequestInit);
+    assert.equal(await readJson(streamedHuge), null);
+  });
+
+  it("attaches X-Request-Id and Cache-Control: no-store headers on API responses", () => {
+    const errRes = fail("RATE_LIMITED", 429, "req12345");
+    assert.equal(errRes.headers.get("x-request-id"), "req12345");
+    assert.equal(errRes.headers.get("cache-control"), "no-store");
+
+    const okRes = ok({ ready: true }, { requestId: "req67890" });
+    assert.equal(okRes.headers.get("x-request-id"), "req67890");
+    assert.equal(okRes.headers.get("cache-control"), "no-store");
   });
 });

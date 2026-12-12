@@ -22,8 +22,10 @@ export function createRequestId(): string {
   return randomUUID().replaceAll("-", "").slice(0, 16);
 }
 
-export function ok<T>(data: T, init?: { headers?: HeadersInit }) {
-  return Response.json({ ok: true, data }, { status: 200, headers: noStore(init?.headers) });
+export function ok<T>(data: T, init?: { headers?: HeadersInit; requestId?: string }) {
+  const headers = noStore(init?.headers);
+  if (init?.requestId) headers.set("X-Request-Id", init.requestId);
+  return Response.json({ ok: true, data }, { status: 200, headers });
 }
 
 export function fail(
@@ -32,9 +34,11 @@ export function fail(
   requestId: string,
   headers?: HeadersInit,
 ) {
+  const merged = noStore(headers);
+  merged.set("X-Request-Id", requestId);
   return Response.json(
     { ok: false, error: { code, requestId } },
-    { status, headers: noStore(headers) },
+    { status, headers: merged },
   );
 }
 
@@ -108,9 +112,30 @@ export async function readJson(request: Request): Promise<unknown> {
   if (Number.isFinite(declared) && declared > MAX_JSON_BYTES) return null;
 
   try {
-    const text = await request.text();
-    if (Buffer.byteLength(text, "utf8") > MAX_JSON_BYTES) return null;
-    return JSON.parse(text);
+    if (!request.body) {
+      const text = await request.text();
+      if (Buffer.byteLength(text, "utf8") > MAX_JSON_BYTES) return null;
+      return JSON.parse(text);
+    }
+
+    const reader = request.body.getReader();
+    const chunks: Uint8Array[] = [];
+    let total = 0;
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+      total += value.byteLength;
+      if (total > MAX_JSON_BYTES) {
+        await reader.cancel().catch(() => undefined);
+        return null;
+      }
+      chunks.push(value);
+    }
+
+    const merged = Buffer.concat(chunks, total);
+    return JSON.parse(merged.toString("utf8"));
   } catch {
     return null;
   }

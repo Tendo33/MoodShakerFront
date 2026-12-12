@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowRight, Compass, Loader2, Search, Sparkles, Wine, X } from "lucide-react";
 import { MoodWheelIcon } from "@/components/BrandMark";
 import { Dialog, DialogPopup } from "@/components/ui/dialog";
@@ -62,6 +62,13 @@ interface PaletteEntry {
  * Never renders a Dialog itself — dispatches `OPEN_SEARCH_EVENT` to the single
  * `<HeaderCommandPalette>` mounted once in `SiteHeader`.
  */
+const noopSubscribe = () => () => {};
+const getShortcutHint = () =>
+  typeof navigator !== "undefined" && !/Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent)
+    ? "Ctrl K"
+    : "⌘K";
+const getServerShortcutHint = () => "⌘K";
+
 export function HeaderSearchTrigger({
   locale,
   dict,
@@ -73,6 +80,7 @@ export function HeaderSearchTrigger({
 }) {
   const pathname = usePathname() || "";
   const router = useRouter();
+  const shortcutHint = useSyncExternalStore(noopSubscribe, getShortcutHint, getServerShortcutHint);
   const isHome = pathname === `/${locale}` || pathname === `/${locale}/`;
 
   const jumpRandomMood = () => {
@@ -109,13 +117,13 @@ export function HeaderSearchTrigger({
       <button
         type="button"
         onClick={openCommandPalette}
-        className="flex min-w-0 flex-1 items-center gap-2 text-left text-[0.8125rem] text-note outline-none"
+        className="flex min-w-0 flex-1 items-center gap-2 rounded-full py-0.5 text-left text-[0.8125rem] text-note focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink/25 focus-visible:ring-offset-1"
       >
         <Search className="size-3.5 shrink-0 text-note/80" strokeWidth={1.65} aria-hidden />
         <span className="truncate">
           {locale === "cn" ? "搜酒名、基酒或手边原料…" : "Search drinks or ingredients…"}
         </span>
-        <Kbd className="ml-auto shrink-0 border border-ink/[0.08] bg-canvas text-[10px] text-note">⌘K</Kbd>
+        <Kbd className="ml-auto shrink-0 border border-ink/[0.08] bg-canvas text-[10px] text-note">{shortcutHint}</Kbd>
       </button>
 
       <Tooltip>
@@ -155,6 +163,7 @@ export function HeaderCommandPalette({
   drinks?: SearchDrink[];
 }) {
   const router = useRouter();
+  const listboxId = useId();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
@@ -343,8 +352,11 @@ export function HeaderCommandPalette({
   const renderEntry = (item: PaletteEntry, flatIdx: number) => {
     const selected = flatIdx === clampedIndex;
     return (
-      <li key={item.id}>
+      <li key={item.id} role="presentation">
         <button
+          id={`${listboxId}-${item.id}`}
+          role="option"
+          aria-selected={selected}
           ref={(el) => {
             itemRefs.current[flatIdx] = el;
           }}
@@ -417,6 +429,13 @@ export function HeaderCommandPalette({
           )}
           <input
             type="text"
+            role="combobox"
+            aria-expanded={open}
+            aria-controls={listboxId}
+            aria-autocomplete="list"
+            aria-activedescendant={
+              flatEntries[clampedIndex] ? `${listboxId}-${flatEntries[clampedIndex].id}` : undefined
+            }
             autoFocus
             value={query}
             onChange={(e) => {
@@ -424,6 +443,7 @@ export function HeaderCommandPalette({
               setActiveIndex(0);
             }}
             onKeyDown={(e) => {
+              if (e.nativeEvent.isComposing) return;
               if (e.key === "ArrowDown") {
                 e.preventDefault();
                 setActiveIndex((prev) => (flatEntries.length ? (prev + 1) % flatEntries.length : 0));
@@ -432,6 +452,12 @@ export function HeaderCommandPalette({
                 setActiveIndex((prev) =>
                   flatEntries.length ? (prev - 1 + flatEntries.length) % flatEntries.length : 0,
                 );
+              } else if (e.key === "Home" && flatEntries.length > 0) {
+                e.preventDefault();
+                setActiveIndex(0);
+              } else if (e.key === "End" && flatEntries.length > 0) {
+                e.preventDefault();
+                setActiveIndex(flatEntries.length - 1);
               } else if (e.key === "Enter" && flatEntries[clampedIndex]) {
                 e.preventDefault();
                 navigateTo(flatEntries[clampedIndex].href);
@@ -501,7 +527,7 @@ export function HeaderCommandPalette({
                 : `No cocktails matching “${trimmedQuery}”`}
             </div>
           ) : (
-            <div className="space-y-3">
+            <div id={listboxId} role="listbox" className="space-y-3">
               {drinkEntries.length > 0 && (
                 <div>
                   <p className="eyebrow-mono px-3 pb-1.5 text-[10.5px] text-note/80">

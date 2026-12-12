@@ -113,11 +113,20 @@ async function download(url: string): Promise<Buffer> {
 
   let response: Response;
   try {
-    response = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+    response = await fetch(url, {
+      redirect: "error",
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    });
   } catch (error) {
     throw new StorageError("fetch", error instanceof Error ? error.message : "download failed");
   }
   if (!response.ok) throw new StorageError("fetch", `Image download failed: ${response.status}`);
+
+  const declared = Number(response.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > MAX_SOURCE_BYTES) {
+    await response.body?.cancel().catch(() => undefined);
+    throw new StorageError("fetch", "Image too large.");
+  }
 
   const buffer = Buffer.from(await response.arrayBuffer());
   if (buffer.byteLength > MAX_SOURCE_BYTES) throw new StorageError("fetch", "Image too large.");
