@@ -7,7 +7,7 @@ All notable changes to MoodShaker are documented in this file.
 ### Changed
 - **Frontend code-splitting & route loading UX**:
   - Dynamically load Canvas share-card renderer (`lib/share-card`) on demand inside `ShareCardButton`, and code-split `SurpriseModal` and `GuidedMixMode` via `next/dynamic` to trim initial route JS and hydration work.
-  - Added COSMOS BAR gallery alabaster streaming skeletons (`loading.tsx`) for `/[lang]/gallery` and `/[lang]/cocktail/[slug]`.
+  - Added COSMOS BAR gallery alabaster streaming skeleton (`loading.tsx`) for `/[lang]/gallery` (preserving exact HTTP 404 status codes on `/[lang]/cocktail/[slug]`).
 - **Test coverage & documentation alignment**:
   - Added unit test suites covering `lib/bar-store.ts`, `lib/timers.ts`, and `lib/seo.ts`.
   - Synced `README.md` / `README_en.md` version badges with `package.json`.
