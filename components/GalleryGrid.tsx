@@ -9,7 +9,7 @@ import { Button } from "@/components/action-button";
 import { CocktailCard } from "@/components/CocktailCard";
 import { Kbd } from "@/components/ui/kbd";
 import { Tabs, TabsList, TabsTab } from "@/components/ui/tabs";
-import { canMakeWithPantry, openMyBarDrawer, usePantry } from "@/lib/bar-store";
+import { assessRecipePantry, canMakeWithPantry, openMyBarDrawer, usePantry } from "@/lib/bar-store";
 import { format, type Dictionary } from "@/lib/dictionaries";
 import type { AlcoholLevel, BaseSpirit, FlavorProfile, Mood } from "@/lib/domain/vocabulary";
 import type { Locale } from "@/lib/i18n";
@@ -139,7 +139,20 @@ export function GalleryGrid({
         return tokens.every((token) => hay.includes(token));
       });
     }
-    if (sort === "default") return list;
+    if (sort === "default") {
+      if (onlyMyBar && pantry.length > 0) {
+        const rank = (d: DrinkSummary) => {
+          const assessment = assessRecipePantry(
+            d.baseSpirit,
+            d.ingredients.map((i) => i.name),
+            pantry,
+          );
+          return assessment.status === "ready" ? 0 : assessment.status === "almost" ? 1 : 2;
+        };
+        return [...list].sort((a, b) => rank(a) - rank(b));
+      }
+      return list;
+    }
     return [...list].sort((a, b) => {
       const diff = STRENGTH_RANK[a.alcoholLevel] - STRENGTH_RANK[b.alcoholLevel];
       return sort === "light" ? diff : -diff;

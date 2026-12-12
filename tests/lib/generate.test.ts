@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { generateRecipe, MAX_CALLS, parseCompletion, RecipeValidationError } from "@/lib/ai/generate";
+import { findAlcoholicIngredients, generateRecipe, MAX_CALLS, parseCompletion, RecipeValidationError } from "@/lib/ai/generate";
 import type { ChatRequest } from "@/lib/ai/provider";
 import { buildSystemPrompt, buildUserPrompt, classicsFor } from "@/lib/ai/prompts";
 import { STOCKABLE_SPIRITS } from "@/lib/domain/vocabulary";
@@ -56,11 +56,58 @@ describe("generateRecipe", () => {
   });
 
   it("rejects an alcoholic answer to a no-alcohol order", async () => {
-    const mocktail = { ...sampleDraft, alcoholLevel: "none", baseSpirit: "none" };
+    const mocktail = {
+      ...sampleDraft,
+      alcoholLevel: "none",
+      baseSpirit: "none",
+      cn: {
+        ...sampleDraft.cn,
+        ingredients: [
+          { name: "姜汁啤酒", amount: 120, unit: "ml", substitute: null },
+          { name: "青柠汁", amount: 20, unit: "ml", substitute: null },
+        ],
+      },
+      en: {
+        ...sampleDraft.en,
+        ingredients: [
+          { name: "Ginger beer", amount: 120, unit: "ml", substitute: null },
+          { name: "Lime juice", amount: 20, unit: "ml", substitute: null },
+        ],
+      },
+    };
     const { chat, calls } = scripted(JSON.stringify(sampleDraft), JSON.stringify(mocktail));
     const recipe = await generateRecipe({ ...order, strength: "none" }, chat);
     assert.equal(recipe.alcoholLevel, "none");
     assert.match(calls[1].messages.at(-1)!.content, /alcoholLevel/);
+  });
+
+  it("rejects mocktails that claim alcoholLevel none but smuggle alcoholic ingredients", async () => {
+    const leaky = { ...sampleDraft, alcoholLevel: "none", baseSpirit: "none" };
+    assert.deepEqual(findAlcoholicIngredients(leaky), ["Gin"]);
+    const clean = {
+      ...sampleDraft,
+      alcoholLevel: "none",
+      baseSpirit: "none",
+      cn: {
+        ...sampleDraft.cn,
+        ingredients: [
+          { name: "冷萃乌龙茶", amount: 90, unit: "ml", substitute: null },
+          { name: "青柠汁", amount: 20, unit: "ml", substitute: null },
+        ],
+      },
+      en: {
+        ...sampleDraft.en,
+        ingredients: [
+          { name: "Cold-brew oolong tea", amount: 90, unit: "ml", substitute: null },
+          { name: "Lime juice", amount: 20, unit: "ml", substitute: null },
+        ],
+      },
+    };
+    const { chat, calls } = scripted(JSON.stringify(leaky), JSON.stringify(clean));
+    const recipe = await generateRecipe({ ...order, strength: "none" }, chat);
+    assert.equal(recipe.alcoholLevel, "none");
+    assert.equal(calls.length, 2);
+    assert.match(calls[1].messages.at(-1)!.content, /Gin/);
   });
 });
 
@@ -81,6 +128,28 @@ describe("buildUserPrompt", () => {
 
   it("omits the note section when there is none", () => {
     assert.doesNotMatch(buildUserPrompt(order), /"""/);
+  });
+
+  it("embeds structured source recipe details when remixing an existing drink", () => {
+    const prompt = buildUserPrompt(
+      { ...order, style: "creative", notes: "less sweet", remixFromSlug: "dusk-gt" },
+      {
+        slug: "dusk-gt",
+        name: { cn: "黄昏金汤力", en: "Dusk Gin & Tonic" },
+        baseSpirit: "gin",
+        alcoholLevel: "low",
+        flavorProfiles: ["bitter", "refreshing"],
+        servingGlass: { cn: "高球杯", en: "Highball glass" },
+        description: { cn: "清爽", en: "Crisp" },
+        ingredients: [
+          { name: "Gin", measure: "45 ml" },
+          { name: "Tonic water", measure: "120 ml" },
+        ],
+      },
+    );
+    assert.match(prompt, /# Remixing an existing house drink/);
+    assert.match(prompt, /Dusk Gin & Tonic/);
+    assert.match(prompt, /45 ml Gin, 120 ml Tonic water/);
   });
 });
 

@@ -1,6 +1,7 @@
 import { generateRecipe, RecipeValidationError } from "@/lib/ai/generate";
+import type { RemixContext } from "@/lib/ai/prompts";
 import { chat, ProviderError } from "@/lib/ai/provider";
-import { createDrink } from "@/lib/db/drinks";
+import { createDrink, getPublishedDrink } from "@/lib/db/drinks";
 import { consumeRateLimit } from "@/lib/db/rate-limit";
 import { orderSchema } from "@/lib/domain/order";
 import {
@@ -30,7 +31,27 @@ export async function POST(request: Request) {
     const headers = rateLimitHeaders(limit);
     if (!limit.allowed) return fail("RATE_LIMITED", 429, requestId, headers);
 
-    const recipe = await generateRecipe(parsed.data, chat);
+    let remixContext: RemixContext | null = null;
+    if (parsed.data.remixFromSlug) {
+      const sourceRow = await getPublishedDrink(parsed.data.remixFromSlug).catch(() => null);
+      if (sourceRow) {
+        remixContext = {
+          slug: sourceRow.slug ?? parsed.data.remixFromSlug,
+          name: sourceRow.recipe.name,
+          baseSpirit: sourceRow.recipe.baseSpirit,
+          alcoholLevel: sourceRow.recipe.alcoholLevel,
+          flavorProfiles: sourceRow.recipe.flavorProfiles,
+          servingGlass: sourceRow.recipe.servingGlass,
+          description: sourceRow.recipe.description,
+          ingredients: sourceRow.recipe.ingredients.map((item) => ({
+            name: item.name.en,
+            measure: [item.amount.en, item.unit?.en].filter(Boolean).join(" "),
+          })),
+        };
+      }
+    }
+
+    const recipe = await generateRecipe(parsed.data, chat, remixContext);
     const { drink, editToken } = await createDrink(parsed.data, recipe);
 
     log.info("Drink poured", { drinkId: drink.id, durationMs: Date.now() - startedAt });

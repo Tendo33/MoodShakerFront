@@ -23,6 +23,14 @@ export const orderSchema = z.object({
   skill: z.enum(SKILL_LEVELS),
   style: z.enum(STYLES),
   notes: z.string().trim().max(MAX_NOTES_LENGTH).default(""),
+  /** Optional slug of a published house drink this order is remixing. */
+  remixFromSlug: z
+    .string()
+    .trim()
+    .min(1)
+    .max(120)
+    .regex(/^[a-z0-9-]+$/i)
+    .optional(),
 });
 
 export type Order = z.infer<typeof orderSchema>;

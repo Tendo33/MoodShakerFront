@@ -208,7 +208,18 @@ RECIPE = {
 Codes are returned exactly as listed, never translated.`;
 }
 
-export function buildUserPrompt(order: Order): string {
+export interface RemixContext {
+  slug: string;
+  name: { cn: string; en: string };
+  baseSpirit: BaseSpirit;
+  alcoholLevel: AlcoholLevel;
+  flavorProfiles: readonly string[];
+  servingGlass: { cn: string; en: string };
+  description: { cn: string; en: string };
+  ingredients: readonly { name: string; measure: string }[];
+}
+
+export function buildUserPrompt(order: Order, remix?: RemixContext | null): string {
   const lines = [
     "# Tonight's guest",
     `- Mood: ${MOOD_BRIEFS[order.mood]}`,
@@ -247,6 +258,21 @@ export function buildUserPrompt(order: Order): string {
         "This card is the closest glass, not a strong drink. alcoholLevel is `medium`, not `high`. Say once, in matchReason, that sparkling wine has no spirit-forward classic. Do not add another spirit to make it stronger.",
       );
     }
+  }
+
+  if (remix) {
+    const ingLines = remix.ingredients
+      .slice(0, 8)
+      .map((item) => (item.measure ? `${item.measure} ${item.name}` : item.name))
+      .join(", ");
+    lines.push(
+      "",
+      "# Remixing an existing house drink",
+      `- Source drink: "${remix.name.en}" (${remix.name.cn}), baseSpirit=${remix.baseSpirit}, alcoholLevel=${remix.alcoholLevel}, glass=${remix.servingGlass.en}`,
+      `- Source flavours: ${remix.flavorProfiles.join(", ")}`,
+      `- Source spec: ${ingLines}`,
+      "- Remix direction: Use this source recipe as the structural reference, then intentionally evolve it to fit the guest's updated strength, spirits, mood, and note (e.g. dial down sweetness, swap the base spirit, make it zero-proof, or shift the aromatic accent). Give the remix its own distinct name — never copy the source drink verbatim.",
+    );
   }
 
   if (order.notes) {

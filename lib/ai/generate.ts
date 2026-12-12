@@ -1,8 +1,35 @@
 import type { ChatFn, ChatMessage } from "@/lib/ai/provider";
-import { buildRepairPrompt, buildSystemPrompt, buildUserPrompt } from "@/lib/ai/prompts";
+import { buildRepairPrompt, buildSystemPrompt, buildUserPrompt, type RemixContext } from "@/lib/ai/prompts";
 import { closestStrongGlass, type Order } from "@/lib/domain/order";
 import { draftJsonSchema, parseDraft, toRecipe } from "@/lib/ai/draft";
 import type { Recipe } from "@/lib/domain/recipe";
+
+/** Non-alcoholic drinks that legitimately include "beer" or "non-alcoholic" in their name. */
+const NON_ALCOHOLIC_EXCEPTIONS_RE =
+  /\b(ginger beer|root beer|birch beer|non-alcoholic|alcohol-free|zero[- ]proof|virgin)\b|姜汁啤酒|根啤|无酒精|零酒精/i;
+
+/** Alcoholic spirits, liqueurs, wines, and bitters that must never appear in a `none` mocktail. */
+const ALCOHOLIC_INGREDIENT_RE =
+  /\b(gin|vodka|rum|whiskey|whisky|bourbon|rye|scotch|tequila|mezcal|brandy|cognac|armagnac|pisco|absinthe|vermouth|campari|aperol|cointreau|triple sec|curacao|curaçao|amaro|chartreuse|liqueur|kahlua|baileys|amaretto|maraschino|st-germain|fernet|drambuie|benedictine|schnapps|champagne|prosecco|cava|sparkling wine|red wine|white wine|ros[eé] wine|sake|sherry|port|soju|baijiu|bitters|angostura|peychaud)\b|金酒|琴酒|伏特加|朗姆酒?|威士忌|波本|黑麦威士忌|龙舌兰|梅斯卡尔|白兰地|干邑|苦艾酒|味美思|金巴利|阿佩罗|君度|橙皮酒|利口酒|力娇酒|咖啡酒|杏仁酒|香槟|起泡酒|普罗塞克|红酒|白葡萄酒|清酒|雪莉酒|波特酒|烧酒|白酒|苦精/i;
+
+/** Returns offending ingredient names when a zero-proof order contains alcoholic ingredients. */
+export function findAlcoholicIngredients(draft: {
+  cn: { ingredients: readonly { name: string }[] };
+  en: { ingredients: readonly { name: string }[] };
+}): string[] {
+  const offenders: string[] = [];
+  const len = Math.max(draft.en.ingredients.length, draft.cn.ingredients.length);
+  for (let i = 0; i < len; i += 1) {
+    const enName = draft.en.ingredients[i]?.name ?? "";
+    const cnName = draft.cn.ingredients[i]?.name ?? "";
+    const combined = `${enName} ${cnName}`;
+    if (NON_ALCOHOLIC_EXCEPTIONS_RE.test(combined)) continue;
+    if (ALCOHOLIC_INGREDIENT_RE.test(enName) || ALCOHOLIC_INGREDIENT_RE.test(cnName)) {
+      offenders.push(enName || cnName);
+    }
+  }
+  return offenders;
+}
 
 /** One generation plus at most one repair turn. Bounds the cost of a single request. */
 export const MAX_CALLS = 2;
@@ -28,10 +55,14 @@ export function parseCompletion(content: string): unknown {
   }
 }
 
-export async function generateRecipe(order: Order, chat: ChatFn): Promise<Recipe> {
+export async function generateRecipe(
+  order: Order,
+  chat: ChatFn,
+  remix?: RemixContext | null,
+): Promise<Recipe> {
   const messages: ChatMessage[] = [
     { role: "system", content: buildSystemPrompt(order.style) },
-    { role: "user", content: buildUserPrompt(order) },
+    { role: "user", content: buildUserPrompt(order, remix) },
   ];
   const jsonSchema = { name: "cocktail_recipe", schema: draftJsonSchema() };
   let issues = "";
@@ -47,8 +78,11 @@ export async function generateRecipe(order: Order, chat: ChatFn): Promise<Recipe
       if (result.ok) {
         // A mocktail order must never come back with alcohol in it, whatever the model says.
         const { baseSpirit } = result.draft;
-        if (order.strength === "none" && result.draft.alcoholLevel !== "none") {
-          issues = "- alcoholLevel: the guest asked for no alcohol; return a mocktail with alcoholLevel `none`";
+        const alcoholLeaks = order.strength === "none" ? findAlcoholicIngredients(result.draft) : [];
+        if (order.strength === "none" && (result.draft.alcoholLevel !== "none" || baseSpirit !== "none")) {
+          issues = "- alcoholLevel/baseSpirit: the guest asked for no alcohol; return a mocktail with alcoholLevel `none` and baseSpirit `none`";
+        } else if (alcoholLeaks.length > 0) {
+          issues = `- ingredients: the guest asked for zero alcohol, but the recipe still lists alcoholic ingredient(s): ${alcoholLeaks.join(", ")}. Replace them with 100% alcohol-free ingredients.`;
         } else if (
           order.strength !== "none" &&
           order.spirits.length > 0 &&

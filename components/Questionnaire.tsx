@@ -8,7 +8,15 @@ import NumberFlow from "@number-flow/react";
 import { ArrowLeft, ArrowRight, Check, RotateCcw, Sparkles, Wine } from "lucide-react";
 import { Button } from "@/components/action-button";
 import { setPantrySpirits, usePantry } from "@/lib/bar-store";
-import { callApi, parseLastOrder, readLastOrderRaw, saveDrink, saveLastOrder } from "@/lib/client";
+import {
+  callApi,
+  ensureDrinkImageRequest,
+  parseLastOrder,
+  readLastOrderRaw,
+  saveDrink,
+  saveLastOrder,
+  stashPouredDrink,
+} from "@/lib/client";
 import type { DrinkView } from "@/lib/db/drinks";
 import { format } from "@/lib/dictionaries";
 import { MAX_NOTES_LENGTH } from "@/lib/domain/order";
@@ -56,8 +64,8 @@ import { TastingBrief } from "./questionnaire/TastingBrief";
 export type { MoodImages };
 
 const ADVANCE_MS = 220;
-const CHECK_SETTLE_MS = 320;
-const POURED_MS = 1850;
+const CHECK_SETTLE_MS = 180;
+const POURED_MS = 650;
 const art = (name: string) => `/questions/${name}.webp`;
 const noSubscription = () => () => {};
 
@@ -287,6 +295,7 @@ function QuestionnaireForm({
       skill: draft.skill,
       style: draft.style,
       notes: draft.notes,
+      ...(remixSource?.slug ? { remixFromSlug: remixSource.slug } : {}),
     });
 
     if (!result.ok) {
@@ -304,16 +313,22 @@ function QuestionnaireForm({
     }
 
     const { drink, editToken } = result.data;
+    stashPouredDrink(drink, editToken);
     saveDrink({ id: drink.id, editToken, name: drink.recipe.name, createdAt: new Date().toISOString(), mood: drink.mood });
     saveLastOrder({ mood: draft.mood, strength: draft.strength, spirits, skill: draft.skill, style: draft.style, notes: draft.notes });
     try { sessionStorage.removeItem(DRAFT_KEY); } catch { /* noop */ }
+    // Pre-trigger image generation right away so the photo develops during route transition
+    if (!drink.imageUrl) {
+      try { sessionStorage.setItem(`moodshaker:image-tried:${drink.id}`, "1"); } catch { /* noop */ }
+      void ensureDrinkImageRequest(drink.id, editToken);
+    }
     setPrinted({
       name: drink.recipe.name?.[locale] ?? "",
       lines: (drink.recipe.ingredients ?? []).slice(0, 5).map((i) => [i.name[locale], i.amount?.[locale], i.unit?.[locale]].filter(Boolean).join(" ")),
     });
     setPoured(true);
     receiptTimer.current = window.setTimeout(() => setShowReceipt(true), reduce ? 0 : CHECK_SETTLE_MS);
-    pouredTimer.current = window.setTimeout(() => router.push(localizePath(`/drink/${drink.id}`, locale)), POURED_MS);
+    pouredTimer.current = window.setTimeout(() => router.push(localizePath(`/drink/${drink.id}`, locale)), reduce ? 0 : POURED_MS);
   }
 
   function toggleQuickNote(chip: string) {

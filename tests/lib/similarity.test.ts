@@ -96,7 +96,28 @@ describe("computePantryInsight", () => {
 
     const withGin = computePantryInsight(catalog, ["gin"]);
     assert.equal(withGin.readyNow, 4);
+    assert.equal(withGin.almostReady, 3);
     assert.equal(withGin.recommendations[0].spirit, "whiskey");
     assert.equal(withGin.recommendations[0].unlocks, 2);
+  });
+
+  it("accounts for multi-spirit recipes when ingredient names are provided", () => {
+    const multiCatalog = [
+      {
+        slug: "french-75",
+        baseSpirit: "gin",
+        ingredients: [{ name: "Gin" }, { name: "Champagne" }, { name: "Lemon juice" }],
+      },
+      {
+        slug: "gin-tonic",
+        baseSpirit: "gin",
+        ingredients: [{ name: "Gin" }, { name: "Tonic water" }],
+      },
+    ];
+    const withGinOnly = computePantryInsight(multiCatalog, ["gin"]);
+    assert.equal(withGinOnly.readyNow, 1);
+    assert.equal(withGinOnly.almostReady, 1);
+    assert.equal(withGinOnly.recommendations[0].spirit, "sparkling");
+    assert.equal(withGinOnly.recommendations[0].unlocks, 1);
   });
 });

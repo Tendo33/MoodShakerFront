@@ -11,7 +11,15 @@ import { EmptyState, type Suggestion } from "@/components/EmptyState";
 import { PourProgress } from "@/components/PourProgress";
 import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogPopup, DialogTitle } from "@/components/ui/dialog";
 import { toastManager } from "@/components/ui/toast";
-import { callApi, useSavedDrinks } from "@/lib/client";
+import {
+  callApi,
+  ensureDrinkImageRequest,
+  getSessionEditToken,
+  hasInflightDrinkImage,
+  peekPouredDrink,
+  updateStashedDrink,
+  useSavedDrinks,
+} from "@/lib/client";
 import type { DrinkView } from "@/lib/db/drinks";
 import type { Dictionary } from "@/lib/dictionaries";
 import { localize } from "@/lib/domain/recipe";
@@ -43,13 +51,19 @@ export function DrinkClient({
 }) {
   const t = dict.drink;
   const savedDrinks = useSavedDrinks();
-  const token = savedDrinks?.find((item) => item.id === id)?.editToken ?? null;
-  const savedMood = savedDrinks?.find((item) => item.id === id)?.mood ?? null;
+  const [stashed] = useState(() => peekPouredDrink(id));
+  const token =
+    savedDrinks?.find((item) => item.id === id)?.editToken ??
+    stashed?.editToken ??
+    getSessionEditToken(id);
+  const savedMood = savedDrinks?.find((item) => item.id === id)?.mood ?? stashed?.drink.mood ?? null;
 
-  const [fetchPhase, setFetchPhase] = useState<Phase>("loading");
+  const [fetchPhase, setFetchPhase] = useState<Phase>(() => (stashed ? "ready" : "loading"));
   const [attempt, setAttempt] = useState(0);
-  const [drink, setDrink] = useState<DrinkView | null>(null);
-  const [imageState, setImageState] = useState<ImageState>("idle");
+  const [drink, setDrink] = useState<DrinkView | null>(() => stashed?.drink ?? null);
+  const [imageState, setImageState] = useState<ImageState>(() =>
+    stashed && !stashed.drink.imageUrl && hasInflightDrinkImage(id) ? "pending" : "idle",
+  );
   const [busy, setBusy] = useState<BusyState>(null);
   const [flash, setFlash] = useState<BusyState>(null);
   const [actionError, setActionError] = useState(false);
@@ -80,39 +94,76 @@ export function DrinkClient({
     return () => window.clearTimeout(timer);
   }, [flash]);
 
-  const phase: Phase = savedDrinks === null ? "loading" : token === null ? "missing" : fetchPhase;
+  const phase: Phase =
+    drink !== null
+      ? "ready"
+      : savedDrinks === null && token === null
+        ? "loading"
+        : token === null
+          ? "missing"
+          : fetchPhase;
 
-  const requestImage = useCallback(async () => {
-    if (!token || imageInFlightRef.current) return;
-    imageInFlightRef.current = true;
-    setImageState("pending");
-    try {
-      const result = await callApi<DrinkView>(`/api/drinks/${id}/image`, { editToken: token });
-      if (!mountedRef.current) return;
-      if (result.ok) {
-        setDrink(result.data);
-        setImageState("idle");
-      } else {
-        setImageState("failed");
+  const requestImage = useCallback(
+    async ({ forceNew = false }: { forceNew?: boolean } = {}) => {
+      if (!token || imageInFlightRef.current) return;
+      imageInFlightRef.current = true;
+      setImageState("pending");
+      try {
+        const result = await ensureDrinkImageRequest(id, token, { forceNew });
+        if (!mountedRef.current) return;
+        if (result.ok) {
+          setDrink(result.data);
+          setImageState("idle");
+        } else {
+          setImageState("failed");
+        }
+      } finally {
+        imageInFlightRef.current = false;
       }
-    } finally {
-      imageInFlightRef.current = false;
-    }
-  }, [id, token]);
+    },
+    [id, token],
+  );
 
   useEffect(() => {
     if (!token) return;
     let live = true;
+
+    // Fresh cross-route handoff from Questionnaire: skip redundant POST /api/drinks/[id]
+    // and attach straight to the pre-triggered image request.
+    if (attempt === 0 && stashed && stashed.drink.id === id) {
+      if (!stashed.drink.imageUrl) {
+        if (hasInflightDrinkImage(id)) {
+          void requestImage();
+        } else {
+          const triedKey = `moodshaker:image-tried:${id}`;
+          let alreadyTried = false;
+          try {
+            alreadyTried = Boolean(sessionStorage.getItem(triedKey));
+            if (!alreadyTried) sessionStorage.setItem(triedKey, "1");
+          } catch {
+            alreadyTried = false;
+          }
+          if (!alreadyTried) void requestImage();
+        }
+      }
+      return () => { live = false; };
+    }
+
     void callApi<DrinkView>(`/api/drinks/${id}`, { editToken: token }).then((result) => {
       if (!live) return;
       if (!result.ok) {
         setFetchPhase(result.code === "NOT_FOUND" ? "missing" : "failed");
         return;
       }
+      updateStashedDrink(result.data);
       setDrink(result.data);
       setFetchPhase("ready");
-      const triedKey = `moodshaker:image-tried:${id}`;
       if (result.data.imageUrl) return;
+      if (hasInflightDrinkImage(id)) {
+        void requestImage();
+        return;
+      }
+      const triedKey = `moodshaker:image-tried:${id}`;
       try {
         if (sessionStorage.getItem(triedKey)) return;
         sessionStorage.setItem(triedKey, "1");
@@ -122,7 +173,7 @@ export function DrinkClient({
       void requestImage();
     });
     return () => { live = false; };
-  }, [id, token, attempt, requestImage]);
+  }, [id, token, attempt, requestImage, stashed]);
 
   async function togglePublish() {
     if (!token || !drink) return;
@@ -283,7 +334,7 @@ export function DrinkClient({
                             ) : (
                               <motion.div key={imageState} {...notice()} className="flex flex-col items-center gap-3.5">
                                 {imageState === "failed" && <p role="alert" className="text-small font-medium text-destructive">{t.imageFailed}</p>}
-                                <Button variant="secondary" size="lg" onClick={() => void requestImage()}>
+                                <Button variant="secondary" size="lg" onClick={() => void requestImage({ forceNew: true })}>
                                   <Camera className="size-4 text-note" strokeWidth={1.75} aria-hidden />
                                   {imageState === "failed" ? t.retryImage : t.takePhoto}
                                 </Button>
@@ -352,7 +403,7 @@ export function DrinkClient({
                           type="button"
                           className="inline-flex items-center gap-1.5 py-1 font-medium text-note transition-colors hover:text-ink disabled:opacity-35"
                           disabled={imageState === "pending"}
-                          onClick={() => { if (imageState !== "pending") void requestImage(); }}
+                          onClick={() => { if (imageState !== "pending") void requestImage({ forceNew: true }); }}
                         >
                           <RotateCcw className="size-3" strokeWidth={1.75} aria-hidden />
                           <span>{imageState === "pending" ? t.imagePending : imageState === "failed" ? t.retryImage : t.retakePhoto}</span>

@@ -27,6 +27,7 @@ import type {
  */
 
 const TTL_MS = 15_000;
+const OVERFLOW_TTL_MS = 60_000;
 const MAX_ROWS = 2_000;
 
 export type CatalogSort = "newest" | "light" | "strong";
@@ -66,6 +67,7 @@ const g = globalThis as unknown as {
   __moodshakerCatalog?: PublishedCatalog | null;
   __moodshakerCatalogInflight?: Promise<PublishedCatalog | null> | null;
   __moodshakerCatalogGen?: number;
+  __moodshakerCatalogOverflowUntil?: number;
 };
 
 /** Explicit public columns — never pulls `editTokenHash` over the wire. */
@@ -243,6 +245,9 @@ export async function getPublishedCatalog(): Promise<PublishedCatalog | null> {
   if (process.env.NODE_TEST_CONTEXT || process.env.DISABLE_CATALOG_CACHE === "1") return null;
 
   const now = Date.now();
+  if (g.__moodshakerCatalogOverflowUntil && now < g.__moodshakerCatalogOverflowUntil) {
+    return null;
+  }
   const cached = g.__moodshakerCatalog;
   if (cached && now - cached.loadedAt < TTL_MS) return cached;
 
@@ -257,7 +262,10 @@ export async function getPublishedCatalog(): Promise<PublishedCatalog | null> {
     .limit(MAX_ROWS + 1)
     .then((rows) => {
       if (rows.length > MAX_ROWS) {
-        if (g.__moodshakerCatalogGen === gen) g.__moodshakerCatalog = null;
+        if (g.__moodshakerCatalogGen === gen) {
+          g.__moodshakerCatalog = null;
+          g.__moodshakerCatalogOverflowUntil = Date.now() + OVERFLOW_TTL_MS;
+        }
         return null;
       }
       const snapshot = buildPublishedCatalog(
@@ -267,6 +275,7 @@ export async function getPublishedCatalog(): Promise<PublishedCatalog | null> {
       // Only commit if no write/invalidation occurred while this query was in flight.
       if (g.__moodshakerCatalogGen === gen) {
         g.__moodshakerCatalog = snapshot;
+        g.__moodshakerCatalogOverflowUntil = 0;
       }
       return snapshot;
     })
@@ -284,4 +293,5 @@ export function invalidatePublishedCatalog(): void {
   g.__moodshakerCatalogGen = (g.__moodshakerCatalogGen ?? 0) + 1;
   g.__moodshakerCatalog = null;
   g.__moodshakerCatalogInflight = null;
+  g.__moodshakerCatalogOverflowUntil = 0;
 }

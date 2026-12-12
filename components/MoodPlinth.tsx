@@ -208,12 +208,12 @@ export function MoodPlinth({
                   style={{ "--drift-dur": slot.dur, "--drift-delay": slot.delay } as CSSProperties}
                 >
                   <Image
-                    src={drink.imageUrl}
+                    src={drink.thumbnailUrl ?? drink.imageUrl}
                     alt={drink.name}
                     fill
-                    loading="eager"
+                    loading={idx === 1 || idx === 4 ? "eager" : "lazy"}
                     priority={idx === 1 || idx === 4}
-                    quality={90}
+                    quality={82}
                     sizes="150px"
                     className="specimen"
                   />
@@ -266,7 +266,7 @@ export function MoodPlinth({
                       style={{ backgroundColor: MOOD_COLORS[backDrink.mood ?? "reflect"] }}
                     >
                       <span className="relative block size-[92%]">
-                        <Image src={backDrink.imageUrl} alt="" fill sizes="64px" className="specimen" />
+                        <Image src={backDrink.thumbnailUrl ?? backDrink.imageUrl} alt="" fill quality={82} sizes="64px" className="specimen" />
                       </span>
                     </span>
                   )}
@@ -283,7 +283,7 @@ export function MoodPlinth({
                         transition={{ duration: DUR.feedback, ease: EASE_OUT }}
                         className="relative block size-[92%]"
                       >
-                        <Image src={leadDrink.imageUrl} alt="" fill priority sizes="64px" className="specimen" />
+                        <Image src={leadDrink.thumbnailUrl ?? leadDrink.imageUrl} alt="" fill priority quality={85} sizes="64px" className="specimen" />
                       </motion.span>
                     </AnimatePresence>
                   </span>
@@ -324,7 +324,7 @@ export function MoodPlinth({
                       style={{ backgroundColor: moodTint }}
                     >
                       <span className="relative block size-[92%]">
-                        <Image src={leadDrink.imageUrl} alt="" fill priority sizes="64px" className="specimen" />
+                        <Image src={leadDrink.thumbnailUrl ?? leadDrink.imageUrl} alt="" fill priority quality={85} sizes="64px" className="specimen" />
                       </span>
                     </span>
                   </Link>

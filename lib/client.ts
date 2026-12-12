@@ -10,7 +10,85 @@ import {
   type SavedDrink,
 } from "@/lib/backup";
 import { getBarBackupPayload, mergeBarBackupPayload } from "@/lib/bar-store";
+import type { DrinkView } from "@/lib/db/drinks";
 import { orderSchema, type Order } from "@/lib/domain/order";
+
+/**
+ * In-memory cross-route handoff cache for newly poured drinks.
+ * Eliminates the duplicate POST /api/drinks/[id] round-trip right after pouring,
+ * lets Questionnaire pre-trigger image generation immediately, and keeps private
+ * drinks openable during the current session even when localStorage is blocked.
+ */
+const pouredHandoff = new Map<string, { drink: DrinkView; editToken: string; stashedAt: number }>();
+const sessionEditTokens = new Map<string, string>();
+const inflightImageRequests = new Map<
+  string,
+  Promise<{ ok: true; data: DrinkView } | { ok: false; code: string; status: number }>
+>();
+const HANDOFF_TTL_MS = 10 * 60_000;
+
+export function stashPouredDrink(drink: DrinkView, editToken: string): void {
+  pouredHandoff.set(drink.id, { drink, editToken, stashedAt: Date.now() });
+  sessionEditTokens.set(drink.id, editToken);
+  // Keep memory bounded
+  if (pouredHandoff.size > 16) {
+    const oldest = pouredHandoff.keys().next().value;
+    if (oldest) pouredHandoff.delete(oldest);
+  }
+}
+
+export function peekPouredDrink(id: string): { drink: DrinkView; editToken: string } | null {
+  const entry = pouredHandoff.get(id);
+  if (!entry) return null;
+  if (Date.now() - entry.stashedAt > HANDOFF_TTL_MS) {
+    pouredHandoff.delete(id);
+    return null;
+  }
+  return { drink: entry.drink, editToken: entry.editToken };
+}
+
+export function updateStashedDrink(drink: DrinkView): void {
+  const entry = pouredHandoff.get(drink.id);
+  if (entry) {
+    entry.drink = drink;
+    entry.stashedAt = Date.now();
+  }
+}
+
+export function getSessionEditToken(id: string): string | null {
+  return sessionEditTokens.get(id) ?? null;
+}
+
+/**
+ * Singleflight image generation request shared between Questionnaire (pre-trigger)
+ * and DrinkClient (detail view), preventing duplicate image API calls.
+ */
+export function ensureDrinkImageRequest(
+  id: string,
+  editToken: string,
+  { forceNew = false }: { forceNew?: boolean } = {},
+): Promise<{ ok: true; data: DrinkView } | { ok: false; code: string; status: number }> {
+  const existing = !forceNew ? inflightImageRequests.get(id) : undefined;
+  if (existing) return existing;
+
+  const promise = callApi<DrinkView>(`/api/drinks/${id}/image`, { editToken })
+    .then((result) => {
+      if (result.ok) updateStashedDrink(result.data);
+      return result;
+    })
+    .finally(() => {
+      if (inflightImageRequests.get(id) === promise) {
+        inflightImageRequests.delete(id);
+      }
+    });
+
+  inflightImageRequests.set(id, promise);
+  return promise;
+}
+
+export function hasInflightDrinkImage(id: string): boolean {
+  return inflightImageRequests.has(id);
+}
 
 /**
  * Drinks this browser poured. The edit token is the only key to a private
