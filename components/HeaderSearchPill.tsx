@@ -452,12 +452,6 @@ export function HeaderCommandPalette({
                 setActiveIndex((prev) =>
                   flatEntries.length ? (prev - 1 + flatEntries.length) % flatEntries.length : 0,
                 );
-              } else if (e.key === "Home" && flatEntries.length > 0) {
-                e.preventDefault();
-                setActiveIndex(0);
-              } else if (e.key === "End" && flatEntries.length > 0) {
-                e.preventDefault();
-                setActiveIndex(flatEntries.length - 1);
               } else if (e.key === "Enter" && flatEntries[clampedIndex]) {
                 e.preventDefault();
                 navigateTo(flatEntries[clampedIndex].href);

@@ -131,8 +131,17 @@ export async function GET(request: Request) {
       const tagSeed = `${catalog.loadedAt}:${locale}:${url.search}:${total}:${summaries.map((d) => d.slug).join(",")}`;
       const etag = `W/"${createHash("sha256").update(tagSeed).digest("base64url").slice(0, 16)}"`;
       headers.ETag = etag;
-      if (request.headers.get("if-none-match") === etag) {
-        return new Response(null, { status: 304, headers });
+      const inm = request.headers.get("if-none-match");
+      if (inm) {
+        const normalizeTag = (tag: string) => tag.trim().replace(/^W\//, "");
+        const target = normalizeTag(etag);
+        const matched = inm.split(",").some((part) => {
+          const t = part.trim();
+          return t === "*" || normalizeTag(t) === target;
+        });
+        if (matched) {
+          return new Response(null, { status: 304, headers });
+        }
       }
     }
 

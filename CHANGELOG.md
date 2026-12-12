@@ -6,9 +6,10 @@ All notable changes to MoodShaker are documented in this file.
 
 ### Changed
 - **Modularized Questionnaire architecture**: split the 1,252-line `components/Questionnaire.tsx` monolith into cohesive modules under `components/questionnaire/` (`draft.ts`, `TastingBrief.tsx`, `Controls.tsx`, `ShakingStage.tsx`) with dedicated unit tests (`tests/lib/questionnaire-draft.test.ts`).
+- **API & Frontend hardening**: streamed byte-capped JSON body parsing with `X-Request-Id` headers (`lib/http.ts`), redirect-blocked image fetching (`lib/storage.ts`), RFC 9110 weak `ETag` / `304` support on `/api/catalog`, full combobox ARIA + IME composition guards on the command palette, and `visibilitychange` Wake Lock re-acquisition in Guided Mix Mode.
 
 ### Added
-- **Ingredient-aware Pantry assessment**: added `assessRecipePantry` in `lib/bar-store.ts` distinguishing common bar staples from specialty spirits/modifiers (`ready` / `almost` / `missing` status) with full unit coverage.
+- **Ingredient-aware Pantry assessment & Detail hints**: added `assessRecipePantry` in `lib/bar-store.ts` distinguishing common bar staples from specialty spirits/modifiers and surfaced secondary modifier hints directly in `PantryStatusBar`.
 
 ## [3.5.1] - 2026-12-12
 

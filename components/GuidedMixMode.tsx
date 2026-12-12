@@ -165,11 +165,19 @@ export function GuidedMixMode({
     let live = true;
     const acquire = () => {
       if (!live || document.visibilityState !== "visible") return;
+      if (sentinelRef.current && !sentinelRef.current.released) return;
       void navigator.wakeLock
         .request("screen")
         .then((sentinel) => {
           if (!live) return sentinel.release();
           sentinelRef.current = sentinel;
+          sentinel.addEventListener(
+            "release",
+            () => {
+              if (sentinelRef.current === sentinel) sentinelRef.current = null;
+            },
+            { once: true },
+          );
         })
         .catch(() => undefined);
     };
