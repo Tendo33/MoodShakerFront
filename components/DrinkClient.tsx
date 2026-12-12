@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { ArrowRight, Camera, EyeOff, Globe, Loader2, RotateCcw, Share, X } from "lucide-react";
 import { Button } from "@/components/action-button";
 import { BackupPanel } from "@/components/BackupPanel";
@@ -19,7 +19,6 @@ import type { Mood } from "@/lib/domain/vocabulary";
 import { localizePath, type Locale } from "@/lib/i18n";
 import { moodColor } from "@/lib/moods";
 import { DUR, EASE_IN, EASE_OUT, SHAKER_REST, SHAKER_SOFT, SHAKER_TRANSITION, iconSwap, notice } from "@/lib/motion";
-import { deliverCard, renderShareCard } from "@/lib/share-card";
 
 type Labels = Pick<Dictionary, "drink" | "recipe" | "vocab" | "backup" | "guided" | "bar" | "detail">;
 type Phase = "loading" | "missing" | "failed" | "ready";
@@ -59,6 +58,15 @@ export function DrinkClient({
 
   const [withdrawOpen, setWithdrawOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const mountedRef = useRef(true);
+  const imageInFlightRef = useRef(false);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const focusTitle = useCallback((node: HTMLElement | null) => {
     if (!node || document.activeElement !== document.body) return;
@@ -75,14 +83,20 @@ export function DrinkClient({
   const phase: Phase = savedDrinks === null ? "loading" : token === null ? "missing" : fetchPhase;
 
   const requestImage = useCallback(async () => {
-    if (!token) return;
+    if (!token || imageInFlightRef.current) return;
+    imageInFlightRef.current = true;
     setImageState("pending");
-    const result = await callApi<DrinkView>(`/api/drinks/${id}/image`, { editToken: token });
-    if (result.ok) {
-      setDrink(result.data);
-      setImageState("idle");
-    } else {
-      setImageState("failed");
+    try {
+      const result = await callApi<DrinkView>(`/api/drinks/${id}/image`, { editToken: token });
+      if (!mountedRef.current) return;
+      if (result.ok) {
+        setDrink(result.data);
+        setImageState("idle");
+      } else {
+        setImageState("failed");
+      }
+    } finally {
+      imageInFlightRef.current = false;
     }
   }, [id, token]);
 
@@ -133,6 +147,7 @@ export function DrinkClient({
     setBusy("share");
     setActionError(false);
     try {
+      const { renderShareCard } = await import("@/lib/share-card");
       const publicUrl =
         drink.published && drink.slug ? `${window.location.host}${localizePath(`/cocktail/${drink.slug}`, locale)}` : null;
       const blob = await renderShareCard(localize(drink.recipe, locale), drink.imageUrl, drink.mood, dict, publicUrl);
@@ -147,6 +162,7 @@ export function DrinkClient({
   async function saveCard() {
     if (!card) return;
     try {
+      const { deliverCard } = await import("@/lib/share-card");
       const delivered = await deliverCard(card.blob, card.filename, card.title);
       if (delivered) {
         setFlash("share");

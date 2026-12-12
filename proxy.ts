@@ -39,8 +39,11 @@ export function proxy(request: NextRequest) {
     localeFromAcceptLanguage(request.headers.get("accept-language")) ??
     DEFAULT_LOCALE;
 
-  const target = new URL(`/${locale}${pathname === "/" ? "" : pathname}${search}`, request.url);
-  return NextResponse.redirect(target);
+  const cleanPath = pathname.replace(/^\/+/, "");
+  const target = new URL(`/${locale}${cleanPath ? `/${cleanPath}` : ""}${search}`, request.url);
+  const redirect = NextResponse.redirect(target);
+  redirect.headers.set("Vary", "Accept-Language, Cookie");
+  return redirect;
 }
 
 export const config = {

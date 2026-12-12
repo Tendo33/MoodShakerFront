@@ -87,10 +87,19 @@ export function IngredientChecklist({
     }
     let active = true;
     const acquire = async () => {
+      if (!active || document.visibilityState !== "visible") return;
+      if (sentinelRef.current && !sentinelRef.current.released) return;
       try {
         const sentinel = await navigator.wakeLock.request("screen");
         if (!active) return sentinel.release();
         sentinelRef.current = sentinel;
+        sentinel.addEventListener(
+          "release",
+          () => {
+            if (sentinelRef.current === sentinel) sentinelRef.current = null;
+          },
+          { once: true },
+        );
       } catch {
         if (active) setAwake(false);
       }
