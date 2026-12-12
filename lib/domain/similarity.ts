@@ -1,7 +1,7 @@
+import { requiredStockableSpirits, type IngredientBearingDrink } from "@/lib/domain/ingredients";
 import {
   STOCKABLE_SPIRITS,
   type AlcoholLevel,
-  type BaseSpirit,
   type FlavorProfile,
   type Mood,
   type StockableSpirit,
@@ -144,49 +144,14 @@ export interface PantryInsight {
   recommendations: BottleUnlockRecommendation[];
 }
 
-const SECONDARY_SPIRIT_MATCHERS: ReadonlyArray<{ spirit: StockableSpirit; pattern: RegExp }> = [
-  { spirit: "gin", pattern: /\bgin\b|金酒|琴酒/i },
-  { spirit: "vodka", pattern: /\bvodka\b|伏特加/i },
-  { spirit: "rum", pattern: /\brum\b|朗姆/i },
-  { spirit: "whiskey", pattern: /\b(whiskey|whisky|bourbon|rye|scotch)\b|威士忌|波本|黑麦/i },
-  { spirit: "tequila", pattern: /\b(tequila|mezcal)\b|龙舌兰|梅斯卡尔/i },
-  { spirit: "brandy", pattern: /\b(brandy|cognac|armagnac|pisco)\b|白兰地|干邑/i },
-  { spirit: "sparkling", pattern: /\b(champagne|prosecco|cava|sparkling wine)\b|香槟|起泡酒|普罗塞克/i },
-];
-
-function requiredSpiritsForDrink(drink: {
-  baseSpirit: BaseSpirit | string;
-  ingredients?: readonly { name: string }[];
-}): Set<StockableSpirit> {
-  const needed = new Set<StockableSpirit>();
-  if ((STOCKABLE_SPIRITS as readonly string[]).includes(drink.baseSpirit)) {
-    needed.add(drink.baseSpirit as StockableSpirit);
-  }
-  if (drink.ingredients && drink.baseSpirit !== "none") {
-    for (const item of drink.ingredients) {
-      for (const matcher of SECONDARY_SPIRIT_MATCHERS) {
-        if (matcher.pattern.test(item.name)) {
-          needed.add(matcher.spirit);
-        }
-      }
-    }
-  }
-  return needed;
-}
-
 /**
  * Given the published catalog and the user's stocked spirits, calculates how many
  * drinks are mixable right now, how many are just 1 bottle away (`almostReady`),
- * and which single bottle unlocks the most new cocktails (ingredient-aware when
- * `ingredients` are present).
+ * and which single bottle unlocks the most new cocktails. Accepts SearchDrink (`string[]`),
+ * DrinkSummary (`{ name: string }[]`), and DrinkRow (`recipe.ingredients`) seamlessly.
  */
 export function computePantryInsight(
-  drinks: readonly {
-    slug: string | null;
-    baseSpirit: BaseSpirit | string;
-    mood?: Mood | string | null;
-    ingredients?: readonly { name: string }[];
-  }[],
+  drinks: readonly (IngredientBearingDrink & { slug: string | null; mood?: Mood | string | null })[],
   ownedSpirits: readonly StockableSpirit[],
 ): PantryInsight {
   const owned = new Set<string>(ownedSpirits);
@@ -199,7 +164,7 @@ export function computePantryInsight(
       readyNow += 1;
       continue;
     }
-    const required = requiredSpiritsForDrink(drink);
+    const required = requiredStockableSpirits(drink);
     if (required.size === 0) continue;
 
     const missing: StockableSpirit[] = [];

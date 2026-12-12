@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { classifyIngredientName } from "@/lib/domain/ingredients";
 import { STOCKABLE_SPIRITS, type AlcoholLevel, type BaseSpirit, type Mood, type StockableSpirit } from "@/lib/domain/vocabulary";
 
 const FAVORITES_KEY = "moodshaker:favorites";
@@ -367,25 +368,6 @@ export function canMakeWithPantry(baseSpirit: BaseSpirit, pantry: readonly Stock
   return (pantry as readonly string[]).includes(baseSpirit);
 }
 
-const PANTRY_STAPLES_RE =
-  /\b(ice|water|soda|club soda|sparkling water|tonic|ginger beer|ginger ale|cola|lemon|lime|orange|grapefruit|mint|sugar|syrup|simple syrup|honey|salt|egg white|milk|cream|coffee|espresso|tea)\b|冰|水|苏打|汤力|姜汁|可乐|柠檬|青柠|橙|柚|薄荷|糖|蜂蜜|盐|蛋清|牛奶|奶油|咖啡|茶/i;
-
-const LIQUEUR_OR_BITTERS_RE =
-  /\b(liqueur|bitters|vermouth|campari|aperol|cointreau|triple sec|chartreuse|amaro|kahlua|baileys|cynar|maraschino|st-germain|absinthe|schnapps|curacao|curaçao|amaretto|frangelico|drambuie|benedictine|fernet)\b|利口酒|力娇酒|苦精|味美思|金巴利|阿佩罗|君度|苦艾酒|杏仁酒/i;
-
-const SPIRIT_MATCHERS: ReadonlyArray<{ spirit: StockableSpirit; pattern: RegExp }> = [
-  { spirit: "gin", pattern: /\bgin\b|金酒|琴酒/i },
-  { spirit: "vodka", pattern: /\bvodka\b|伏特加/i },
-  { spirit: "rum", pattern: /\brum\b|朗姆/i },
-  { spirit: "whiskey", pattern: /\b(whiskey|whisky|bourbon|rye|scotch)\b|威士忌|波本|黑麦/i },
-  { spirit: "tequila", pattern: /\b(tequila|mezcal)\b|龙舌兰|梅斯卡尔/i },
-  { spirit: "brandy", pattern: /\b(brandy|cognac|armagnac|pisco)\b|白兰地|干邑/i },
-  {
-    spirit: "sparkling",
-    pattern: /\b(champagne|prosecco|cava|sparkling wine|wine|sake|sherry|port)\b|香槟|起泡酒|普罗塞克|清酒|雪莉|波特/i,
-  },
-];
-
 export interface RecipePantryAssessment {
   status: "ready" | "almost" | "missing";
   hasBaseSpirit: boolean;
@@ -394,9 +376,8 @@ export interface RecipePantryAssessment {
 }
 
 /**
- * Ingredient-aware pantry assessment: checks stockable spirits and liqueurs/bitters
- * BEFORE pantry staples so infused spirits (e.g. "Earl Grey Gin"), "Sparkling Wine",
- * "Coffee Liqueur", or "Orange Bitters" are never misclassified as common staples.
+ * Ingredient-aware pantry assessment backed by the single-source ingredient classifier
+ * in `lib/domain/ingredients.ts`.
  */
 export function assessRecipePantry(
   baseSpirit: BaseSpirit,
@@ -412,19 +393,14 @@ export function assessRecipePantry(
 
   const specialtyModifiers: string[] = [];
   for (const rawName of ingredientNames) {
-    const name = rawName.trim();
-    if (!name) continue;
-    const matched = SPIRIT_MATCHERS.find((m) => m.pattern.test(name));
-    if (matched) {
-      if (!owned.has(matched.spirit)) missingSpirits.add(matched.spirit);
+    const info = classifyIngredientName(rawName);
+    if (!info.raw) continue;
+    if (info.stockableSpirit) {
+      if (!owned.has(info.stockableSpirit)) missingSpirits.add(info.stockableSpirit);
       continue;
     }
-    if (LIQUEUR_OR_BITTERS_RE.test(name)) {
-      specialtyModifiers.push(name);
-      continue;
-    }
-    if (PANTRY_STAPLES_RE.test(name)) continue;
-    specialtyModifiers.push(name);
+    if (info.category === "staple") continue;
+    specialtyModifiers.push(info.raw);
   }
 
   const missingList = Array.from(missingSpirits);

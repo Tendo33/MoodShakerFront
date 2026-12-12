@@ -32,8 +32,9 @@ export async function POST(request: Request) {
     if (!limit.allowed) return fail("RATE_LIMITED", 429, requestId, headers);
 
     let remixContext: RemixContext | null = null;
+    let effectiveOrder = parsed.data;
     if (parsed.data.remixFromSlug) {
-      const sourceRow = await getPublishedDrink(parsed.data.remixFromSlug).catch(() => null);
+      const sourceRow = await getPublishedDrink(parsed.data.remixFromSlug);
       if (sourceRow) {
         remixContext = {
           slug: sourceRow.slug ?? parsed.data.remixFromSlug,
@@ -48,11 +49,18 @@ export async function POST(request: Request) {
             measure: [item.amount.en, item.unit?.en].filter(Boolean).join(" "),
           })),
         };
+      } else {
+        log.warn("Remix source not found; continuing without remix attribution", {
+          remixFromSlug: parsed.data.remixFromSlug,
+        });
+        const { remixFromSlug: _dropped, ...plainOrder } = parsed.data;
+        void _dropped;
+        effectiveOrder = plainOrder;
       }
     }
 
-    const recipe = await generateRecipe(parsed.data, chat, remixContext);
-    const { drink, editToken } = await createDrink(parsed.data, recipe);
+    const recipe = await generateRecipe(effectiveOrder, chat, remixContext);
+    const { drink, editToken } = await createDrink(effectiveOrder, recipe);
 
     log.info("Drink poured", { drinkId: drink.id, durationMs: Date.now() - startedAt });
     return ok({ drink, editToken }, { headers, requestId });

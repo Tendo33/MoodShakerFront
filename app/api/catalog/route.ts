@@ -40,6 +40,7 @@ function parseSort(raw: string | null): CatalogSort {
 export interface CatalogResponseData {
   drinks: DrinkSummary[];
   total: number;
+  nextCursor: string | null;
   pantryInsight?: PantryInsight;
 }
 
@@ -89,6 +90,7 @@ export async function GET(request: Request) {
 
     let summaries: DrinkSummary[];
     let total: number;
+    let nextCursor: string | null = null;
     let pantryInsight: PantryInsight | undefined;
 
     if (requestedSlugs) {
@@ -96,6 +98,7 @@ export async function GET(request: Request) {
       summaries = matched.map((row) => summarize(row, locale));
       total = summaries.length;
     } else {
+      const cursor = params.get("cursor")?.trim() || undefined;
       const page = await listPublishedDrinks({
         mood,
         spirit,
@@ -104,10 +107,12 @@ export async function GET(request: Request) {
         spirits: spirits.length > 0 ? spirits : undefined,
         q,
         sort,
+        cursor,
         limit,
       });
       summaries = page.drinks.map((row) => summarize(row, locale));
       total = page.total ?? summaries.length;
+      nextCursor = page.nextCursor;
     }
 
     const catalog = await getPublishedCatalog();
@@ -119,6 +124,7 @@ export async function GET(request: Request) {
     const data: CatalogResponseData = {
       drinks: summaries,
       total,
+      nextCursor,
       ...(pantryInsight ? { pantryInsight } : {}),
     };
 

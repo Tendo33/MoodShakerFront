@@ -186,6 +186,7 @@ export function DrinkClient({
       publishing ? "POST" : "DELETE",
     );
     if (result.ok) {
+      updateStashedDrink(result.data);
       setDrink(result.data);
       setFlash(publishing ? "publish" : "withdraw");
       toastManager.add({ title: publishing ? t.published : t.withdrawn, type: "success" });

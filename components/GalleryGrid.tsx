@@ -120,7 +120,22 @@ export function GalleryGrid({
   const usingRemote = Boolean(remoteQueryKey && remoteCatalog && remoteCatalog.key === remoteQueryKey);
 
   const filtered = useMemo(() => {
-    if (usingRemote && remoteCatalog) return remoteCatalog.drinks;
+    const rankByPantry = (items: DrinkSummary[]) => {
+      if (!onlyMyBar || pantry.length === 0) return items;
+      const rank = (d: DrinkSummary) => {
+        const assessment = assessRecipePantry(
+          d.baseSpirit,
+          d.ingredients.map((i) => i.name),
+          pantry,
+        );
+        return assessment.status === "ready" ? 0 : assessment.status === "almost" ? 1 : 2;
+      };
+      return [...items].sort((a, b) => rank(a) - rank(b));
+    };
+
+    if (usingRemote && remoteCatalog) {
+      return sort === "default" ? rankByPantry(remoteCatalog.drinks) : remoteCatalog.drinks;
+    }
     const tokens = trimmed ? trimmed.split(/\s+/).filter(Boolean) : [];
     let list = onlyMyBar && pantry.length > 0 ? drinks.filter((d) => canMakeWithPantry(d.baseSpirit, pantry)) : drinks;
     if (tokens.length > 0) {
@@ -139,20 +154,7 @@ export function GalleryGrid({
         return tokens.every((token) => hay.includes(token));
       });
     }
-    if (sort === "default") {
-      if (onlyMyBar && pantry.length > 0) {
-        const rank = (d: DrinkSummary) => {
-          const assessment = assessRecipePantry(
-            d.baseSpirit,
-            d.ingredients.map((i) => i.name),
-            pantry,
-          );
-          return assessment.status === "ready" ? 0 : assessment.status === "almost" ? 1 : 2;
-        };
-        return [...list].sort((a, b) => rank(a) - rank(b));
-      }
-      return list;
-    }
+    if (sort === "default") return rankByPantry(list);
     return [...list].sort((a, b) => {
       const diff = STRENGTH_RANK[a.alcoholLevel] - STRENGTH_RANK[b.alcoholLevel];
       return sort === "light" ? diff : -diff;

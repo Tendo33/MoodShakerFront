@@ -91,7 +91,7 @@ export function MyBarDrawer({
 }: {
   locale: Locale;
   dict: Pick<Dictionary, "bar" | "vocab" | "backup">;
-  catalogDrinks?: Pick<SearchDrink, "slug" | "baseSpirit" | "mood">[];
+  catalogDrinks?: Pick<SearchDrink, "slug" | "baseSpirit" | "mood" | "ingredients">[];
 }) {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<BarTab>("favorites");

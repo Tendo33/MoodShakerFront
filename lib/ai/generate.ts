@@ -1,31 +1,34 @@
 import type { ChatFn, ChatMessage } from "@/lib/ai/provider";
 import { buildRepairPrompt, buildSystemPrompt, buildUserPrompt, type RemixContext } from "@/lib/ai/prompts";
+import { classifyIngredientName } from "@/lib/domain/ingredients";
 import { closestStrongGlass, type Order } from "@/lib/domain/order";
 import { draftJsonSchema, parseDraft, toRecipe } from "@/lib/ai/draft";
 import type { Recipe } from "@/lib/domain/recipe";
 
-/** Non-alcoholic drinks that legitimately include "beer" or "non-alcoholic" in their name. */
-const NON_ALCOHOLIC_EXCEPTIONS_RE =
-  /\b(ginger beer|root beer|birch beer|non-alcoholic|alcohol-free|zero[- ]proof|virgin)\b|姜汁啤酒|根啤|无酒精|零酒精/i;
-
-/** Alcoholic spirits, liqueurs, wines, and bitters that must never appear in a `none` mocktail. */
-const ALCOHOLIC_INGREDIENT_RE =
-  /\b(gin|vodka|rum|whiskey|whisky|bourbon|rye|scotch|tequila|mezcal|brandy|cognac|armagnac|pisco|absinthe|vermouth|campari|aperol|cointreau|triple sec|curacao|curaçao|amaro|chartreuse|liqueur|kahlua|baileys|amaretto|maraschino|st-germain|fernet|drambuie|benedictine|schnapps|champagne|prosecco|cava|sparkling wine|red wine|white wine|ros[eé] wine|sake|sherry|port|soju|baijiu|bitters|angostura|peychaud)\b|金酒|琴酒|伏特加|朗姆酒?|威士忌|波本|黑麦威士忌|龙舌兰|梅斯卡尔|白兰地|干邑|苦艾酒|味美思|金巴利|阿佩罗|君度|橙皮酒|利口酒|力娇酒|咖啡酒|杏仁酒|香槟|起泡酒|普罗塞克|红酒|白葡萄酒|清酒|雪莉酒|波特酒|烧酒|白酒|苦精/i;
-
-/** Returns offending ingredient names when a zero-proof order contains alcoholic ingredients. */
+/**
+ * Returns offending ingredient or substitute names when a zero-proof order contains
+ * alcoholic ingredients. Evaluates EN and CN names independently (and checks substitutes)
+ * so one language's wording can never mask an alcoholic spirit or beer in the other.
+ */
 export function findAlcoholicIngredients(draft: {
-  cn: { ingredients: readonly { name: string }[] };
-  en: { ingredients: readonly { name: string }[] };
+  cn: { ingredients: readonly { name: string; substitute?: string | null }[] };
+  en: { ingredients: readonly { name: string; substitute?: string | null }[] };
 }): string[] {
   const offenders: string[] = [];
   const len = Math.max(draft.en.ingredients.length, draft.cn.ingredients.length);
   for (let i = 0; i < len; i += 1) {
-    const enName = draft.en.ingredients[i]?.name ?? "";
-    const cnName = draft.cn.ingredients[i]?.name ?? "";
-    const combined = `${enName} ${cnName}`;
-    if (NON_ALCOHOLIC_EXCEPTIONS_RE.test(combined)) continue;
-    if (ALCOHOLIC_INGREDIENT_RE.test(enName) || ALCOHOLIC_INGREDIENT_RE.test(cnName)) {
-      offenders.push(enName || cnName);
+    const enItem = draft.en.ingredients[i];
+    const cnItem = draft.cn.ingredients[i];
+    const enStatus = enItem?.name ? classifyIngredientName(enItem.name).alcoholStatus : "free";
+    const cnStatus = cnItem?.name ? classifyIngredientName(cnItem.name).alcoholStatus : "free";
+    if (enStatus === "contains" || cnStatus === "contains") {
+      offenders.push(enItem?.name || cnItem?.name || "alcoholic ingredient");
+      continue;
+    }
+    const enSub = enItem?.substitute ? classifyIngredientName(enItem.substitute).alcoholStatus : "free";
+    const cnSub = cnItem?.substitute ? classifyIngredientName(cnItem.substitute).alcoholStatus : "free";
+    if (enSub === "contains" || cnSub === "contains") {
+      offenders.push(enItem?.substitute || cnItem?.substitute || "alcoholic substitute");
     }
   }
   return offenders;
