@@ -26,8 +26,9 @@ import { TastingBrief } from "./TastingBrief";
 const LINE_STARTS = [0, 6, 16, 30];
 
 const STAGE_TO_STEP: Record<StreamPourStage, number> = {
-  validating: 0,
+  preparing: 0,
   drafting: 1,
+  validating: 2,
   repairing: 2,
   saving: 3,
 };

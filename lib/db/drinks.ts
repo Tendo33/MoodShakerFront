@@ -1,11 +1,12 @@
 import "server-only";
 
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
-import { and, asc, desc, eq, gt, inArray, isNotNull, lt, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, inArray, isNotNull, lt, or, sql } from "drizzle-orm";
 import {
   getPublishedCatalog,
   invalidatePublishedCatalog,
   queryPublishedCatalog,
+  STRENGTH_RANK,
   type CatalogSort,
 } from "@/lib/db/catalog-cache";
 import { getDb } from "@/lib/db/client";
@@ -182,16 +183,59 @@ const GALLERY_PAGE_SIZE = 16;
 
 type Direction = "next" | "prev";
 
-/** The row a page starts after (`next`) or ends before (`prev`), and which way to walk from it. */
-function encodeCursor(row: DrinkRow, direction: Direction): string {
-  return Buffer.from(`${direction}|${row.publishedAt!.toISOString()}|${row.id}`).toString("base64url");
+function strengthRankOf(level: string): number {
+  return STRENGTH_RANK[level as AlcoholLevel] ?? 2;
 }
 
-function decodeCursor(cursor: string): { direction: Direction; publishedAt: Date; id: string } | null {
-  const [direction, iso, id] = Buffer.from(cursor, "base64url").toString().split("|");
+/**
+ * The row a page starts after (`next`) or ends before (`prev`), and which way to walk from it.
+ * Encodes `(strengthRank, publishedAt, id)` for `light`/`strong` sorts so pagination works across all sorts.
+ */
+function encodeCursor(row: DrinkRow, direction: Direction, sort: CatalogSort = "newest"): string {
+  if (sort === "newest") {
+    return Buffer.from(`${direction}|${row.publishedAt!.toISOString()}|${row.id}`).toString("base64url");
+  }
+  return Buffer.from(
+    `${direction}|${sort}|${strengthRankOf(row.alcoholLevel)}|${row.publishedAt!.toISOString()}|${row.id}`,
+  ).toString("base64url");
+}
+
+function decodeCursor(
+  cursor: string,
+  expectedSort: CatalogSort = "newest",
+): { direction: Direction; publishedAt: Date; id: string; rank?: number } | null {
+  const parts = Buffer.from(cursor, "base64url").toString().split("|");
+  if (expectedSort === "newest") {
+    const [direction, iso, id] = parts;
+    const publishedAt = new Date(iso);
+    if (!id || (direction !== "next" && direction !== "prev") || Number.isNaN(publishedAt.getTime())) return null;
+    return { direction, publishedAt, id };
+  }
+  const [direction, sortTag, rankStr, iso, id] = parts;
+  const rank = Number.parseInt(rankStr ?? "", 10);
   const publishedAt = new Date(iso);
-  if (!id || (direction !== "next" && direction !== "prev") || Number.isNaN(publishedAt.getTime())) return null;
-  return { direction, publishedAt, id };
+  if (
+    !id ||
+    (direction !== "next" && direction !== "prev") ||
+    sortTag !== expectedSort ||
+    !Number.isInteger(rank) ||
+    Number.isNaN(publishedAt.getTime())
+  ) {
+    return null;
+  }
+  return { direction, publishedAt, id, rank };
+}
+
+function compareSortedRows(a: DrinkRow, b: { rank?: number; publishedAt: Date; id: string }, sort: CatalogSort): number {
+  if (sort === "light" || sort === "strong") {
+    const dir = sort === "light" ? 1 : -1;
+    const rankDiff = (strengthRankOf(a.alcoholLevel) - (b.rank ?? 2)) * dir;
+    if (rankDiff !== 0) return rankDiff;
+  }
+  const ta = a.publishedAt!.getTime();
+  const tb = b.publishedAt.getTime();
+  if (ta !== tb) return tb - ta;
+  return a.id === b.id ? 0 : a.id < b.id ? 1 : -1;
 }
 
 /**
@@ -212,7 +256,7 @@ export async function listPublishedDrinks(options: {
 }) {
   const limit = options.limit ?? GALLERY_PAGE_SIZE;
   const sort = options.sort ?? "newest";
-  const at = options.cursor && sort === "newest" ? decodeCursor(options.cursor) : null;
+  const at = options.cursor ? decodeCursor(options.cursor, sort) : null;
   const backwards = at?.direction === "prev";
 
   const catalog = await getPublishedCatalog();
@@ -229,34 +273,27 @@ export async function listPublishedDrinks(options: {
     let slice: DrinkRow[];
     if (!at) {
       slice = matching.slice(0, limit + 1);
-    } else {
-      const targetTime = at.publishedAt.getTime();
-      if (backwards) {
-        // Items strictly newer than cursor, walked oldest-first then reversed to menu order.
-        const newer: DrinkRow[] = [];
-        for (let i = matching.length - 1; i >= 0 && newer.length < limit + 1; i -= 1) {
-          const row = matching[i];
-          const t = row.publishedAt!.getTime();
-          if (t > targetTime || (t === targetTime && row.id > at.id)) newer.push(row);
-        }
-        slice = newer;
-      } else {
-        const older: DrinkRow[] = [];
-        for (let i = 0; i < matching.length && older.length < limit + 1; i += 1) {
-          const row = matching[i];
-          const t = row.publishedAt!.getTime();
-          if (t < targetTime || (t === targetTime && row.id < at.id)) older.push(row);
-        }
-        slice = older;
+    } else if (backwards) {
+      // Items strictly before cursor in menu order, walked backwards then reversed to menu order.
+      const before: DrinkRow[] = [];
+      for (let i = matching.length - 1; i >= 0 && before.length < limit + 1; i -= 1) {
+        if (compareSortedRows(matching[i], at, sort) < 0) before.push(matching[i]);
       }
+      slice = before;
+    } else {
+      const after: DrinkRow[] = [];
+      for (let i = 0; i < matching.length && after.length < limit + 1; i += 1) {
+        if (compareSortedRows(matching[i], at, sort) > 0) after.push(matching[i]);
+      }
+      slice = after;
     }
     const more = slice.length > limit;
     const page = backwards ? slice.slice(0, limit).reverse() : slice.slice(0, limit);
     if (page.length === 0) return { drinks: page, nextCursor: null, prevCursor: null, total: matching.length };
     return {
       drinks: page,
-      nextCursor: sort === "newest" && (backwards || more) ? encodeCursor(page[page.length - 1], "next") : null,
-      prevCursor: sort === "newest" && at && (!backwards || more) ? encodeCursor(page[0], "prev") : null,
+      nextCursor: backwards || more ? encodeCursor(page[page.length - 1], "next", sort) : null,
+      prevCursor: at && (!backwards || more) ? encodeCursor(page[0], "prev", sort) : null,
       total: matching.length,
     };
   }
@@ -279,52 +316,86 @@ export async function listPublishedDrinks(options: {
   const strengthOrderExpr = sql<number>`CASE ${drinks.alcoholLevel} WHEN 'none' THEN 0 WHEN 'low' THEN 1 WHEN 'medium' THEN 2 WHEN 'high' THEN 3 ELSE 2 END`;
   const orderByClauses =
     sort === "light"
-      ? [asc(strengthOrderExpr), desc(drinks.publishedAt), desc(drinks.id)]
+      ? backwards
+        ? [desc(strengthOrderExpr), asc(drinks.publishedAt), asc(drinks.id)]
+        : [asc(strengthOrderExpr), desc(drinks.publishedAt), desc(drinks.id)]
       : sort === "strong"
-        ? [desc(strengthOrderExpr), desc(drinks.publishedAt), desc(drinks.id)]
+        ? backwards
+          ? [asc(strengthOrderExpr), asc(drinks.publishedAt), asc(drinks.id)]
+          : [desc(strengthOrderExpr), desc(drinks.publishedAt), desc(drinks.id)]
         : backwards
           ? [asc(drinks.publishedAt), asc(drinks.id)]
           : [desc(drinks.publishedAt), desc(drinks.id)];
 
-  const rows = await getDb()
-    .select()
-    .from(drinks)
-    .where(
-      and(
-        isNotNull(drinks.publishedAt),
-        options.mood ? eq(drinks.mood, options.mood) : undefined,
-        options.spirit ? eq(drinks.baseSpirit, options.spirit) : undefined,
-        options.alcohol ? eq(drinks.alcoholLevel, options.alcohol) : undefined,
-        spiritsList ? inArray(drinks.baseSpirit, spiritsList) : undefined,
-        // Containment on the jsonb array, served by the GIN index.
-        options.flavor ? sql`${drinks.flavorProfiles} @> ${JSON.stringify([options.flavor])}::jsonb` : undefined,
-        ...tokenClauses,
-        at
-          ? backwards
-            ? or(
-                gt(drinks.publishedAt, at.publishedAt),
-                and(eq(drinks.publishedAt, at.publishedAt), gt(drinks.id, at.id)),
-              )
-            : or(
-                lt(drinks.publishedAt, at.publishedAt),
-                and(eq(drinks.publishedAt, at.publishedAt), lt(drinks.id, at.id)),
-              )
-          : undefined,
-      ),
-    )
-    .orderBy(...orderByClauses)
-    .limit(limit + 1);
+  const baseFilter = and(
+    isNotNull(drinks.publishedAt),
+    options.mood ? eq(drinks.mood, options.mood) : undefined,
+    options.spirit ? eq(drinks.baseSpirit, options.spirit) : undefined,
+    options.alcohol ? eq(drinks.alcoholLevel, options.alcohol) : undefined,
+    spiritsList ? inArray(drinks.baseSpirit, spiritsList) : undefined,
+    // Containment on the jsonb array, served by the GIN index.
+    options.flavor ? sql`${drinks.flavorProfiles} @> ${JSON.stringify([options.flavor])}::jsonb` : undefined,
+    ...tokenClauses,
+  );
 
+  const cursorClause = at
+    ? sort === "newest"
+      ? backwards
+        ? or(
+            gt(drinks.publishedAt, at.publishedAt),
+            and(eq(drinks.publishedAt, at.publishedAt), gt(drinks.id, at.id)),
+          )
+        : or(
+            lt(drinks.publishedAt, at.publishedAt),
+            and(eq(drinks.publishedAt, at.publishedAt), lt(drinks.id, at.id)),
+          )
+      : sort === "light"
+        ? backwards
+          ? or(
+              lt(strengthOrderExpr, at.rank!),
+              and(eq(strengthOrderExpr, at.rank!), gt(drinks.publishedAt, at.publishedAt)),
+              and(eq(strengthOrderExpr, at.rank!), eq(drinks.publishedAt, at.publishedAt), gt(drinks.id, at.id)),
+            )
+          : or(
+              gt(strengthOrderExpr, at.rank!),
+              and(eq(strengthOrderExpr, at.rank!), lt(drinks.publishedAt, at.publishedAt)),
+              and(eq(strengthOrderExpr, at.rank!), eq(drinks.publishedAt, at.publishedAt), lt(drinks.id, at.id)),
+            )
+        : backwards
+          ? or(
+              gt(strengthOrderExpr, at.rank!),
+              and(eq(strengthOrderExpr, at.rank!), gt(drinks.publishedAt, at.publishedAt)),
+              and(eq(strengthOrderExpr, at.rank!), eq(drinks.publishedAt, at.publishedAt), gt(drinks.id, at.id)),
+            )
+          : or(
+              lt(strengthOrderExpr, at.rank!),
+              and(eq(strengthOrderExpr, at.rank!), lt(drinks.publishedAt, at.publishedAt)),
+              and(eq(strengthOrderExpr, at.rank!), eq(drinks.publishedAt, at.publishedAt), lt(drinks.id, at.id)),
+            )
+    : undefined;
+
+  const [rows, countRows] = await Promise.all([
+    getDb()
+      .select()
+      .from(drinks)
+      .where(and(baseFilter, cursorClause))
+      .orderBy(...orderByClauses)
+      .limit(limit + 1),
+    getDb().select({ total: count() }).from(drinks).where(baseFilter),
+  ]);
+
+  const total = Number(countRows[0]?.total ?? 0);
   const more = rows.length > limit;
   const page = backwards ? rows.slice(0, limit).reverse() : rows.slice(0, limit);
-  if (page.length === 0) return { drinks: page, nextCursor: null, prevCursor: null };
+  if (page.length === 0) return { drinks: page, nextCursor: null, prevCursor: null, total };
 
   return {
     drinks: page,
     // Having walked back from a cursor, the row we came from is still ahead.
-    nextCursor: sort === "newest" && (backwards || more) ? encodeCursor(page[page.length - 1], "next") : null,
+    nextCursor: backwards || more ? encodeCursor(page[page.length - 1], "next", sort) : null,
     // Anything arrived at from a cursor has pages behind it, unless paging back ran out.
-    prevCursor: sort === "newest" && at && (!backwards || more) ? encodeCursor(page[0], "prev") : null,
+    prevCursor: at && (!backwards || more) ? encodeCursor(page[0], "prev", sort) : null,
+    total,
   };
 }
 

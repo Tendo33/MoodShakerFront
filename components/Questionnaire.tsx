@@ -180,6 +180,7 @@ function QuestionnaireForm({
   const advance = useRef<number | null>(null);
   const receiptTimer = useRef<number | null>(null);
   const pouredTimer = useRef<number | null>(null);
+  const pourAbort = useRef<AbortController | null>(null);
   const submitting = useRef(false);
   const focusedStep = useRef(step);
   const focusedError = useRef<string | null>(null);
@@ -189,6 +190,7 @@ function QuestionnaireForm({
     window.clearTimeout(advance.current ?? undefined);
     window.clearTimeout(receiptTimer.current ?? undefined);
     window.clearTimeout(pouredTimer.current ?? undefined);
+    pourAbort.current?.abort();
   }, []);
 
   const handleStepMount = useCallback(
@@ -285,8 +287,12 @@ function QuestionnaireForm({
     setError(null);
     setDirection(null);
     setShowReceipt(false);
-    setLiveStage("validating");
+    setLiveStage("preparing");
     setPouring(true);
+
+    pourAbort.current?.abort();
+    const abortController = new AbortController();
+    pourAbort.current = abortController;
 
     const spirits = draft.strength === "none" ? [] : activeSpirits;
     const result = await streamPourDrink(
@@ -300,8 +306,18 @@ function QuestionnaireForm({
         notes: draft.notes,
         ...(remixSource?.slug ? { remixFromSlug: remixSource.slug } : {}),
       },
-      { onStage: (stage) => setLiveStage(stage) },
+      {
+        signal: abortController.signal,
+        onStage: (stage) => {
+          if (!abortController.signal.aborted) setLiveStage(stage);
+        },
+      },
     );
+
+    if (abortController.signal.aborted) {
+      submitting.current = false;
+      return;
+    }
 
     if (!result.ok) {
       submitting.current = false;

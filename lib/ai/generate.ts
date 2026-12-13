@@ -58,13 +58,16 @@ export function parseCompletion(content: string): unknown {
   }
 }
 
-export type PourStage = "validating" | "drafting" | "repairing" | "saving";
+export type PourStage = "preparing" | "drafting" | "validating" | "repairing" | "saving";
 
 export async function generateRecipe(
   order: Order,
   chat: ChatFn,
   remix?: RemixContext | null,
-  hooks?: { onStage?: (stage: "drafting" | "validating" | "repairing", attempt: number) => void },
+  hooks?: {
+    onStage?: (stage: "drafting" | "validating" | "repairing", attempt: number) => void;
+    signal?: AbortSignal;
+  },
 ): Promise<Recipe> {
   const messages: ChatMessage[] = [
     { role: "system", content: buildSystemPrompt(order.style) },
@@ -74,8 +77,18 @@ export async function generateRecipe(
   let issues = "";
 
   for (let call = 1; call <= MAX_CALLS; call += 1) {
+    if (hooks?.signal?.aborted) {
+      throw hooks.signal.reason instanceof Error
+        ? hooks.signal.reason
+        : new DOMException("Recipe generation aborted", "AbortError");
+    }
     hooks?.onStage?.(call === 1 ? "drafting" : "repairing", call);
-    const content = await chat({ messages, jsonSchema });
+    const content = await chat({ messages, jsonSchema, signal: hooks?.signal });
+    if (hooks?.signal?.aborted) {
+      throw hooks.signal.reason instanceof Error
+        ? hooks.signal.reason
+        : new DOMException("Recipe generation aborted", "AbortError");
+    }
     hooks?.onStage?.("validating", call);
     const payload = parseCompletion(content);
 

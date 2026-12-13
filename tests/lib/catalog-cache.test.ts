@@ -86,25 +86,52 @@ describe("published catalog index", () => {
     assert.deepEqual(queryPublishedCatalog(indexed, { q: "薄荷 威士忌" }), []);
   });
 
-  it("filters by pantry spirits (including mocktails) and sorts by strength", () => {
+  it("filters by pantry spirits (including mocktails and multi-spirit recipes) and sorts by strength", () => {
+    const whiskeyOnly = makeRow("w", "whiskey-neat", t1, {
+      mood: "romantic",
+      baseSpirit: "whiskey",
+      alcoholLevel: "high",
+      flavorProfiles: ["smoky"],
+      recipe: {
+        ...sampleRecipe,
+        baseSpirit: "whiskey",
+        alcoholLevel: "high",
+        ingredients: [
+          { name: { cn: "波本威士忌", en: "Bourbon whiskey" }, amount: { cn: "60", en: "60" }, unit: { cn: "ml", en: "ml" }, substitute: null },
+        ],
+      },
+    });
     const mocktail = makeRow("m", "zero-proof", t1, {
       mood: "unwind",
       baseSpirit: "none",
       alcoholLevel: "none",
       flavorProfiles: ["refreshing"],
+      recipe: {
+        ...sampleRecipe,
+        baseSpirit: "none",
+        alcoholLevel: "none",
+        ingredients: [
+          { name: { cn: "汤力水", en: "Tonic water" }, amount: { cn: "120", en: "120" }, unit: { cn: "ml", en: "ml" }, substitute: null },
+        ],
+      },
     });
-    const indexed = buildPublishedCatalog([...catalog.sorted, mocktail]);
+    // Row "a" has baseSpirit whiskey + Gin in sampleRecipe ingredients -> requires BOTH whiskey & gin
+    const indexed = buildPublishedCatalog([...catalog.sorted, whiskeyOnly, mocktail]);
     assert.deepEqual(
       queryPublishedCatalog(indexed, { spirits: ["whiskey"] }).map((r) => r.id),
-      ["m", "a"],
+      ["w", "m"],
+    );
+    assert.deepEqual(
+      queryPublishedCatalog(indexed, { spirits: ["whiskey", "gin"] }).map((r) => r.id),
+      ["b", "w", "m", "a"],
     );
     assert.deepEqual(
       queryPublishedCatalog(indexed, { sort: "light" }).map((r) => r.id),
-      ["m", "b", "c", "a"],
+      ["m", "b", "c", "w", "a"],
     );
     assert.deepEqual(
       queryPublishedCatalog(indexed, { sort: "strong" }).map((r) => r.id),
-      ["a", "c", "b", "m"],
+      ["w", "a", "c", "b", "m"],
     );
   });
 });

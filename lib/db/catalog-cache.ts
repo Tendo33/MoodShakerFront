@@ -5,6 +5,7 @@ import { getDb } from "@/lib/db/client";
 import { drinks, type DrinkRow } from "@/lib/db/schema";
 import { cn } from "@/lib/dictionaries/cn";
 import { en } from "@/lib/dictionaries/en";
+import { requiredStockableSpirits } from "@/lib/domain/ingredients";
 import type {
   AlcoholLevel,
   BaseSpirit,
@@ -32,7 +33,7 @@ const MAX_ROWS = 2_000;
 
 export type CatalogSort = "newest" | "light" | "strong";
 
-const STRENGTH_RANK: Record<AlcoholLevel, number> = {
+export const STRENGTH_RANK: Record<AlcoholLevel, number> = {
   none: 0,
   low: 1,
   medium: 2,
@@ -208,8 +209,11 @@ export function queryPublishedCatalog(catalog: PublishedCatalog, filter: ListFil
         if (filter.spirit && row.baseSpirit !== filter.spirit) return false;
         if (filter.alcohol && row.alcoholLevel !== filter.alcohol) return false;
         if (filter.flavor && !row.flavorProfiles.includes(filter.flavor)) return false;
-        if (spiritsSet && row.baseSpirit !== "none" && !spiritsSet.has(row.baseSpirit)) {
-          return false;
+        if (spiritsSet) {
+          const needed = requiredStockableSpirits(row);
+          for (const required of needed) {
+            if (!spiritsSet.has(required)) return false;
+          }
         }
         if (tokens.length > 0) {
           const hay = catalog.searchTextById.get(row.id) ?? "";
@@ -254,36 +258,53 @@ export async function getPublishedCatalog(): Promise<PublishedCatalog | null> {
   if (g.__moodshakerCatalogInflight) return g.__moodshakerCatalogInflight;
 
   const gen = (g.__moodshakerCatalogGen ??= 0);
-  const inflight = getDb()
-    .select(publicColumns)
-    .from(drinks)
-    .where(isNotNull(drinks.publishedAt))
-    .orderBy(desc(drinks.publishedAt), desc(drinks.id))
-    .limit(MAX_ROWS + 1)
-    .then((rows) => {
-      if (rows.length > MAX_ROWS) {
+  const wasOverflowed = Boolean(g.__moodshakerCatalogOverflowUntil);
+  const inflight = (async (): Promise<PublishedCatalog | null> => {
+    if (wasOverflowed) {
+      // Lightweight index-only probe so large catalogs don't pull 2,001 full JSONB recipe payloads
+      const idProbe = await getDb()
+        .select({ id: drinks.id })
+        .from(drinks)
+        .where(isNotNull(drinks.publishedAt))
+        .limit(MAX_ROWS + 1);
+      if (idProbe.length > MAX_ROWS) {
         if (g.__moodshakerCatalogGen === gen) {
           g.__moodshakerCatalog = null;
           g.__moodshakerCatalogOverflowUntil = Date.now() + OVERFLOW_TTL_MS;
         }
         return null;
       }
-      const snapshot = buildPublishedCatalog(
-        rows.map((row) => ({ ...row, editTokenHash: null })),
-        Date.now(),
-      );
-      // Only commit if no write/invalidation occurred while this query was in flight.
+    }
+
+    const rows = await getDb()
+      .select(publicColumns)
+      .from(drinks)
+      .where(isNotNull(drinks.publishedAt))
+      .orderBy(desc(drinks.publishedAt), desc(drinks.id))
+      .limit(MAX_ROWS + 1);
+
+    if (rows.length > MAX_ROWS) {
       if (g.__moodshakerCatalogGen === gen) {
-        g.__moodshakerCatalog = snapshot;
-        g.__moodshakerCatalogOverflowUntil = 0;
+        g.__moodshakerCatalog = null;
+        g.__moodshakerCatalogOverflowUntil = Date.now() + OVERFLOW_TTL_MS;
       }
-      return snapshot;
-    })
-    .finally(() => {
-      if (g.__moodshakerCatalogInflight === inflight) {
-        g.__moodshakerCatalogInflight = null;
-      }
-    });
+      return null;
+    }
+    const snapshot = buildPublishedCatalog(
+      rows.map((row) => ({ ...row, editTokenHash: null })),
+      Date.now(),
+    );
+    // Only commit if no write/invalidation occurred while this query was in flight.
+    if (g.__moodshakerCatalogGen === gen) {
+      g.__moodshakerCatalog = snapshot;
+      g.__moodshakerCatalogOverflowUntil = 0;
+    }
+    return snapshot;
+  })().finally(() => {
+    if (g.__moodshakerCatalogInflight === inflight) {
+      g.__moodshakerCatalogInflight = null;
+    }
+  });
 
   g.__moodshakerCatalogInflight = inflight;
   return inflight;

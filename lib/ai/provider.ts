@@ -48,6 +48,7 @@ export interface ChatMessage {
 export interface ChatRequest {
   messages: ChatMessage[];
   jsonSchema?: { name: string; schema: Record<string, unknown> };
+  signal?: AbortSignal;
 }
 
 /** The seam the generator depends on, so tests can drive it without a network. */
@@ -82,22 +83,34 @@ function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+function isCallerAborted(error: unknown, callerSignal?: AbortSignal): boolean {
+  return Boolean(callerSignal?.aborted || (error instanceof Error && error.name === "AbortError"));
+}
+
 async function postJson(
   url: string,
   apiKey: string,
   body: unknown,
   timeoutMs: number,
   policy: PostPolicy = NO_HTTP_RETRY,
+  callerSignal?: AbortSignal,
 ) {
   let lastError: unknown;
 
   for (let attempt = 0; attempt < policy.maxAttempts; attempt += 1) {
+    if (callerSignal?.aborted) {
+      throw callerSignal.reason instanceof Error
+        ? callerSignal.reason
+        : new DOMException("Request aborted", "AbortError");
+    }
+    const timeoutSignal = AbortSignal.timeout(timeoutMs);
+    const signal = callerSignal ? AbortSignal.any([timeoutSignal, callerSignal]) : timeoutSignal;
     try {
       const response = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
         body: JSON.stringify(body),
-        signal: AbortSignal.timeout(timeoutMs),
+        signal,
       });
       const retryable = response.status === 429 || response.status >= 500;
       if (policy.retryHttp && retryable && attempt < policy.maxAttempts - 1) {
@@ -107,6 +120,9 @@ async function postJson(
       }
       return response;
     } catch (error) {
+      if (isCallerAborted(error, callerSignal)) {
+        throw error;
+      }
       if (error instanceof Error && error.name === "TimeoutError") {
         throw new ProviderError(`Request timed out after ${timeoutMs}ms.`);
       }
@@ -141,7 +157,7 @@ async function readJson(response: Response, what: string): Promise<unknown> {
  * `enable_thinking: false` for hybrid models (Qwen3 on SiliconFlow) that would
  * otherwise reason for a minute before answering; other endpoints may reject it.
  */
-export const chat: ChatFn = async ({ messages, jsonSchema }) => {
+export const chat: ChatFn = async ({ messages, jsonSchema, signal }) => {
   const baseUrl = env("OPENAI_BASE_URL").replace(/\/+$/, "");
   const strict = process.env.OPENAI_SUPPORTS_JSON_SCHEMA === "true";
 
@@ -161,6 +177,8 @@ export const chat: ChatFn = async ({ messages, jsonSchema }) => {
       }),
     },
     CHAT_TIMEOUT_MS,
+    NO_HTTP_RETRY,
+    signal,
   );
 
   const data = (await readJson(response, "Chat completion")) as {

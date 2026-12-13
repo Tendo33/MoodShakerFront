@@ -290,6 +290,35 @@ describe("generation constraints", () => {
     assert.equal(result.ok, false);
     assert.match(!result.ok ? result.issues : "", /drink/);
   });
+
+  it("aborts immediately when caller signal is aborted before or between attempts", async () => {
+    const preAborted = new AbortController();
+    preAborted.abort();
+    const { chat, calls } = scripted(JSON.stringify(sampleDraft));
+    await assert.rejects(
+      () => generateRecipe(order, chat, null, { signal: preAborted.signal }),
+      (err: unknown) => err instanceof Error && err.name === "AbortError",
+    );
+    assert.equal(calls.length, 0);
+
+    const midAbort = new AbortController();
+    let invoked = 0;
+    await assert.rejects(
+      () =>
+        generateRecipe(
+          order,
+          async () => {
+            invoked += 1;
+            midAbort.abort();
+            return "not json";
+          },
+          null,
+          { signal: midAbort.signal },
+        ),
+      (err: unknown) => err instanceof Error && err.name === "AbortError",
+    );
+    assert.equal(invoked, 1);
+  });
 });
 
 describe("Chinese measures", () => {

@@ -53,8 +53,14 @@ export function GalleryGrid({
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortMode>("default");
   const [onlyMyBar, setOnlyMyBar] = useState(initialMyBar);
-  const [remoteCatalog, setRemoteCatalog] = useState<{ key: string; drinks: DrinkSummary[] } | null>(null);
+  const [remoteCatalog, setRemoteCatalog] = useState<{
+    key: string;
+    drinks: DrinkSummary[];
+    nextCursor: string | null;
+    total: number;
+  } | null>(null);
   const [loadingRemote, setLoadingRemote] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const pantry = usePantry();
   const reduce = useReducedMotion();
@@ -86,10 +92,15 @@ export function GalleryGrid({
       try {
         const res = await fetch(`/api/catalog?${remoteQueryKey}`, { signal: controller.signal });
         const payload = (await res.json().catch(() => null)) as
-          | { ok: true; data: { drinks: DrinkSummary[] } }
+          | { ok: true; data: { drinks: DrinkSummary[]; nextCursor: string | null; total: number } }
           | null;
         if (!controller.signal.aborted && payload?.ok) {
-          setRemoteCatalog({ key: remoteQueryKey, drinks: payload.data.drinks });
+          setRemoteCatalog({
+            key: remoteQueryKey,
+            drinks: payload.data.drinks,
+            nextCursor: payload.data.nextCursor ?? null,
+            total: payload.data.total ?? payload.data.drinks.length,
+          });
         }
       } catch {
         // Offline or aborted: keep local filter view.
@@ -118,6 +129,34 @@ export function GalleryGrid({
   }, []);
 
   const usingRemote = Boolean(remoteQueryKey && remoteCatalog && remoteCatalog.key === remoteQueryKey);
+
+  async function loadMoreRemote() {
+    if (!usingRemote || !remoteCatalog?.nextCursor || loadingMore) return;
+    const keySnapshot = remoteCatalog.key;
+    const cursor = remoteCatalog.nextCursor;
+    setLoadingMore(true);
+    try {
+      const res = await fetch(`/api/catalog?${keySnapshot}&cursor=${encodeURIComponent(cursor)}`);
+      const payload = (await res.json().catch(() => null)) as
+        | { ok: true; data: { drinks: DrinkSummary[]; nextCursor: string | null; total: number } }
+        | null;
+      if (payload?.ok) {
+        setRemoteCatalog((prev) => {
+          if (!prev || prev.key !== keySnapshot) return prev;
+          const seen = new Set(prev.drinks.map((d) => d.slug));
+          const merged = [...prev.drinks, ...payload.data.drinks.filter((d) => !seen.has(d.slug))];
+          return {
+            key: keySnapshot,
+            drinks: merged,
+            nextCursor: payload.data.nextCursor ?? null,
+            total: payload.data.total ?? merged.length,
+          };
+        });
+      }
+    } finally {
+      setLoadingMore(false);
+    }
+  }
 
   const filtered = useMemo(() => {
     const rankByPantry = (items: DrinkSummary[]) => {
@@ -370,6 +409,14 @@ export function GalleryGrid({
           </motion.ul>
         )}
       </AnimatePresence>
+
+      {usingRemote && remoteCatalog?.nextCursor && (
+        <div className="mt-10 flex justify-center">
+          <Button variant="secondary" size="default" disabled={loadingMore} onClick={loadMoreRemote}>
+            {loadingMore ? "…" : `${dict.gallery.next} (${filtered.length} / ${remoteCatalog.total})`}
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

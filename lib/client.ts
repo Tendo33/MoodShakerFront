@@ -229,22 +229,48 @@ export async function callApi<T>(
   }
 }
 
-export type StreamPourStage = "validating" | "drafting" | "repairing" | "saving";
+export type StreamPourStage = "preparing" | "drafting" | "validating" | "repairing" | "saving";
+
+const STREAM_TOTAL_TIMEOUT_MS = 180_000;
+const STREAM_IDLE_TIMEOUT_MS = 65_000;
 
 /**
- * Streams a pour over POST-SSE (`/api/drinks/stream`) and reports real server stage
- * transitions via `onStage`. Falls back seamlessly to JSON `POST /api/drinks` if the
- * server responds with JSON or streaming is unavailable.
+ * Streams a pour over content-negotiated `POST /api/drinks` (`Accept: text/event-stream, application/json`)
+ * and reports real server stage transitions via `onStage`. Transparently handles JSON responses
+ * (e.g. non-streaming proxies or test mocks), returns immediately on terminal frames, and
+ * respects caller abort signals + idle/total timeouts.
  */
 export async function streamPourDrink(
   body: unknown,
-  options?: { onStage?: (stage: StreamPourStage, attempt?: number) => void },
+  options?: {
+    onStage?: (stage: StreamPourStage, attempt?: number) => void;
+    signal?: AbortSignal;
+  },
 ): Promise<{ ok: true; data: { drink: DrinkView; editToken: string } } | { ok: false; code: string; status: number }> {
+  const controller = new AbortController();
+  const onCallerAbort = () => controller.abort(options?.signal?.reason);
+  if (options?.signal?.aborted) {
+    return { ok: false, code: "ABORTED", status: 0 };
+  }
+  options?.signal?.addEventListener("abort", onCallerAbort, { once: true });
+
+  const totalTimer = window.setTimeout(() => controller.abort(), STREAM_TOTAL_TIMEOUT_MS);
+  let idleTimer: number | null = null;
+  const resetIdle = () => {
+    if (idleTimer !== null) window.clearTimeout(idleTimer);
+    idleTimer = window.setTimeout(() => controller.abort(), STREAM_IDLE_TIMEOUT_MS);
+  };
+
   try {
-    const response = await fetch("/api/drinks/stream", {
+    resetIdle();
+    const response = await fetch("/api/drinks", {
       method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "text/event-stream, application/json",
+      },
       body: JSON.stringify(body),
+      signal: controller.signal,
     });
 
     const contentType = response.headers.get("content-type") ?? "";
@@ -299,25 +325,40 @@ export async function streamPourDrink(
       }
     };
 
-    for (;;) {
-      const { value, done } = await reader.read();
-      if (value) {
-        buffer += decoder.decode(value, { stream: true });
-        let sep = buffer.indexOf("\n\n");
-        while (sep !== -1) {
-          processFrame(buffer.slice(0, sep));
-          buffer = buffer.slice(sep + 2);
-          sep = buffer.indexOf("\n\n");
+    try {
+      for (;;) {
+        resetIdle();
+        const { value, done } = await reader.read();
+        if (value) {
+          buffer += decoder.decode(value, { stream: true });
+          let sep = buffer.indexOf("\n\n");
+          while (sep !== -1) {
+            processFrame(buffer.slice(0, sep));
+            buffer = buffer.slice(sep + 2);
+            if (finalResult) {
+              // Return immediately on terminal frame so a post-complete EOF/drop never loses a succeeded pour
+              void reader.cancel().catch(() => undefined);
+              return finalResult;
+            }
+            sep = buffer.indexOf("\n\n");
+          }
+        }
+        if (done) {
+          if (buffer.trim()) processFrame(buffer);
+          break;
         }
       }
-      if (done) {
-        if (buffer.trim()) processFrame(buffer);
-        break;
-      }
+    } finally {
+      if (!finalResult) void reader.cancel().catch(() => undefined);
     }
 
     return finalResult ?? { ok: false, code: "NETWORK", status: 0 };
   } catch {
+    if (options?.signal?.aborted) return { ok: false, code: "ABORTED", status: 0 };
     return { ok: false, code: "NETWORK", status: 0 };
+  } finally {
+    window.clearTimeout(totalTimer);
+    if (idleTimer !== null) window.clearTimeout(idleTimer);
+    options?.signal?.removeEventListener("abort", onCallerAbort);
   }
 }
