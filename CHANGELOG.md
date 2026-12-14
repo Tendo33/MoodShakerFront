@@ -2,6 +2,16 @@
 
 All notable changes to MoodShaker are documented in this file.
 
+## [3.7.0] - 2026-12-14
+
+### Added
+- **Unified Content-Negotiated SSE Pour Pipeline (`POST /api/drinks`)**: Streams live server-side stage transitions (`preparing → drafting → validating/repairing → saving`) and keepalive heartbeats over `Accept: text/event-stream` while preserving a single creation endpoint and `editToken` contract, with full end-to-end `AbortSignal` cancellation through upstream LLM calls and DB writes.
+- **Single-Source Ingredient Intelligence & Computable `RecipeV2`**: Centralized ingredient taxonomy (`lib/domain/ingredients.ts`) unifying multi-spirit My Bar filtering across server cache and client, strict EN/CN + substitute zero-proof guards (allowing `agave syrup`/`ginger beer`, blocking real beer/spirits), and structured Remix attribution (`remixFromSlug`).
+- **Full SQL Search, Composite Strength Cursors & Gallery Load More**: Replaced the 500-row fallback cliff with SQL `ILIKE` filtering, `(strengthRank, publishedAt, id)` composite cursors for `light`/`strong` sorts, accurate SQL `count(*)` totals, lightweight overflow probing, and incremental remote loading in `GalleryGrid`.
+
+### Improved
+- **Faster Pour-to-Glass & Hero LCP**: In-memory cross-route drink handoff (`stashPouredDrink`), client + server-side singleflight image generation (`app/api/drinks/[id]/image/route.ts`), publish/withdraw cache sync, and thumbnail lazy loading on Hero `MoodPlinth`.
+
 ## [3.6.0] - 2026-12-12
 
 ### Changed
