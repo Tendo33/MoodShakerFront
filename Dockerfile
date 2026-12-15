@@ -9,7 +9,8 @@ RUN --mount=type=cache,id=pnpm-moodshaker,target=/pnpm/store \
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1 NODE_ENV=production
 # The build never touches the database; pages that read it are rendered per request.
-RUN pnpm build && node scripts/bundle-startup.mjs
+RUN --mount=type=cache,id=next-moodshaker,target=/app/.next/cache \
+    pnpm build && node scripts/bundle-startup.mjs
 
 FROM node:22-alpine AS runner
 WORKDIR /app
