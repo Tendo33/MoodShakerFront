@@ -23,9 +23,12 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Lint & typecheck in parallel
         run: |
+          rc=0
           pnpm lint & p1=$!
           pnpm typecheck & p2=$!
-          wait "$p1" && wait "$p2"
+          wait "$p1" || rc=1
+          wait "$p2" || rc=1
+          exit "$rc"
       - run: pnpm test
 
   # 用生产 standalone 构建与打包后的迁移脚本跑 Playwright 冒烟测试。只需要数据库，不调用任何模型接口。
