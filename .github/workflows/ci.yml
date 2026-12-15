@@ -24,9 +24,8 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
-      - run: pnpm build
 
-  # 用生产构建跑 Playwright 冒烟测试。只需要数据库，不调用任何模型接口。
+  # 用生产 standalone 构建与打包后的迁移脚本跑 Playwright 冒烟测试。只需要数据库，不调用任何模型接口。
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -53,12 +52,23 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm db:init
+      - id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+      - if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: pnpm exec playwright install --with-deps chromium
+      - if: steps.pw-cache.outputs.cache-hit == 'true'
+        run: pnpm exec playwright install-deps chromium
       - run: pnpm build
-      - name: Start the server
+      - run: node scripts/bundle-startup.mjs
+      - run: node dist-scripts/migrate.cjs && node dist-scripts/seed.cjs
+      - name: Start the standalone server
         run: |
-          pnpm start > server.log 2>&1 &
+          cp -R public .next/standalone/public
+          cp -R .next/static .next/standalone/.next/static
+          PORT=3000 HOSTNAME=127.0.0.1 node .next/standalone/server.js > server.log 2>&1 &
           for i in $(seq 1 30); do
             curl -fsS http://127.0.0.1:3000/api/health > /dev/null && exit 0
             sleep 2

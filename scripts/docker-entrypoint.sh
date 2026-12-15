@@ -1,11 +1,10 @@
 #!/bin/sh
 # Applies migrations (retrying while the database starts), seeds the classics,
-# then starts Next. Migrations are versioned files in ./drizzle — never a schema push.
-# Calls local node_modules binaries directly so container startup never touches the network.
+# then starts the standalone Next server. Migrations are versioned files in ./drizzle.
 set -e
 
 attempt=0
-until ./node_modules/.bin/tsx scripts/migrate.ts; do
+until node ./dist-scripts/migrate.cjs; do
   attempt=$((attempt + 1))
   if [ "$attempt" -ge 30 ]; then
     echo "Database still unreachable after $attempt attempts." >&2
@@ -15,5 +14,7 @@ until ./node_modules/.bin/tsx scripts/migrate.ts; do
   sleep 2
 done
 
-./node_modules/.bin/tsx scripts/seed.ts
-exec ./node_modules/.bin/next start
+node ./dist-scripts/seed.cjs
+# Docker sets HOSTNAME to the container ID at runtime; bind 0.0.0.0 explicitly
+# so both container port publishing and localhost healthcheck succeed.
+HOSTNAME=0.0.0.0 exec node ./server.js

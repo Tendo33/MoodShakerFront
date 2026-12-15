@@ -1,4 +1,5 @@
-# 镜像发布：构建 Dockerfile 并推到 GHCR。服务器只 docker compose pull，不在服务器上构建。
+# 镜像发布：使用原生 amd64 + arm64 双架构 runner 并行构建 Dockerfile 并推到 GHCR（零 QEMU 模拟开销）。
+# 服务器只 docker compose pull，不在服务器上构建。
 #
 # 这份文件在 SimonHome、MoodShakerFront、IdeaGo、VariaGen、SimonZZwebsite 里保持一致，
 # 只有 on.push.branches 和下面的 env 按仓库调整。改规则时几个仓库一起改。
@@ -7,7 +8,7 @@
 #   推 main            sha-<7 位>、latest
 #   推其他部署分支     sha-<7 位>、<分支>-latest（例如 IdeaGo 的 saas-latest）
 #   推 v* 标签         sha-<7 位>、<版本>，正式版另加 <主>.<次>；不动 latest
-#   PR                 只构建不推送，提前发现 Dockerfile 的问题
+#   PR                 只构建单架构（linux/amd64）不推送，提前发现 Dockerfile 的问题
 #
 # 推送前先跑 ci.yml，检查没过就不推。
 # 回滚：服务器上 IMAGE_TAG=sha-xxxxxxx docker compose up -d
@@ -23,7 +24,6 @@ on:
 env:
   # GHCR 只接受小写镜像名，owner Tendo33 要写成 tendo33。
   IMAGE: ghcr.io/tendo33/moodshaker
-  PLATFORMS: linux/amd64,linux/arm64
   # Dockerfile 的目标 stage，留空表示最后一个 stage。
   TARGET: ""
   # 构建期参数，每行一个 KEY=value。只放本来就会进前端包的公开值。
@@ -43,35 +43,40 @@ jobs:
     if: github.event_name != 'pull_request'
     uses: ./.github/workflows/ci.yml
 
-  image:
-    needs: verify
-    # PR 上 verify 被跳过也要构建；其他情况必须 verify 成功才发布。
-    if: ${{ !cancelled() && (needs.verify.result == 'success' || github.event_name == 'pull_request') }}
+  pr-build:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 30
     permissions:
       contents: read
-      packages: write
     steps:
       - uses: actions/checkout@v7
-
-      - if: ${{ contains(env.PLATFORMS, ',') && github.event_name != 'pull_request' }}
-        uses: docker/setup-qemu-action@v4
-
       - uses: docker/setup-buildx-action@v4
-
-      - if: github.event_name != 'pull_request'
-        uses: docker/login-action@v4
+      - uses: docker/build-push-action@v7
         with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          context: .
+          target: ${{ env.TARGET }}
+          platforms: linux/amd64
+          build-args: ${{ env.BUILD_ARGS }}
+          push: false
+          cache-from: type=gha,scope=image-amd64
+          cache-to: type=gha,mode=max,scope=image-amd64
 
+  meta:
+    needs: verify
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.verify.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      tags: ${{ steps.meta.outputs.tags }}
+      labels: ${{ steps.meta.outputs.labels }}
+    steps:
       - id: meta
         uses: docker/metadata-action@v6
         with:
           images: ${{ env.IMAGE }}
-          # 关掉 semver 自动加 latest：latest 只跟 main 走。
+          # 关掉 semver 自动加 latest：latest 只跟默认分支走。
           flavor: latest=false
           tags: |
             type=sha,prefix=sha-,format=short
@@ -80,15 +85,101 @@ jobs:
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
 
-      - uses: docker/build-push-action@v7
+  build:
+    needs: [verify, meta]
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.verify.result == 'success' }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux/amd64
+            arch: amd64
+            runner: ubuntu-latest
+          - platform: linux/arm64
+            arch: arm64
+            runner: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: build
+        uses: docker/build-push-action@v7
         with:
           context: .
           target: ${{ env.TARGET }}
-          # PR 只验证能构建，用单架构省时间。
-          platforms: ${{ github.event_name == 'pull_request' && 'linux/amd64' || env.PLATFORMS }}
+          platforms: ${{ matrix.platform }}
           build-args: ${{ env.BUILD_ARGS }}
-          push: ${{ github.event_name != 'pull_request' }}
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          labels: ${{ needs.meta.outputs.labels }}
+          outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
+          cache-from: type=gha,scope=image-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=image-${{ matrix.arch }}
+
+      - name: Export digest
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/digests"
+          digest="${{ steps.build.outputs.digest }}"
+          touch "$RUNNER_TEMP/digests/${digest#sha256:}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: digests-${{ matrix.arch }}
+          path: ${{ runner.temp }}/digests/*
+          if-no-files-found: error
+          retention-days: 1
+
+  merge:
+    needs: [meta, build]
+    if: ${{ !cancelled() && github.event_name != 'pull_request' && needs.build.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: ${{ runner.temp }}/digests
+          pattern: digests-*
+          merge-multiple: true
+
+      - name: Create multi-arch manifest
+        shell: bash
+        env:
+          IMAGE: ${{ env.IMAGE }}
+          TAGS: ${{ needs.meta.outputs.tags }}
+        run: |
+          set -euo pipefail
+          tag_args=()
+          while IFS= read -r tag; do
+            if [ -n "$tag" ]; then
+              tag_args+=("-t" "$tag")
+            fi
+          done <<< "$TAGS"
+
+          digest_args=()
+          while IFS= read -r digest_file; do
+            digest_args+=("${IMAGE}@sha256:${digest_file}")
+          done < <(find "$RUNNER_TEMP/digests" -type f -printf '%f\n' | sort)
+
+          docker buildx imagetools create "${tag_args[@]}" "${digest_args[@]}"

@@ -12,6 +12,7 @@ project_document
 # next.js
 /.next/
 /out/
+/dist-scripts/
 
 # production
 /build

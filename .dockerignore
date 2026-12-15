@@ -1,9 +1,14 @@
 .git
+.github
 .next
+dist-scripts
 node_modules
+.pnpm-store
 .env*
 !.env.example
 *.md
+docs
+eval-output
 tests
 playwright.config.ts
 test-results
@@ -12,7 +17,8 @@ playwright-report
 .claude
 .cursor
 .impeccable
+.taste-skill
 .history
 .backups
 Dockerfile
-docker-compose.yml
+docker-compose*.yml

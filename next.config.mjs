@@ -13,6 +13,7 @@ const objectStorageHost = (() => {
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  output: "standalone",
   poweredByHeader: false,
   allowedDevOrigins: ["127.0.0.1", "localhost"],
   images: {
