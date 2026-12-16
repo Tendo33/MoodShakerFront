@@ -41,6 +41,7 @@ next-env.d.ts
 
 .cursor/
 .agent
+.claude/settings.local.json
 .shared
 .backups/
 
