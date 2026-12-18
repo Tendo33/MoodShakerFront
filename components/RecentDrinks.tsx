@@ -20,6 +20,7 @@ export function RecentDrinks({
   hint,
   more,
   less,
+  pendingName,
   backup,
 }: {
   locale: Locale;
@@ -27,6 +28,8 @@ export function RecentDrinks({
   hint: string;
   more: string;
   less: string;
+  /** A pour still being made has no name yet. */
+  pendingName: string;
   backup: Dictionary["backup"];
 }) {
   const drinks = useSavedDrinks();
@@ -51,7 +54,7 @@ export function RecentDrinks({
               style={{ backgroundColor: dotHex }}
             />
             <span className="truncate font-sans text-[0.9375rem] font-semibold text-ink transition-opacity group-hover:opacity-75">
-              {drink.name?.[locale] ?? drink.id}
+              {drink.name?.[locale] || pendingName}
             </span>
           </div>
           <ArrowRight className="size-3.5 shrink-0 text-note arrow group-hover:text-ink" strokeWidth={1.75} aria-hidden />

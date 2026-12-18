@@ -15,8 +15,7 @@ import { orderSchema, type Order } from "@/lib/domain/order";
 
 /**
  * In-memory cross-route handoff cache for newly poured drinks.
- * Eliminates the duplicate POST /api/drinks/[id] round-trip right after pouring,
- * lets Questionnaire pre-trigger image generation immediately, and keeps private
+ * Eliminates the duplicate POST /api/drinks/[id] round-trip right after pouring and keeps private
  * drinks openable during the current session even when localStorage is blocked.
  */
 const pouredHandoff = new Map<string, { drink: DrinkView; editToken: string; stashedAt: number }>();
@@ -55,13 +54,20 @@ export function updateStashedDrink(drink: DrinkView): void {
   }
 }
 
+/** Keeps an accepted pour's key for this tab, so its page opens even when localStorage is blocked. */
+export function rememberEditToken(id: string, editToken: string): void {
+  sessionEditTokens.set(id, editToken);
+}
+
 export function getSessionEditToken(id: string): string | null {
   return sessionEditTokens.get(id) ?? null;
 }
 
 /**
- * Singleflight image generation request shared between Questionnaire (pre-trigger)
- * and DrinkClient (detail view), preventing duplicate image API calls.
+ * Singleflight image request for the drink page. The server starts the first
+ * photograph as soon as the pour is stored, so the automatic request is sent
+ * with `ifMissing`: it joins that task, or returns the drink when it already has
+ * a picture. `forceNew` is a retake and always asks for a new picture.
  */
 export function ensureDrinkImageRequest(
   id: string,
@@ -71,7 +77,7 @@ export function ensureDrinkImageRequest(
   const existing = !forceNew ? inflightImageRequests.get(id) : undefined;
   if (existing) return existing;
 
-  const promise = callApi<DrinkView>(`/api/drinks/${id}/image`, { editToken })
+  const promise = callApi<DrinkView>(`/api/drinks/${id}/image`, forceNew ? { editToken } : { editToken, ifMissing: true })
     .then((result) => {
       if (result.ok) updateStashedDrink(result.data);
       return result;
@@ -231,22 +237,50 @@ export async function callApi<T>(
 
 export type StreamPourStage = "preparing" | "drafting" | "validating" | "repairing" | "saving";
 
-const STREAM_TOTAL_TIMEOUT_MS = 180_000;
-const STREAM_IDLE_TIMEOUT_MS = 65_000;
+/** The key to a pour the server has accepted. The drink will carry the same id and token. */
+export interface AcceptedPour {
+  id: string;
+  editToken: string;
+}
+
+export type StreamPourResult =
+  | { ok: true; data: { drink: DrinkView; editToken: string } }
+  | {
+      ok: false;
+      code: string;
+      status: number;
+      /**
+       * Set when the server accepted the pour before the stream ended without
+       * an outcome (dropped connection, timeout, caller abort). The pour keeps
+       * going on the server; open its page and it polls until the drink is in.
+       */
+      accepted?: AcceptedPour;
+    };
 
 /**
- * Streams a pour over content-negotiated `POST /api/drinks` (`Accept: text/event-stream, application/json`)
- * and reports real server stage transitions via `onStage`. Transparently handles JSON responses
- * (e.g. non-streaming proxies or test mocks), returns immediately on terminal frames, and
- * respects caller abort signals + idle/total timeouts.
+ * Just above the server's worst case: two chat calls at their 150 s timeout
+ * plus the save. Past this the pour is handed to the drink page, which polls.
+ */
+const STREAM_TOTAL_TIMEOUT_MS = 330_000;
+/** The server sends a heartbeat every 10 s; three missed beats mean the line is dead. */
+const STREAM_IDLE_TIMEOUT_MS = 35_000;
+
+/**
+ * Streams a pour over content-negotiated `POST /api/drinks` (`Accept: text/event-stream, application/json`).
+ * The first frame, `accepted`, carries the id and the edit token (reported via `onAccepted` so the
+ * caller can save the key at once) and is answered with a read-back that claims the pour; later
+ * frames report real server stages via `onStage`. Handles
+ * JSON responses too (non-streaming proxies, test mocks), returns on terminal frames, and respects
+ * caller abort signals and idle/total timeouts. None of those stop the pour on the server.
  */
 export async function streamPourDrink(
   body: unknown,
   options?: {
+    onAccepted?: (pour: AcceptedPour) => void;
     onStage?: (stage: StreamPourStage, attempt?: number) => void;
     signal?: AbortSignal;
   },
-): Promise<{ ok: true; data: { drink: DrinkView; editToken: string } } | { ok: false; code: string; status: number }> {
+): Promise<StreamPourResult> {
   const controller = new AbortController();
   const onCallerAbort = () => controller.abort(options?.signal?.reason);
   if (options?.signal?.aborted) {
@@ -260,6 +294,13 @@ export async function streamPourDrink(
     if (idleTimer !== null) window.clearTimeout(idleTimer);
     idleTimer = window.setTimeout(() => controller.abort(), STREAM_IDLE_TIMEOUT_MS);
   };
+  let accepted: AcceptedPour | undefined;
+  const ended = (code: string): StreamPourResult => ({
+    ok: false,
+    code: options?.signal?.aborted ? "ABORTED" : code,
+    status: 0,
+    ...(accepted ? { accepted } : {}),
+  });
 
   try {
     resetIdle();
@@ -286,10 +327,7 @@ export async function streamPourDrink(
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
     let buffer = "";
-    let finalResult:
-      | { ok: true; data: { drink: DrinkView; editToken: string } }
-      | { ok: false; code: string; status: number }
-      | null = null;
+    let finalResult: StreamPourResult | null = null;
 
     const processFrame = (frame: string) => {
       let eventName = "message";
@@ -303,22 +341,23 @@ export async function streamPourDrink(
       if (dataLines.length === 0) return;
       try {
         const parsed = JSON.parse(dataLines.join("\n")) as Record<string, unknown>;
-        if (eventName === "stage" && typeof parsed.stage === "string") {
+        if (eventName === "accepted" && typeof parsed.id === "string" && typeof parsed.editToken === "string") {
+          accepted = { id: parsed.id, editToken: parsed.editToken };
+          // Read it back once: that claims the pour, so the server keeps making it even if
+          // this connection drops. An unclaimed pour that loses its connection is cancelled.
+          void callApi(`/api/drinks/${accepted.id}`, { editToken: accepted.editToken });
+          options?.onAccepted?.(accepted);
+        } else if (eventName === "stage" && typeof parsed.stage === "string") {
           options?.onStage?.(
             parsed.stage as StreamPourStage,
             typeof parsed.attempt === "number" ? parsed.attempt : undefined,
           );
-        } else if (eventName === "complete" && parsed.drink && typeof parsed.editToken === "string") {
-          finalResult = {
-            ok: true,
-            data: { drink: parsed.drink as DrinkView, editToken: parsed.editToken },
-          };
+        } else if (eventName === "complete" && parsed.drink && (accepted || typeof parsed.editToken === "string")) {
+          const editToken = accepted?.editToken ?? (parsed.editToken as string);
+          finalResult = { ok: true, data: { drink: parsed.drink as DrinkView, editToken } };
         } else if (eventName === "error") {
-          finalResult = {
-            ok: false,
-            code: typeof parsed.code === "string" ? parsed.code : "INTERNAL",
-            status: 502,
-          };
+          // A definite failure: the server gave up on this pour, so there is nothing to wait for.
+          finalResult = { ok: false, code: typeof parsed.code === "string" ? parsed.code : "INTERNAL", status: 502 };
         }
       } catch {
         // Ignore malformed SSE frame
@@ -352,10 +391,9 @@ export async function streamPourDrink(
       if (!finalResult) void reader.cancel().catch(() => undefined);
     }
 
-    return finalResult ?? { ok: false, code: "NETWORK", status: 0 };
+    return finalResult ?? ended("NETWORK");
   } catch {
-    if (options?.signal?.aborted) return { ok: false, code: "ABORTED", status: 0 };
-    return { ok: false, code: "NETWORK", status: 0 };
+    return ended("NETWORK");
   } finally {
     window.clearTimeout(totalTimer);
     if (idleTimer !== null) window.clearTimeout(idleTimer);

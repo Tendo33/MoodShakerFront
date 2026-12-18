@@ -172,7 +172,7 @@ export function MyBarDrawer({
   async function deletePouredDrink(drink: (typeof poured)[number]) {
     if (deletingId) return;
     setDeletingId(drink.id);
-    const name = drink.name?.[locale] ?? drink.id;
+    const name = drink.name?.[locale] || dict.bar.pouredPending;
     const result = await callApi<{ id: string; deleted: boolean }>(
       `/api/drinks/${drink.id}`,
       { editToken: drink.editToken },
@@ -418,7 +418,7 @@ export function MyBarDrawer({
               ) : (
                 <ul className="divide-y divide-ink/[0.07]">
                   {poured.map((drink) => {
-                    const name = drink.name?.[locale] ?? drink.id;
+                    const name = drink.name?.[locale] || dict.bar.pouredPending;
                     const logEntry = tastingLog[drink.id];
                     const confirming = confirmDeleteId === drink.id;
                     const busy = deletingId === drink.id;

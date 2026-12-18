@@ -9,9 +9,10 @@ import { ArrowLeft, ArrowRight, Check, RotateCcw, Sparkles, Wine } from "lucide-
 import { Button } from "@/components/action-button";
 import { setPantrySpirits, usePantry } from "@/lib/bar-store";
 import {
-  ensureDrinkImageRequest,
   parseLastOrder,
   readLastOrderRaw,
+  rememberEditToken,
+  removeSavedDrink,
   saveDrink,
   saveLastOrder,
   stashPouredDrink,
@@ -295,6 +296,8 @@ function QuestionnaireForm({
     pourAbort.current = abortController;
 
     const spirits = draft.strength === "none" ? [] : activeSpirits;
+    const lastOrder = { mood: draft.mood, strength: draft.strength, spirits, skill: draft.skill, style: draft.style, notes: draft.notes };
+    let acceptedId: string | null = null;
     const result = await streamPourDrink(
       {
         locale,
@@ -308,6 +311,14 @@ function QuestionnaireForm({
       },
       {
         signal: abortController.signal,
+        // The server holds the pour from here on. Keep its key at once, so a dropped
+        // connection or a locked phone only delays the drink instead of losing it.
+        onAccepted: ({ id, editToken }) => {
+          acceptedId = id;
+          rememberEditToken(id, editToken);
+          saveDrink({ id, editToken, name: { cn: "", en: "" }, createdAt: new Date().toISOString(), mood: draft.mood });
+          saveLastOrder(lastOrder);
+        },
         onStage: (stage) => {
           if (!abortController.signal.aborted) setLiveStage(stage);
         },
@@ -319,7 +330,16 @@ function QuestionnaireForm({
       return;
     }
 
+    if (!result.ok && result.accepted) {
+      // The line went quiet, but the pour is still being made. Its page waits for it.
+      try { sessionStorage.removeItem(DRAFT_KEY); } catch { /* noop */ }
+      router.push(localizePath(`/drink/${result.accepted.id}`, locale));
+      return;
+    }
+
     if (!result.ok) {
+      // The server gave up on this pour; drop the placeholder it left in the list.
+      if (acceptedId) removeSavedDrink(acceptedId);
       submitting.current = false;
       setDirection(null);
       setLiveStage(null);
@@ -337,13 +357,9 @@ function QuestionnaireForm({
     const { drink, editToken } = result.data;
     stashPouredDrink(drink, editToken);
     saveDrink({ id: drink.id, editToken, name: drink.recipe.name, createdAt: new Date().toISOString(), mood: drink.mood });
-    saveLastOrder({ mood: draft.mood, strength: draft.strength, spirits, skill: draft.skill, style: draft.style, notes: draft.notes });
+    saveLastOrder(lastOrder);
     try { sessionStorage.removeItem(DRAFT_KEY); } catch { /* noop */ }
-    // Pre-trigger image generation right away so the photo develops during route transition
-    if (!drink.imageUrl) {
-      try { sessionStorage.setItem(`moodshaker:image-tried:${drink.id}`, "1"); } catch { /* noop */ }
-      void ensureDrinkImageRequest(drink.id, editToken);
-    }
+    // The server has already started the photograph; the drink page joins it.
     setPrinted({
       name: drink.recipe.name?.[locale] ?? "",
       lines: (drink.recipe.ingredients ?? []).slice(0, 5).map((i) => [i.name[locale], i.amount?.[locale], i.unit?.[locale]].filter(Boolean).join(" ")),

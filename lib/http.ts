@@ -15,6 +15,8 @@ type ApiErrorCode =
   | "RECIPE_INVALID"
   | "IMAGE_FAILED"
   | "IMAGE_REQUIRED"
+  | "POUR_PENDING"
+  | "POUR_FAILED"
   | "SERVICE_UNAVAILABLE"
   | "INTERNAL";
 

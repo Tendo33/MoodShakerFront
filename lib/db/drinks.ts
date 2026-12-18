@@ -1,7 +1,7 @@
 import "server-only";
 
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
-import { and, asc, count, desc, eq, gt, inArray, isNotNull, lt, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import {
   getPublishedCatalog,
   invalidatePublishedCatalog,
@@ -10,7 +10,7 @@ import {
   type CatalogSort,
 } from "@/lib/db/catalog-cache";
 import { getDb } from "@/lib/db/client";
-import { drinks, type DrinkRow } from "@/lib/db/schema";
+import { drinks, pours, type DrinkRow } from "@/lib/db/schema";
 import { closestStrongGlass, type Order } from "@/lib/domain/order";
 import type { Recipe } from "@/lib/domain/recipe";
 import { rankSimilarDrinks, type SimilarDrinkMatch } from "@/lib/domain/similarity";
@@ -67,25 +67,162 @@ export function toView(row: DrinkRow): DrinkView {
   };
 }
 
-export async function createDrink(order: Order, recipe: Recipe) {
-  const id = createId();
+type Db = ReturnType<typeof getDb>;
+type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+
+function drinkValues(id: string, editTokenHash: string, order: Order, recipe: Recipe) {
+  return {
+    id,
+    editTokenHash,
+    order,
+    recipe,
+    baseSpirit: recipe.baseSpirit,
+    alcoholLevel: recipe.alcoholLevel,
+    flavorProfiles: recipe.flavorProfiles,
+    mood: order.mood,
+  };
+}
+
+function newKey() {
   const editToken = randomBytes(32).toString("base64url");
+  return { id: createId(), editToken, editTokenHash: hashToken(editToken) };
+}
 
-  const [row] = await getDb()
-    .insert(drinks)
-    .values({
-      id,
-      editTokenHash: hashToken(editToken),
-      order,
-      recipe,
-      baseSpirit: recipe.baseSpirit,
-      alcoholLevel: recipe.alcoholLevel,
-      flavorProfiles: recipe.flavorProfiles,
-      mood: order.mood,
-    })
-    .returning();
-
+export async function createDrink(order: Order, recipe: Recipe) {
+  const { id, editToken, editTokenHash } = newKey();
+  const [row] = await getDb().insert(drinks).values(drinkValues(id, editTokenHash, order, recipe)).returning();
   return { drink: toView(row), editToken };
+}
+
+/**
+ * The job's own deadline. Past it the model call is aborted and the pour is
+ * marked failed, whatever the provider's timeouts and retries would allow.
+ */
+export const POUR_DEADLINE_MS = 5 * 60_000;
+/** A pending pour this old is failed even if nothing marked it: a minute past the job's deadline. */
+export const POUR_STALE_MS = POUR_DEADLINE_MS + 60_000;
+/** How often a running job bumps `heartbeat_at`. */
+export const POUR_HEARTBEAT_MS = 10_000;
+/** A pending pour with no beat for this long lost its job (process restart, crash). */
+export const POUR_HEARTBEAT_STALE_MS = 45_000;
+/** Failed and abandoned pours are swept after a day. */
+const POUR_KEEP_MS = 24 * 60 * 60_000;
+
+/**
+ * True when a pending pour can no longer finish: too old, or its job stopped
+ * beating. Read with the database clock, and shared by `getOwnedPour` and
+ * `completePour`, so a pour the browser was told had failed can never land later.
+ */
+const pourExpired = sql<boolean>`(${pours.createdAt} < now() - make_interval(secs => ${POUR_STALE_MS / 1000})
+  or ${pours.heartbeatAt} < now() - make_interval(secs => ${POUR_HEARTBEAT_STALE_MS / 1000}))`;
+
+/**
+ * Accepts a pour before there is a recipe. The id and the token are the ones
+ * the finished drink keeps, so this is where the token is handed out, once.
+ */
+export async function createPour(order: Order): Promise<{ id: string; editToken: string }> {
+  const { id, editToken, editTokenHash } = newKey();
+  const db = getDb();
+  await db.insert(pours).values({ id, editTokenHash, order });
+  if (Math.random() < 0.05) {
+    void db
+      .delete(pours)
+      .where(lt(pours.createdAt, new Date(Date.now() - POUR_KEEP_MS)))
+      .catch(() => {});
+  }
+  return { id, editToken };
+}
+
+/** The running job's sign of life. An expired pour is never renewed: expiry is final. */
+export async function beatPour(id: string): Promise<void> {
+  await getDb()
+    .update(pours)
+    .set({ heartbeatAt: sql`now()` })
+    .where(and(eq(pours.id, id), eq(pours.status, "pending"), sql`not ${pourExpired}`));
+}
+
+/**
+ * Turns a pending pour into a drink with the same id and token hash, in one
+ * transaction. Returns null when the pour is gone (cancelled or deleted by its
+ * owner) or expired, in which case nothing is stored.
+ */
+export async function completePour(id: string, order: Order, recipe: Recipe): Promise<DrinkRow | null> {
+  return getDb().transaction(async (tx: Tx) => {
+    const [pour] = await tx
+      .delete(pours)
+      .where(and(eq(pours.id, id), eq(pours.status, "pending"), sql`not ${pourExpired}`))
+      .returning({ editTokenHash: pours.editTokenHash });
+    if (!pour) return null;
+    const [row] = await tx.insert(drinks).values(drinkValues(id, pour.editTokenHash, order, recipe)).returning();
+    return row;
+  });
+}
+
+export async function failPour(id: string, code: string): Promise<void> {
+  await getDb()
+    .update(pours)
+    .set({ status: "failed", errorCode: code })
+    .where(and(eq(pours.id, id), eq(pours.status, "pending")));
+}
+
+export type PourState = { status: "pending" } | { status: "failed"; code: string };
+
+/**
+ * A pour that `token` opens and that has no drink yet. Unknown id and wrong
+ * token are indistinguishable. Reading a pending pour claims it: the browser
+ * evidently holds the key, so a dropped connection no longer cancels it.
+ */
+export async function getOwnedPour(id: string, token: string): Promise<PourState | null> {
+  const db = getDb();
+  const [row] = await db
+    .select({
+      editTokenHash: pours.editTokenHash,
+      status: pours.status,
+      errorCode: pours.errorCode,
+      claimedAt: pours.claimedAt,
+      expired: pourExpired,
+    })
+    .from(pours)
+    .where(eq(pours.id, id))
+    .limit(1);
+  if (!row || !tokenMatches(row, token)) return null;
+  if (row.status === "failed") return { status: "failed", code: row.errorCode ?? "INTERNAL" };
+  if (row.expired) {
+    // Record it, so nothing (a late heartbeat, a late completion) can bring back a pour the browser was told had failed.
+    await db
+      .update(pours)
+      .set({ status: "failed", errorCode: "INTERNAL" })
+      .where(and(eq(pours.id, id), eq(pours.status, "pending"), pourExpired));
+    return { status: "failed", code: "INTERNAL" };
+  }
+  if (!row.claimedAt) {
+    await db
+      .update(pours)
+      .set({ claimedAt: sql`now()` })
+      .where(and(eq(pours.id, id), isNull(pours.claimedAt)));
+  }
+  return { status: "pending" };
+}
+
+/**
+ * Cancels a pending pour nobody has claimed: its `accepted` frame never
+ * demonstrably reached a browser, so nobody could ever open the drink.
+ * Returns true when it was cancelled; false when it was claimed or is done.
+ */
+export async function cancelUnclaimedPour(id: string): Promise<boolean> {
+  const deleted = await getDb()
+    .delete(pours)
+    .where(and(eq(pours.id, id), eq(pours.status, "pending"), isNull(pours.claimedAt)))
+    .returning({ id: pours.id });
+  return deleted.length > 0;
+}
+
+/** Deletes an owned pour. A pending one is thereby cancelled: completePour then stores nothing. */
+export async function deleteOwnedPour(id: string, token: string): Promise<boolean> {
+  const [row] = await getDb().select().from(pours).where(eq(pours.id, id)).limit(1);
+  if (!row || !tokenMatches(row, token)) return false;
+  const deleted = await getDb().delete(pours).where(eq(pours.id, id)).returning({ id: pours.id });
+  return deleted.length > 0;
 }
 
 /** The row, when `token` opens it. Unknown id and wrong token are indistinguishable. */

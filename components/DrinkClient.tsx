@@ -17,6 +17,8 @@ import {
   getSessionEditToken,
   hasInflightDrinkImage,
   peekPouredDrink,
+  removeSavedDrink,
+  saveDrink,
   updateStashedDrink,
   useSavedDrinks,
 } from "@/lib/client";
@@ -29,7 +31,10 @@ import { moodColor } from "@/lib/moods";
 import { DUR, EASE_IN, EASE_OUT, SHAKER_REST, SHAKER_SOFT, SHAKER_TRANSITION, iconSwap, notice } from "@/lib/motion";
 
 type Labels = Pick<Dictionary, "drink" | "recipe" | "vocab" | "backup" | "guided" | "bar" | "detail">;
-type Phase = "loading" | "missing" | "failed" | "ready";
+type Phase = "loading" | "pouring" | "pourFailed" | "missing" | "failed" | "ready";
+
+/** How often a pour still being made is asked about. The read limit is 60 a minute. */
+const POUR_POLL_MS = 4_000;
 type ImageState = "idle" | "pending" | "failed";
 type BusyState = "publish" | "withdraw" | "share" | null;
 
@@ -56,7 +61,8 @@ export function DrinkClient({
     savedDrinks?.find((item) => item.id === id)?.editToken ??
     stashed?.editToken ??
     getSessionEditToken(id);
-  const savedMood = savedDrinks?.find((item) => item.id === id)?.mood ?? stashed?.drink.mood ?? null;
+  const savedEntry = savedDrinks?.find((item) => item.id === id) ?? null;
+  const savedMood = savedEntry?.mood ?? stashed?.drink.mood ?? null;
 
   const [fetchPhase, setFetchPhase] = useState<Phase>(() => (stashed ? "ready" : "loading"));
   const [attempt, setAttempt] = useState(0);
@@ -97,7 +103,9 @@ export function DrinkClient({
   const phase: Phase =
     drink !== null
       ? "ready"
-      : savedDrinks === null && token === null
+      : fetchPhase === "pourFailed"
+        ? "pourFailed"
+        : savedDrinks === null && token === null
         ? "loading"
         : token === null
           ? "missing"
@@ -149,9 +157,21 @@ export function DrinkClient({
       return () => { live = false; };
     }
 
+    let poll: number | null = null;
     void callApi<DrinkView>(`/api/drinks/${id}`, { editToken: token }).then((result) => {
       if (!live) return;
       if (!result.ok) {
+        if (result.code === "POUR_PENDING") {
+          // Still being made on the server. Ask again shortly; the drink lands under this id.
+          setFetchPhase("pouring");
+          poll = window.setTimeout(() => setAttempt((n) => n + 1), POUR_POLL_MS);
+          return;
+        }
+        if (result.code === "POUR_FAILED") {
+          setFetchPhase("pourFailed");
+          removeSavedDrink(id);
+          return;
+        }
         setFetchPhase(result.code === "NOT_FOUND" ? "missing" : "failed");
         return;
       }
@@ -172,8 +192,20 @@ export function DrinkClient({
       }
       void requestImage();
     });
-    return () => { live = false; };
+    return () => {
+      live = false;
+      if (poll !== null) window.clearTimeout(poll);
+    };
   }, [id, token, attempt, requestImage, stashed]);
+
+  // A pour saved before it had a name gets its name once the drink is in. A backup import
+  // fills a missing name with the id (lib/backup.ts), so that counts as unnamed too.
+  useEffect(() => {
+    if (!drink || !savedEntry) return;
+    const unnamed = !savedEntry.name.en || savedEntry.name.en === savedEntry.id;
+    if (!unnamed) return;
+    saveDrink({ ...savedEntry, name: drink.recipe.name });
+  }, [drink, savedEntry]);
 
   async function togglePublish() {
     if (!token || !drink) return;
@@ -237,8 +269,14 @@ export function DrinkClient({
     <>
       <div className="bg-canvas">
         <AnimatePresence mode="wait" initial={false}>
-          {phase === "loading" ? (
+          {phase === "loading" || phase === "pouring" ? (
             <motion.div key="loading" exit={screenExit} role="status" aria-live="polite">
+              {phase === "pouring" && (
+                <div className="sheet flex flex-col gap-3 pt-10 lg:pt-14">
+                  <p className="font-sans text-[0.9375rem] font-semibold text-ink">{t.pouring}</p>
+                  <PourProgress seconds={40} className="max-w-sm" />
+                </div>
+              )}
               <div className="sheet grid gap-10 py-10 opacity-100 motion-safe:opacity-0 motion-safe:[animation:skeleton-in_var(--dur-feedback)_var(--ease-out)_200ms_forwards] lg:grid-cols-12 lg:gap-14 lg:py-14">
                 <div
                   className="studio-plinth aspect-[4/4.7] w-full rounded-[24px] lg:col-span-5 lg:aspect-[4/4.9]"
@@ -259,7 +297,7 @@ export function DrinkClient({
                   </div>
                 </div>
               </div>
-              <span className="sr-only">{t.loading}</span>
+              {phase === "loading" && <span className="sr-only">{t.loading}</span>}
             </motion.div>
           ) : phase === "missing" || phase === "failed" || !drink || !recipe ? (
             <motion.div
@@ -270,8 +308,10 @@ export function DrinkClient({
               transition={{ duration: DUR.feedback, ease: EASE_OUT }}
             >
               <EmptyState
-                title={phase === "failed" ? t.loadFailedTitle : t.missingTitle}
-                body={phase === "failed" ? undefined : t.missingBody}
+                title={
+                  phase === "pourFailed" ? t.pourFailedTitle : phase === "failed" ? t.loadFailedTitle : t.missingTitle
+                }
+                body={phase === "pourFailed" ? t.pourFailedBody : phase === "failed" ? undefined : t.missingBody}
                 suggestionsTitle={t.fromMenu}
                 suggestions={suggestions}
               >

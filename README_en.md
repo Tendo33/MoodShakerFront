@@ -145,12 +145,12 @@ flowchart LR
 
 ### API Overview
 
-All drink endpoints accept and return JSON. Reading a private drink, generating its photo, and publishing/unpublishing require `editToken` in the request body. Errors return `{ error: { code, requestId } }` with codes such as `IMAGE_REQUIRED`, `RATE_LIMITED`, or `INTERNAL`.
+All drink endpoints accept and return JSON, except that `POST /api/drinks` can also answer as SSE. Reading a private drink, generating its photo, and publishing/unpublishing require `editToken` in the request body. Errors return `{ error: { code, requestId } }` with codes such as `IMAGE_REQUIRED`, `RATE_LIMITED`, or `INTERNAL`.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| `POST` | `/api/drinks` | Pour: validate the order, generate the recipe, return the drink and its one-time `editToken` |
-| `POST` | `/api/drinks/[id]` | Read a private drink; body carries `editToken` |
+| `POST` | `/api/drinks` | Pour. With `Accept: text/event-stream` it first sends `accepted` (the `id` and the one-time `editToken`), then stages and `complete`; the client must read the pour back once through `POST /api/drinks/[id]` to claim it, after which a dropped connection loses nothing, while an unclaimed pour is cancelled 5 s after the connection drops. A JSON request waits for the finished drink and is cancelled if it disconnects |
+| `POST` | `/api/drinks/[id]` | Read a private drink; body carries `editToken`. Answers `POUR_PENDING` (409) while it is still being made and `POUR_FAILED` (410) if it failed |
 | `POST` | `/api/drinks/[id]/image` | Generate the photograph, convert to WebP, and store in R2 |
 | `POST` | `/api/drinks/[id]/publish` | Publish to the public menu; requires a photo or returns `IMAGE_REQUIRED` (409) |
 | `DELETE` | `/api/drinks/[id]/publish` | Unpublish from the menu while preserving the slug for later re-publish |

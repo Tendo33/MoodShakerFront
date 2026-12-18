@@ -1,25 +1,19 @@
-import { buildImagePrompt } from "@/lib/ai/prompts";
-import { generateImage, ProviderError } from "@/lib/ai/provider";
+import { ProviderError } from "@/lib/ai/provider";
 import { authorizeDrink } from "@/lib/authorize";
-import { setDrinkImage, toView, type DrinkView } from "@/lib/db/drinks";
+import { toView } from "@/lib/db/drinks";
 import { consumeRateLimit } from "@/lib/db/rate-limit";
+import { consumeImageIpBudget, inflightDrinkImage, photographDrink } from "@/lib/drink-image";
 import { createRequestId, fail, getClientIp, isSameOrigin, ok, rateLimitHeaders } from "@/lib/http";
 import { logger } from "@/lib/log";
-import { assertStorageConfigured, deleteImages, storeImage, StorageError } from "@/lib/storage";
+import { assertStorageConfigured, StorageError } from "@/lib/storage";
 
 /**
- * Process-local singleflight coalescing per drink id: prevents concurrent requests
- * (e.g. two open tabs or rapid retries) from double-billing image generation and
- * racing to overwrite each other's stored image URL.
- */
-const g = globalThis as unknown as {
-  __moodshakerInflightImages?: Map<string, Promise<DrinkView | null>>;
-};
-const inflightImages = (g.__moodshakerInflightImages ??= new Map());
-
-/**
- * Photographs a private drink. The prompt is built here from the stored recipe;
+ * Photographs a private drink. The prompt is built from the stored recipe;
  * the caller only proves ownership. Any failure leaves the row untouched.
+ *
+ * The pour job already starts the first photograph. `ifMissing: true` (the
+ * drink page's automatic request) joins that task, or returns the drink as it
+ * is when it already has a picture; without it, this is a retake.
  */
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   let requestId = createRequestId();
@@ -34,21 +28,22 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
     const auth = await authorizeDrink(request, params);
     if (!auth.ok) return auth.response;
-    const { row } = auth;
+    const { row, access } = auth;
     requestId = auth.requestId;
 
-    // Coalesce concurrent requests for the same drink before consuming an image generation slot.
-    const existing = inflightImages.get(row.id);
+    // Join a photograph already in progress before spending a generation slot.
+    const existing = inflightDrinkImage(row.id);
     if (existing) {
-      const coalesced = await existing;
-      if (!coalesced) return fail("NOT_FOUND", 404, requestId);
-      return ok(coalesced, { requestId });
+      const joined = await existing;
+      if (!joined) return fail("NOT_FOUND", 404, requestId);
+      return ok(joined, { requestId });
     }
+    if (access.ifMissing && row.imageUrl) return ok(toView(row), { requestId });
 
     // Per drink stops hammering one recipe; per IP bounds total spend across drinks.
     const [perDrink, perIp] = await Promise.all([
       consumeRateLimit(`image:${row.id}`, 3, 60_000),
-      consumeRateLimit(`image-ip:${getClientIp(request)}`, 12, 60 * 60_000),
+      consumeImageIpBudget(getClientIp(request)),
     ]);
     const limit = perDrink.allowed ? perIp : perDrink;
     const headers = rateLimitHeaders(limit);
@@ -56,28 +51,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
     assertStorageConfigured();
 
-    const task = (async (): Promise<DrinkView | null> => {
-      const sourceUrl = await generateImage(buildImagePrompt(row.recipe));
-      const stored = await storeImage(row.id, sourceUrl);
-      const updated = await setDrinkImage(row.id, stored.imageUrl, stored.thumbnailUrl);
-      if (!updated) return null;
-
-      // Only after the new URLs are committed, and never delete if content hash matched the active URL.
-      const replaced = [row.imageUrl, row.thumbnailUrl].filter(
-        (url) => url && url !== stored.imageUrl && url !== stored.thumbnailUrl,
-      );
-      if (replaced.length > 0) void deleteImages(replaced);
-
-      log.info("Image stored", { requestId, drinkId: row.id });
-      return toView(updated);
-    })().finally(() => {
-      if (inflightImages.get(row.id) === task) {
-        inflightImages.delete(row.id);
-      }
-    });
-
-    inflightImages.set(row.id, task);
-    const view = await task;
+    const view = await photographDrink(row, requestId);
     if (!view) return fail("NOT_FOUND", 404, requestId, headers);
     return ok(view, { headers, requestId });
   } catch (error) {
