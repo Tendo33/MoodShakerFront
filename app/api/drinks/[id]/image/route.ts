@@ -2,10 +2,10 @@ import { ProviderError } from "@/lib/ai/provider";
 import { authorizeDrink } from "@/lib/authorize";
 import { toView } from "@/lib/db/drinks";
 import { consumeRateLimit } from "@/lib/db/rate-limit";
-import { consumeImageIpBudget, inflightDrinkImage, photographDrink } from "@/lib/drink-image";
+import { consumeImageIpBudget, ImageBudgetError, inflightDrinkImage, photographDrink } from "@/lib/drink-image";
 import { createRequestId, fail, getClientIp, isSameOrigin, ok, rateLimitHeaders } from "@/lib/http";
 import { logger } from "@/lib/log";
-import { assertStorageConfigured, StorageError } from "@/lib/storage";
+import { StorageError } from "@/lib/storage";
 
 /**
  * Photographs a private drink. The prompt is built from the stored recipe;
@@ -18,6 +18,7 @@ import { assertStorageConfigured, StorageError } from "@/lib/storage";
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   let requestId = createRequestId();
   const log = logger("image");
+  let headers: Record<string, string> | undefined;
 
   try {
     if (!isSameOrigin(request)) return fail("FORBIDDEN_ORIGIN", 403, requestId);
@@ -40,21 +41,24 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     }
     if (access.ifMissing && row.imageUrl) return ok(toView(row), { requestId });
 
-    // Per drink stops hammering one recipe; per IP bounds total spend across drinks.
-    const [perDrink, perIp] = await Promise.all([
-      consumeRateLimit(`image:${row.id}`, 3, 60_000),
-      consumeImageIpBudget(getClientIp(request)),
-    ]);
-    const limit = perDrink.allowed ? perIp : perDrink;
-    const headers = rateLimitHeaders(limit);
-    if (!limit.allowed) return fail("RATE_LIMITED", 429, requestId, headers);
+    // Per drink stops hammering one recipe; per IP bounds total spend across drinks. Charged inside the
+    // shared task, so a request that ends up joining a photograph already under way pays nothing.
+    const charge = async () => {
+      const [perDrink, perIp] = await Promise.all([
+        consumeRateLimit(`image:${row.id}`, 3, 60_000),
+        consumeImageIpBudget(getClientIp(request)),
+      ]);
+      const limit = perDrink.allowed ? perIp : perDrink;
+      headers = rateLimitHeaders(limit);
+      return limit.allowed;
+    };
 
-    assertStorageConfigured();
-
-    const view = await photographDrink(row, requestId);
+    const view = await photographDrink(row, { requestId, charge });
     if (!view) return fail("NOT_FOUND", 404, requestId, headers);
     return ok(view, { headers, requestId });
   } catch (error) {
+    // Also reached by a request that joined a photograph whose own charge was denied.
+    if (error instanceof ImageBudgetError) return fail("RATE_LIMITED", 429, requestId, headers);
     log.error("Image failed", { requestId, error });
     if (error instanceof StorageError && error.stage === "config") {
       return fail("SERVICE_UNAVAILABLE", 503, requestId);

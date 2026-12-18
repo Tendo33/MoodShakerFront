@@ -60,9 +60,8 @@ export async function DELETE(request: Request, { params }: Context) {
         // which the client would take as "already gone" and drop its key while the drink lives on.
         const landed = await getOwnedDrink(id, editToken);
         if (!landed) return null;
-        await deleteDrink(landed);
-        const images = [landed.imageUrl, landed.thumbnailUrl].filter(Boolean);
-        if (images.length > 0) void deleteImages(images);
+        const images = await deleteDrink(landed);
+        if (images?.length) void deleteImages(images);
         logger("drink", { requestId }).info("Drink deleted", { drinkId: id });
         return ok({ id, deleted: true }, { headers });
       },
@@ -70,9 +69,9 @@ export async function DELETE(request: Request, { params }: Context) {
     if (!auth.ok) return auth.response;
     requestId = auth.requestId;
 
-    await deleteDrink(auth.row);
-    const images = [auth.row.imageUrl, auth.row.thumbnailUrl].filter(Boolean);
-    if (images.length > 0) void deleteImages(images);
+    // Clean up the URLs the row held when it went, not the ones read before: a photograph may have landed in between.
+    const images = await deleteDrink(auth.row);
+    if (images?.length) void deleteImages(images);
 
     logger("drink", { requestId }).info("Drink deleted", { drinkId: auth.row.id });
     return ok({ id: auth.row.id, deleted: true }, { headers });

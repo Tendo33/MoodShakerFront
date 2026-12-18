@@ -26,6 +26,23 @@ export function consumeImageIpBudget(ip: string) {
   return consumeRateLimit(`image-ip:${ip}`, 12, 60 * 60_000);
 }
 
+/** The picture budget was spent; nothing was generated. */
+export class ImageBudgetError extends Error {
+  constructor() {
+    super("Picture budget spent");
+    this.name = "ImageBudgetError";
+  }
+}
+
+export interface PhotographOptions {
+  requestId?: string;
+  /**
+   * Charges the caller's picture budget, answering whether it may go ahead. It runs inside the shared
+   * task, so a caller who ends up joining a photograph already in progress is never charged for it.
+   */
+  charge?: () => Promise<boolean>;
+}
+
 export function inflightDrinkImage(id: string): Promise<DrinkView | null> | undefined {
   return inflight.get(id);
 }
@@ -33,15 +50,16 @@ export function inflightDrinkImage(id: string): Promise<DrinkView | null> | unde
 /**
  * Photographs a drink from its stored recipe and stores the picture. Resolves
  * to null when the row disappeared meanwhile. Any failure leaves the row
- * untouched and rejects.
+ * untouched and rejects; a denied charge rejects with ImageBudgetError.
  */
-export function photographDrink(row: DrinkRow, requestId?: string): Promise<DrinkView | null> {
+export function photographDrink(row: DrinkRow, { requestId, charge }: PhotographOptions = {}): Promise<DrinkView | null> {
   const existing = inflight.get(row.id);
   if (existing) return existing;
 
   const task = (async (): Promise<DrinkView | null> => {
     // Fail before paying for a picture there is nowhere to keep.
     assertStorageConfigured();
+    if (charge && !(await charge())) throw new ImageBudgetError();
     const sourceUrl = await generateImage(buildImagePrompt(row.recipe));
     const stored = await storeImage(row.id, sourceUrl);
     const updated = await setDrinkImage(row.id, stored.imageUrl, stored.thumbnailUrl);
