@@ -187,7 +187,9 @@ export async function POST(request: Request) {
       onDisconnect();
     },
   });
-  request.signal.addEventListener("abort", onDisconnect, { once: true });
+  // The client may already be gone by now (aborted while the pour was being created); the listener would never fire.
+  if (request.signal.aborted) onDisconnect();
+  else request.signal.addEventListener("abort", onDisconnect, { once: true });
 
   push("accepted", { id, editToken });
   push("stage", { stage: "preparing", elapsedMs: 0 });

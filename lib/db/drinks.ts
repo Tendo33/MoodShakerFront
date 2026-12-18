@@ -278,11 +278,18 @@ export async function withdrawDrink(row: DrinkRow): Promise<void> {
   invalidatePublishedCatalog();
 }
 
-/** Permanently deletes an owned drink row and invalidates the public catalog if needed. */
-export async function deleteDrink(row: DrinkRow): Promise<boolean> {
-  const deleted = await getDb().delete(drinks).where(eq(drinks.id, row.id)).returning({ id: drinks.id });
-  if (row.publishedAt) invalidatePublishedCatalog();
-  return deleted.length > 0;
+/**
+ * Permanently deletes an owned drink row and invalidates the public catalog if needed. Answers with the
+ * image URLs the row held as it was deleted, not the caller's possibly older copy; null when no row was deleted.
+ */
+export async function deleteDrink(row: DrinkRow): Promise<string[] | null> {
+  const [deleted] = await getDb()
+    .delete(drinks)
+    .where(eq(drinks.id, row.id))
+    .returning({ imageUrl: drinks.imageUrl, thumbnailUrl: drinks.thumbnailUrl, publishedAt: drinks.publishedAt });
+  if (!deleted) return null;
+  if (deleted.publishedAt) invalidatePublishedCatalog();
+  return [deleted.imageUrl, deleted.thumbnailUrl].filter((url): url is string => Boolean(url));
 }
 
 export async function getPublishedDrink(slug: string): Promise<DrinkRow | null> {

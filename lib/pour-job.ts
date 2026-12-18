@@ -5,7 +5,7 @@ import type { RemixContext } from "@/lib/ai/prompts";
 import { chat, ProviderError } from "@/lib/ai/provider";
 import { beatPour, completePour, failPour, POUR_DEADLINE_MS, POUR_HEARTBEAT_MS, toView, type DrinkView } from "@/lib/db/drinks";
 import type { DrinkRow } from "@/lib/db/schema";
-import { consumeImageIpBudget, photographDrink } from "@/lib/drink-image";
+import { consumeImageIpBudget, ImageBudgetError, photographDrink } from "@/lib/drink-image";
 import type { Order } from "@/lib/domain/order";
 import type { Recipe } from "@/lib/domain/recipe";
 import { logger } from "@/lib/log";
@@ -49,14 +49,14 @@ const defaultDeps: PourDeps = {
   generate: (order, remix, onStage, signal) => generateRecipe(order, chat, remix, { onStage, signal }),
   complete: completePour,
   fail: failPour,
-  photograph: async (row, clientIp) => {
-    const budget = await consumeImageIpBudget(clientIp);
-    if (!budget.allowed) {
-      logger("pour", { drinkId: row.id }).info("First photograph skipped: picture budget spent");
-      return null;
-    }
-    return photographDrink(row);
-  },
+  photograph: (row, clientIp) =>
+    photographDrink(row, { charge: async () => (await consumeImageIpBudget(clientIp)).allowed }).catch(
+      (error: unknown) => {
+        if (!(error instanceof ImageBudgetError)) throw error;
+        logger("pour", { drinkId: row.id }).info("First photograph skipped: picture budget spent");
+        return null;
+      },
+    ),
   beat: beatPour,
   deadlineMs: POUR_DEADLINE_MS,
   heartbeatMs: POUR_HEARTBEAT_MS,

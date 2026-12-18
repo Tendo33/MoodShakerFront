@@ -210,7 +210,7 @@ describe(
       assert.ok(similar.every((match) => match.row.id !== poured.drink.id));
 
       const deleted = await deleteDrink((await getOwnedDrink(poured.drink.id, poured.editToken))!);
-      assert.equal(deleted, true);
+      assert.deepEqual(deleted, []);
       assert.equal(await getOwnedDrink(poured.drink.id, poured.editToken), null);
       assert.equal(await getPublishedDrink(slug), null);
     });
