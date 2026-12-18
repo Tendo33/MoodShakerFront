@@ -145,11 +145,11 @@ flowchart LR
 
 ### API 接口一览
 
-所有酒相关接口均收发 JSON。读取私有酒、生成图片与上架/撤下均需在请求体中携带 `editToken`；错误响应统一格式为 `{ error: { code, requestId } }`（常见错误码：`IMAGE_REQUIRED`、`RATE_LIMITED`、`INTERNAL`）。
+除 `POST /api/drinks` 可协商为 SSE 外，所有酒相关接口均收发 JSON。读取私有酒、生成图片与上架/撤下均需在请求体中携带 `editToken`；错误响应统一格式为 `{ error: { code, requestId } }`（常见错误码：`IMAGE_REQUIRED`、`RATE_LIMITED`、`INTERNAL`）。
 
 | Method | Path | 用途 |
 | --- | --- | --- |
-| `POST` | `/api/drinks` | 调酒：校验问卷后先受理（返回 `id` 与仅出现一次的 `editToken`），再在服务端独立生成配方并自动拍照；客户端断线不影响结果 |
+| `POST` | `/api/drinks` | 调酒。`Accept: text/event-stream` 时先推 `accepted`（`id` 与仅出现一次的 `editToken`），再推阶段与 `complete`；客户端须立即用 `POST /api/drinks/[id]` 读回一次以认领，之后断线不影响结果，未认领的在断线 5 秒后取消。JSON 请求则等配方完成后一并返回，中途断开即取消 |
 | `POST` | `/api/drinks/[id]` | 读取私有酒；请求体携带 `editToken`。还在调时返回 `POUR_PENDING`（409），调失败返回 `POUR_FAILED`（410） |
 | `POST` | `/api/drinks/[id]/image` | 生成照片、转换为 WebP 并上传至 R2 |
 | `POST` | `/api/drinks/[id]/publish` | 上架到公开酒单；要求已有照片，否则返回 `IMAGE_REQUIRED`（409） |

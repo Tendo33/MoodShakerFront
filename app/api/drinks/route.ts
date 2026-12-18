@@ -108,7 +108,7 @@ export async function POST(request: Request) {
     return fail("INTERNAL", 500, requestId, headers);
   }
   const { id, editToken } = accepted;
-  const job = { id, order: accepted.order, remix: accepted.remix, requestId };
+  const job = { id, order: accepted.order, remix: accepted.remix, requestId, clientIp: getClientIp(request) };
 
   const wantsStream = (request.headers.get("accept") ?? "").includes("text/event-stream");
 

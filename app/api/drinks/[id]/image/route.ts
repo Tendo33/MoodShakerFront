@@ -2,7 +2,7 @@ import { ProviderError } from "@/lib/ai/provider";
 import { authorizeDrink } from "@/lib/authorize";
 import { toView } from "@/lib/db/drinks";
 import { consumeRateLimit } from "@/lib/db/rate-limit";
-import { inflightDrinkImage, photographDrink } from "@/lib/drink-image";
+import { consumeImageIpBudget, inflightDrinkImage, photographDrink } from "@/lib/drink-image";
 import { createRequestId, fail, getClientIp, isSameOrigin, ok, rateLimitHeaders } from "@/lib/http";
 import { logger } from "@/lib/log";
 import { assertStorageConfigured, StorageError } from "@/lib/storage";
@@ -43,7 +43,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     // Per drink stops hammering one recipe; per IP bounds total spend across drinks.
     const [perDrink, perIp] = await Promise.all([
       consumeRateLimit(`image:${row.id}`, 3, 60_000),
-      consumeRateLimit(`image-ip:${getClientIp(request)}`, 12, 60 * 60_000),
+      consumeImageIpBudget(getClientIp(request)),
     ]);
     const limit = perDrink.allowed ? perIp : perDrink;
     const headers = rateLimitHeaders(limit);

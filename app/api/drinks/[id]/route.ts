@@ -52,8 +52,18 @@ export async function DELETE(request: Request, { params }: Context) {
     // Deleting a pour that has no drink yet cancels it, or clears a failed one.
     const auth = await authorizeDrink(request, params, {
       async onMissing(id, editToken) {
-        if (!(await deleteOwnedPour(id, editToken))) return null;
-        logger("drink", { requestId }).info("Pour deleted", { drinkId: id });
+        if (await deleteOwnedPour(id, editToken)) {
+          logger("drink", { requestId }).info("Pour deleted", { drinkId: id });
+          return ok({ id, deleted: true }, { headers });
+        }
+        // The pour may have turned into the drink between the two lookups: delete that instead of answering 404,
+        // which the client would take as "already gone" and drop its key while the drink lives on.
+        const landed = await getOwnedDrink(id, editToken);
+        if (!landed) return null;
+        await deleteDrink(landed);
+        const images = [landed.imageUrl, landed.thumbnailUrl].filter(Boolean);
+        if (images.length > 0) void deleteImages(images);
+        logger("drink", { requestId }).info("Drink deleted", { drinkId: id });
         return ok({ id, deleted: true }, { headers });
       },
     });

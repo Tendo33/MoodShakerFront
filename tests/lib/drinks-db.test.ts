@@ -3,6 +3,7 @@ import { after, describe, it } from "node:test";
 import { eq, inArray, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import {
+  beatPour,
   completePour,
   createDrink,
   createPour,
@@ -249,6 +250,9 @@ describe(
       const orphan = await createPour(order);
       created.push(orphan.id);
       await getDb().update(pours).set({ heartbeatAt: sql`now() - interval '1 minute'` }).where(eq(pours.id, orphan.id));
+      assert.deepEqual(await getOwnedPour(orphan.id, orphan.editToken), { status: "failed", code: "INTERNAL" });
+      // Expiry is final: a late heartbeat does not bring it back, and it still cannot land.
+      await beatPour(orphan.id);
       assert.deepEqual(await getOwnedPour(orphan.id, orphan.editToken), { status: "failed", code: "INTERNAL" });
       assert.equal(await completePour(orphan.id, order, sampleRecipe), null);
     });

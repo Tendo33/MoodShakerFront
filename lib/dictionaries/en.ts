@@ -347,6 +347,7 @@ export const en: Dictionary = {
     deletePoured: "Delete private drink",
     deletePouredConfirm: "Delete “{name}”? If listed publicly, it will also be removed from the menu.",
     deletePouredDeleted: "Deleted {name}",
+    pouredPending: "Still shaking",
   },
   surprise: {
     button: "Surprise me",

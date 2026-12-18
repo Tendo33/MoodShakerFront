@@ -347,6 +347,7 @@ export const cn: Dictionary = {
     deletePoured: "删除这杯私人酒单",
     deletePouredConfirm: "确定删除「{name}」？如已上架也将从公开酒单移除。",
     deletePouredDeleted: "已删除：{name}",
+    pouredPending: "还在调的一杯",
   },
   surprise: {
     button: "随机盲选",

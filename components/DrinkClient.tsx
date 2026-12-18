@@ -198,9 +198,12 @@ export function DrinkClient({
     };
   }, [id, token, attempt, requestImage, stashed]);
 
-  // A pour saved before it had a name gets its name once the drink is in.
+  // A pour saved before it had a name gets its name once the drink is in. A backup import
+  // fills a missing name with the id (lib/backup.ts), so that counts as unnamed too.
   useEffect(() => {
-    if (!drink || !savedEntry || savedEntry.name.en) return;
+    if (!drink || !savedEntry) return;
+    const unnamed = !savedEntry.name.en || savedEntry.name.en === savedEntry.id;
+    if (!unnamed) return;
     saveDrink({ ...savedEntry, name: drink.recipe.name });
   }, [drink, savedEntry]);
 

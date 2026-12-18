@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import postgres from "postgres";
+import { sampleRecipe } from "../fixtures/recipe";
 
 test("redirects to a locale and carries the mood into the questionnaire", async ({ page }) => {
   await page.goto("/");
@@ -291,6 +292,64 @@ test("a sent order is kept as answers only, never with a key", async ({ page }) 
     notes: "no mint",
   });
   expect(stored).not.toContain(editToken);
+});
+
+test("a pour whose stream drops is picked up on its page once it lands", async ({ page }) => {
+  const id = `e2epour${Date.now().toString(36)}`;
+  const editToken = `token-${id}`;
+  // The stream sends `accepted` and then drops, as on a locked phone.
+  await page.route("**/api/drinks", (route) =>
+    route.fulfill({
+      status: 200,
+      headers: { "Content-Type": "text/event-stream; charset=utf-8" },
+      body:
+        `event: accepted\ndata: ${JSON.stringify({ id, editToken })}\n\n` +
+        `event: stage\ndata: ${JSON.stringify({ stage: "drafting", attempt: 1, elapsedMs: 5 })}\n\n`,
+    }),
+  );
+  // The first reads (the claim, then a poll) find it still being made; then the drink is in.
+  let reads = 0;
+  await page.route("**/api/drinks/*", (route) => {
+    reads += 1;
+    expect(route.request().postDataJSON()).toEqual({ editToken });
+    if (reads <= 2) return route.fulfill({ status: 409, json: { ok: false, error: { code: "POUR_PENDING" } } });
+    return route.fulfill({
+      json: {
+        ok: true,
+        data: {
+          id,
+          recipe: sampleRecipe,
+          imageUrl: null,
+          thumbnailUrl: null,
+          slug: null,
+          published: false,
+          mood: "reflect",
+          closestStrong: false,
+        },
+      },
+    });
+  });
+  await page.route("**/api/drinks/*/image", (route) =>
+    route.fulfill({ status: 502, json: { ok: false, error: { code: "IMAGE_FAILED" } } }),
+  );
+
+  await page.goto("/en/questions?mood=reflect");
+  await page.getByText("Strong", { exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Your home bar" })).toBeVisible();
+  await page.getByText("Beginner", { exact: true }).click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Last one: classic or new?" })).toBeVisible();
+  await page.getByText("Classic", { exact: true }).click();
+  await page.getByRole("button", { name: /Ask the bartender/ }).click();
+
+  await page.waitForURL(new RegExp(`/en/drink/${id}$`));
+  await expect(page.getByText(/^Still shaking\./)).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Dusk Gin & Tonic" })).toBeVisible({ timeout: 15_000 });
+  expect(reads).toBeGreaterThanOrEqual(3);
+  expect(page.url()).not.toContain(editToken);
+
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("moodshaker:drinks") ?? "[]"));
+  expect(saved[0]).toMatchObject({ id, editToken, name: { en: "Dusk Gin & Tonic" } });
 });
 
 test("riff on this carries a published cocktail into the questionnaire", async ({ page }) => {

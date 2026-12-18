@@ -17,7 +17,7 @@ const order: Order = {
   notes: "",
 };
 
-const input = { id: "pour1", order, remix: null, requestId: "req1" };
+const input = { id: "pour1", order, remix: null, requestId: "req1", clientIp: "203.0.113.7" };
 
 function rowFor(id: string): DrinkRow {
   return {
@@ -81,6 +81,19 @@ describe("startPour", () => {
     assert.equal(calls.complete, 1);
     assert.equal(calls.photograph, 1);
     assert.deepEqual(calls.fail, []);
+  });
+
+  it("charges the first photograph to the visitor who poured", async () => {
+    const seen: string[] = [];
+    const { deps } = fakeDeps({
+      photograph: async (_row, clientIp) => {
+        seen.push(clientIp);
+      },
+    });
+    const run = startPour(input, undefined, deps);
+    await run.done;
+    await run.settled;
+    assert.deepEqual(seen, [input.clientIp]);
   });
 
   it("keeps going when the listener throws, as a closed stream does", async () => {

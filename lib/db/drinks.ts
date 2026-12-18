@@ -133,12 +133,12 @@ export async function createPour(order: Order): Promise<{ id: string; editToken:
   return { id, editToken };
 }
 
-/** The running job's sign of life. */
+/** The running job's sign of life. An expired pour is never renewed: expiry is final. */
 export async function beatPour(id: string): Promise<void> {
   await getDb()
     .update(pours)
     .set({ heartbeatAt: sql`now()` })
-    .where(and(eq(pours.id, id), eq(pours.status, "pending")));
+    .where(and(eq(pours.id, id), eq(pours.status, "pending"), sql`not ${pourExpired}`));
 }
 
 /**
@@ -187,7 +187,14 @@ export async function getOwnedPour(id: string, token: string): Promise<PourState
     .limit(1);
   if (!row || !tokenMatches(row, token)) return null;
   if (row.status === "failed") return { status: "failed", code: row.errorCode ?? "INTERNAL" };
-  if (row.expired) return { status: "failed", code: "INTERNAL" };
+  if (row.expired) {
+    // Record it, so nothing (a late heartbeat, a late completion) can bring back a pour the browser was told had failed.
+    await db
+      .update(pours)
+      .set({ status: "failed", errorCode: "INTERNAL" })
+      .where(and(eq(pours.id, id), eq(pours.status, "pending"), pourExpired));
+    return { status: "failed", code: "INTERNAL" };
+  }
   if (!row.claimedAt) {
     await db
       .update(pours)

@@ -5,7 +5,7 @@ import type { RemixContext } from "@/lib/ai/prompts";
 import { chat, ProviderError } from "@/lib/ai/provider";
 import { beatPour, completePour, failPour, POUR_DEADLINE_MS, POUR_HEARTBEAT_MS, toView, type DrinkView } from "@/lib/db/drinks";
 import type { DrinkRow } from "@/lib/db/schema";
-import { photographDrink } from "@/lib/drink-image";
+import { consumeImageIpBudget, photographDrink } from "@/lib/drink-image";
 import type { Order } from "@/lib/domain/order";
 import type { Recipe } from "@/lib/domain/recipe";
 import { logger } from "@/lib/log";
@@ -33,8 +33,12 @@ export interface PourDeps {
   ) => Promise<Recipe>;
   complete: (id: string, order: Order, recipe: Recipe) => Promise<DrinkRow | null>;
   fail: (id: string, code: PourErrorCode) => Promise<void>;
-  /** Starts the first photograph. Its failure never fails the pour. */
-  photograph: (row: DrinkRow) => Promise<unknown>;
+  /**
+   * Starts the first photograph, charged to the visitor's picture budget like
+   * any other. Its failure, or an exhausted budget, never fails the pour: the
+   * drink page then asks through the image route.
+   */
+  photograph: (row: DrinkRow, clientIp: string) => Promise<unknown>;
   /** Marks the job alive, so a pour whose process died can be told apart from a slow one. */
   beat: (id: string) => Promise<void>;
   deadlineMs: number;
@@ -45,7 +49,14 @@ const defaultDeps: PourDeps = {
   generate: (order, remix, onStage, signal) => generateRecipe(order, chat, remix, { onStage, signal }),
   complete: completePour,
   fail: failPour,
-  photograph: (row) => photographDrink(row),
+  photograph: async (row, clientIp) => {
+    const budget = await consumeImageIpBudget(clientIp);
+    if (!budget.allowed) {
+      logger("pour", { drinkId: row.id }).info("First photograph skipped: picture budget spent");
+      return null;
+    }
+    return photographDrink(row);
+  },
   beat: beatPour,
   deadlineMs: POUR_DEADLINE_MS,
   heartbeatMs: POUR_HEARTBEAT_MS,
@@ -75,11 +86,11 @@ export function pourErrorCode(error: unknown): PourErrorCode {
  * `heartbeatMs` so a pour whose process died is failed within a minute.
  */
 export function startPour(
-  input: { id: string; order: Order; remix: RemixContext | null; requestId: string },
+  input: { id: string; order: Order; remix: RemixContext | null; requestId: string; clientIp: string },
   onEvent?: (event: PourEvent) => void,
   deps: PourDeps = defaultDeps,
 ): { done: Promise<PourOutcome>; settled: Promise<void>; cancel: () => void } {
-  const { id, order, remix, requestId } = input;
+  const { id, order, remix, requestId, clientIp } = input;
   const log = logger("pour", { requestId, drinkId: id });
   const startedAt = Date.now();
   const emit = (event: PourEvent) => {
@@ -112,7 +123,7 @@ export function startPour(
       }
       const durationMs = Date.now() - startedAt;
       log.info("Drink poured", { durationMs });
-      photo = deps.photograph(row).catch((error: unknown) => {
+      photo = deps.photograph(row, clientIp).catch((error: unknown) => {
         log.warn("First photograph failed; the drink page can retry it", { error });
       });
       const drink = toView(row);

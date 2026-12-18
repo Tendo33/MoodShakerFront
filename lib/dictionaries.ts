@@ -296,6 +296,8 @@ export interface Dictionary {
     deletePoured: string;
     deletePouredConfirm: string;
     deletePouredDeleted: string;
+    /** A poured drink saved before it had a name: the pour is still being made. */
+    pouredPending: string;
   };
   surprise: {
     button: string;
