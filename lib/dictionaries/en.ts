@@ -62,6 +62,7 @@ export const en: Dictionary = {
     yoursHint: "Kept in this browser only.",
     yoursMore: "{n} more",
     yoursLess: "Show fewer",
+    yoursPending: "Still shaking",
     prevDrink: "Previous drink",
     nextDrink: "Next drink",
     pauseRotation: "Pause rotation",
@@ -239,6 +240,9 @@ export const en: Dictionary = {
     fromMenu: "Or pick one from the menu",
     actionFailed: "That didn't work. Please try again.",
     closestStrong: "Sparkling wine has no stronger classic. This is the closest glass.",
+    pouring: "Still shaking. It will appear here when it's ready, even if you lock your phone or leave.",
+    pourFailedTitle: "This one didn't come together",
+    pourFailedBody: "The bartender couldn't finish a sound recipe this time. Shake another.",
   },
   backup: {
     title: "Back up your drinks",

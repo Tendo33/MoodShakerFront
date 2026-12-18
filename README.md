@@ -149,8 +149,8 @@ flowchart LR
 
 | Method | Path | 用途 |
 | --- | --- | --- |
-| `POST` | `/api/drinks` | 调酒：校验问卷、生成配方，返回这杯酒与仅出现一次的 `editToken` |
-| `POST` | `/api/drinks/[id]` | 读取私有酒；请求体携带 `editToken` |
+| `POST` | `/api/drinks` | 调酒：校验问卷后先受理（返回 `id` 与仅出现一次的 `editToken`），再在服务端独立生成配方并自动拍照；客户端断线不影响结果 |
+| `POST` | `/api/drinks/[id]` | 读取私有酒；请求体携带 `editToken`。还在调时返回 `POUR_PENDING`（409），调失败返回 `POUR_FAILED`（410） |
 | `POST` | `/api/drinks/[id]/image` | 生成照片、转换为 WebP 并上传至 R2 |
 | `POST` | `/api/drinks/[id]/publish` | 上架到公开酒单；要求已有照片，否则返回 `IMAGE_REQUIRED`（409） |
 | `DELETE` | `/api/drinks/[id]/publish` | 从公开酒单撤下，保留 slug 以便后续再次上架 |

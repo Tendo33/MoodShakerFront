@@ -43,6 +43,36 @@ export const drinks = pgTable(
   ],
 );
 
+/**
+ * A pour that has been accepted but has no recipe yet. The id and the token
+ * hash are the ones the finished drink will carry, so the browser keeps the
+ * key from the first moment and can come back after a dropped connection.
+ * The row is deleted when the drink is stored; a failed pour stays `failed`
+ * until it is swept.
+ */
+export const pours = pgTable(
+  "pours",
+  {
+    id: text("id").primaryKey(),
+    editTokenHash: text("edit_token_hash").notNull(),
+    order: jsonb("order").$type<Order>().notNull(),
+    /** `pending` while the bartender works; `failed` once it gave up. */
+    status: text("status").$type<"pending" | "failed">().notNull().default("pending"),
+    /** The API error code a failed pour reports, e.g. `RECIPE_INVALID`. */
+    errorCode: text("error_code"),
+    /**
+     * Set the first time the browser reads the pour back, which proves the
+     * `accepted` frame (and so the key) reached it. A pour that loses its
+     * connection while still unclaimed has no owner and is cancelled.
+     */
+    claimedAt: timestamp("claimed_at", { withTimezone: true }),
+    /** Bumped by the running job. A pending pour whose job stopped beating died with its process. */
+    heartbeatAt: timestamp("heartbeat_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("pours_created_at_idx").on(table.createdAt)],
+);
+
 export const rateLimits = pgTable(
   "rate_limits",
   {
@@ -54,3 +84,4 @@ export const rateLimits = pgTable(
 );
 
 export type DrinkRow = typeof drinks.$inferSelect;
+export type PourRow = typeof pours.$inferSelect;

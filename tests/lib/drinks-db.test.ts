@@ -1,10 +1,16 @@
 import assert from "node:assert/strict";
 import { after, describe, it } from "node:test";
-import { inArray } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import {
+  completePour,
   createDrink,
+  createPour,
   deleteDrink,
+  cancelUnclaimedPour,
+  deleteOwnedPour,
+  failPour,
+  getOwnedPour,
   findSimilarPublishedDrinks,
   getOwnedDrink,
   getPublishedDrink,
@@ -12,7 +18,7 @@ import {
   publishDrink,
   withdrawDrink,
 } from "@/lib/db/drinks";
-import { drinks } from "@/lib/db/schema";
+import { drinks, pours } from "@/lib/db/schema";
 import type { Order } from "@/lib/domain/order";
 import type { Recipe } from "@/lib/domain/recipe";
 import { sampleRecipe } from "../fixtures/recipe";
@@ -54,7 +60,10 @@ describe(
   () => {
     after(async () => {
       const db = getDb();
-      if (created.length > 0) await db.delete(drinks).where(inArray(drinks.id, created));
+      if (created.length > 0) {
+        await db.delete(drinks).where(inArray(drinks.id, created));
+        await db.delete(pours).where(inArray(pours.id, created));
+      }
       await db.$client.end();
     });
 
@@ -203,6 +212,67 @@ describe(
       assert.equal(deleted, true);
       assert.equal(await getOwnedDrink(poured.drink.id, poured.editToken), null);
       assert.equal(await getPublishedDrink(slug), null);
+    });
+
+    it("turns an accepted pour into a drink under the same id and token", async () => {
+      const { id, editToken } = await createPour(order);
+      created.push(id);
+
+      assert.equal((await getOwnedPour(id, editToken))?.status, "pending");
+      assert.equal(await getOwnedPour(id, `${editToken}x`), null);
+      assert.equal(await getOwnedDrink(id, editToken), null);
+
+      const row = await completePour(id, order, recipeNamed(`Zz Pour ${tag}`));
+      assert.equal(row?.id, id);
+      assert.equal((await getOwnedDrink(id, editToken))?.recipe.name.en, `Zz Pour ${tag}`);
+      // The pour row is gone once the drink is in; a second completion stores nothing.
+      assert.equal(await getOwnedPour(id, editToken), null);
+      assert.equal(await completePour(id, order, recipeNamed(`Zz Pour ${tag}`)), null);
+    });
+
+    it("reports a failed pour with its code, and an expired one as failed", async () => {
+      const failed = await createPour(order);
+      created.push(failed.id);
+      await failPour(failed.id, "RECIPE_INVALID");
+      assert.deepEqual(await getOwnedPour(failed.id, failed.editToken), { status: "failed", code: "RECIPE_INVALID" });
+      // A failed pour cannot be completed afterwards.
+      assert.equal(await completePour(failed.id, order, sampleRecipe), null);
+
+      // Too old: failed for the reader, and it can no longer land.
+      const old = await createPour(order);
+      created.push(old.id);
+      await getDb().update(pours).set({ createdAt: sql`now() - interval '7 minutes'` }).where(eq(pours.id, old.id));
+      assert.deepEqual(await getOwnedPour(old.id, old.editToken), { status: "failed", code: "INTERNAL" });
+      assert.equal(await completePour(old.id, order, sampleRecipe), null);
+
+      // Its job stopped beating (process restart): failed within a minute, not after six.
+      const orphan = await createPour(order);
+      created.push(orphan.id);
+      await getDb().update(pours).set({ heartbeatAt: sql`now() - interval '1 minute'` }).where(eq(pours.id, orphan.id));
+      assert.deepEqual(await getOwnedPour(orphan.id, orphan.editToken), { status: "failed", code: "INTERNAL" });
+      assert.equal(await completePour(orphan.id, order, sampleRecipe), null);
+    });
+
+    it("cancels an unclaimed pour, but not one its owner has read back", async () => {
+      const unclaimed = await createPour(order);
+      created.push(unclaimed.id);
+      assert.equal(await cancelUnclaimedPour(unclaimed.id), true);
+      assert.equal(await getOwnedPour(unclaimed.id, unclaimed.editToken), null);
+
+      const claimed = await createPour(order);
+      created.push(claimed.id);
+      assert.deepEqual(await getOwnedPour(claimed.id, claimed.editToken), { status: "pending" });
+      assert.equal(await cancelUnclaimedPour(claimed.id), false);
+      assert.equal((await completePour(claimed.id, order, sampleRecipe))?.id, claimed.id);
+    });
+
+    it("cancels a pending pour when its owner deletes it", async () => {
+      const { id, editToken } = await createPour(order);
+      created.push(id);
+      assert.equal(await deleteOwnedPour(id, `${editToken}x`), false);
+      assert.equal(await deleteOwnedPour(id, editToken), true);
+      assert.equal(await completePour(id, order, sampleRecipe), null);
+      assert.equal(await getOwnedDrink(id, editToken), null);
     });
   },
 );

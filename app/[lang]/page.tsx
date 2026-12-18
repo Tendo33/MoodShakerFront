@@ -248,6 +248,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
         hint={dict.home.yoursHint}
         more={dict.home.yoursMore}
         less={dict.home.yoursLess}
+        pendingName={dict.home.yoursPending}
         backup={dict.backup}
       />
     </>

@@ -62,6 +62,7 @@ export const cn: Dictionary = {
     yoursHint: "只保存在这个浏览器里。",
     yoursMore: "还有 {n} 杯",
     yoursLess: "收起",
+    yoursPending: "还在调的一杯",
     prevDrink: "上一杯",
     nextDrink: "下一杯",
     pauseRotation: "暂停轮播",
@@ -239,6 +240,9 @@ export const cn: Dictionary = {
     fromMenu: "或者，从酒单上挑一杯",
     actionFailed: "操作没有成功，请再试一次。",
     closestStrong: "气泡酒做不出够劲的经典。这是最接近的一杯。",
+    pouring: "这杯还在调。好了会自动出现在这里，锁屏或离开都不会丢。",
+    pourFailedTitle: "这一杯没调成",
+    pourFailedBody: "调酒师这次没能交出一份合格的配方。再摇一杯试试。",
   },
   backup: {
     title: "备份你调过的酒",

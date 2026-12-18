@@ -2,7 +2,7 @@ import "server-only";
 
 import { getOwnedDrink } from "@/lib/db/drinks";
 import type { DrinkRow } from "@/lib/db/schema";
-import { accessSchema } from "@/lib/domain/order";
+import { accessSchema, type Access } from "@/lib/domain/order";
 import { createRequestId, fail, isSameOrigin, readJson } from "@/lib/http";
 
 /**
@@ -13,7 +13,14 @@ import { createRequestId, fail, isSameOrigin, readJson } from "@/lib/http";
 export async function authorizeDrink(
   request: Request,
   params: Promise<{ id: string }>,
-): Promise<{ ok: true; row: DrinkRow; requestId: string } | { ok: false; response: Response }> {
+  options: {
+    /**
+     * Called when no drink matches, before answering 404. A route that also
+     * serves pours (still being made, or failed) answers for them here.
+     */
+    onMissing?: (id: string, editToken: string, requestId: string) => Promise<Response | null>;
+  } = {},
+): Promise<{ ok: true; row: DrinkRow; access: Access; requestId: string } | { ok: false; response: Response }> {
   const requestId = createRequestId();
 
   if (!isSameOrigin(request)) {
@@ -28,8 +35,9 @@ export async function authorizeDrink(
   const { id } = await params;
   const row = await getOwnedDrink(id, parsed.data.editToken);
   if (!row) {
-    return { ok: false, response: fail("NOT_FOUND", 404, requestId) };
+    const answer = await options.onMissing?.(id, parsed.data.editToken, requestId);
+    return { ok: false, response: answer ?? fail("NOT_FOUND", 404, requestId) };
   }
 
-  return { ok: true, row, requestId };
+  return { ok: true, row, access: parsed.data, requestId };
 }

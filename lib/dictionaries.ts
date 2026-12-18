@@ -61,6 +61,8 @@ export interface Dictionary {
     yoursHint: string;
     yoursMore: string;
     yoursLess: string;
+    /** Shown for a saved pour that has no name yet. */
+    yoursPending: string;
     prevDrink: string;
     nextDrink: string;
     pauseRotation: string;
@@ -187,7 +189,10 @@ export interface Dictionary {
     | "retry"
     | "fromMenu"
     | "actionFailed"
-    | "closestStrong",
+    | "closestStrong"
+    | "pouring"
+    | "pourFailedTitle"
+    | "pourFailedBody",
     string
   >;
   backup: Record<

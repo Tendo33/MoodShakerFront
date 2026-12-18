@@ -43,4 +43,8 @@ export function closestStrongGlass(order: Pick<Order, "strength" | "spirits"> | 
 /** Access to a private drink. The token only ever travels in a POST body. */
 export const accessSchema = z.object({
   editToken: z.string().trim().min(1).max(256),
+  /** Image route only: photograph the drink unless it already has a picture. */
+  ifMissing: z.boolean().optional(),
 });
+
+export type Access = z.infer<typeof accessSchema>;
