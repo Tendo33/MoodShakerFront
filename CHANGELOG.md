@@ -2,6 +2,14 @@
 
 All notable changes to MoodShaker are documented in this file.
 
+## [3.8.0] - 2026-12-21
+
+### Added
+- **Detached Background Pour Pipeline (#36, #37)**: Decoupled drink generation from the HTTP request lifecycle so a dropped or refreshed client connection no longer loses an in-progress drink, with review follow-up fixes for pour state handling.
+
+### Improved
+- **Faster CI & Multi-Arch Docker Builds**: Switched production images to Next.js standalone runtime on native `amd64`/`arm64` runners, parallelized verify/build stages with Next.js caching, and awaited all concurrent lint/typecheck checks cleanly.
+
 ## [3.7.0] - 2026-12-14
 
 ### Added
