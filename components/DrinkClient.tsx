@@ -78,7 +78,7 @@ export function DrinkClient({
               {t.again}
             </Button>
           }
-          photo={
+          photo={(photo === "pending" || photo === "failed" || !drink.imageUrl) && (
             <div data-no-print className="flex min-h-11 flex-wrap items-center justify-center gap-x-4 pt-2 text-[15px]">
               {photo === "pending" ? (
                 <p role="status" className="waiting">{t.imagePending}</p>
@@ -88,12 +88,10 @@ export function DrinkClient({
                   <Button variant="link" size="inline" className="text-[15px]" onClick={() => void takePhoto(true)}>{t.retryImage}</Button>
                 </>
               ) : (
-                !drink.imageUrl && (
-                  <Button variant="link" size="inline" className="text-[15px]" onClick={() => void takePhoto(true)}>{t.takePhoto}</Button>
-                )
+                <Button variant="link" size="inline" className="text-[15px]" onClick={() => void takePhoto(true)}>{t.takePhoto}</Button>
               )}
             </div>
-          }
+          )}
           manage={
             <OwnerActions
               drink={drink}
@@ -133,7 +131,7 @@ export function DrinkClient({
     case "missing":
       return (
         <Notice title={t.missingTitle} body={t.missingBody} suggestionsTitle={t.fromMenu} suggestions={suggestions}>
-          <Button render={<Link href={questions} />}>{t.again}</Button>
+          <Button render={<Link href={questions} />}>{t.missingAction}</Button>
           <BackupPanel labels={dict.backup} mode="import" />
         </Notice>
       );

@@ -22,15 +22,29 @@ export function SiteHeader({ locale, dict, drinks = [] }: { locale: Locale; dict
   );
 }
 
+/** The floor of the room: its own ink, so a coloured page does not end on a strip of white. */
 export function SiteFooter({ locale, dict }: { locale: Locale; dict: Dictionary }) {
+  const gallery = localizePath("/gallery", locale);
+  const links = [
+    { href: localizePath("/questions", locale), label: dict.nav.shake },
+    { href: gallery, label: dict.nav.menu },
+    { href: `${gallery}?alcohol=none`, label: dict.vocab.alcohol.none },
+  ];
   return (
-    <footer className="paper flex flex-wrap justify-between gap-x-10 gap-y-2 px-(--pad) pt-7 pb-14 text-[15px] text-note">
-      <p className="max-w-[46em]">{dict.footer.disclaimer}</p>
-      <p className="flex gap-6">
-        <Link className="underlined py-0.5" href={localizePath("/questions", locale)}>{dict.nav.shake}</Link>
-        <Link className="underlined py-0.5" href={localizePath("/gallery", locale)}>{dict.nav.menu}</Link>
-        <Link className="underlined py-0.5" href={`${localizePath("/gallery", locale)}?alcohol=none`}>{dict.vocab.alcohol.none}</Link>
-      </p>
+    <footer className="bg-ink px-(--pad) pt-8 pb-9 text-paper [&_a:focus-visible]:outline-paper">
+      <div className="flex flex-wrap items-center justify-between gap-x-10">
+        <Link href={localizePath("/", locale)} aria-label={dict.nav.home} className="display inline-flex min-h-11 items-center text-[24px] font-normal">
+          MoodShaker
+        </Link>
+        <ul className="flex gap-x-7">
+          {links.map((link) => (
+            <li key={link.href}>
+              <Link href={link.href} className="inline-flex min-h-11 items-center underline-offset-[0.3em] hover:underline">{link.label}</Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <p className="mt-2 break-keep text-paper/75">{dict.footer.disclaimer}</p>
     </footer>
   );
 }

@@ -38,7 +38,7 @@ export function Notice({
       {suggestions.length > 0 && (
         <section aria-labelledby="suggestions-heading" className="mt-20">
           <h2 id="suggestions-heading" className="text-[28px]">{suggestionsTitle}</h2>
-          <ul className="shelf mt-2">
+          <ul className="shelf shelf-even mt-2">
             {suggestions.map((drink) => (
               <ShelfGlass key={drink.href} {...drink} />
             ))}

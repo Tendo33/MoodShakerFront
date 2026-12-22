@@ -56,7 +56,7 @@ export async function orEmpty<T>(work: Promise<T[]>, scope: string): Promise<T[]
 }
 
 /** A few published drinks for dead ends to point at. Never throws. */
-export async function menuSuggestions(locale: Locale, count = 4) {
+export async function menuSuggestions(locale: Locale, count = 6) {
   const rows = await orEmpty(listPublishedDrinks({ limit: count }).then((page) => page.drinks), "suggestions");
   return rows.map((row) => {
     const drink = summarize(row, locale);

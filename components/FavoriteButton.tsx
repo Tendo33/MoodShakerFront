@@ -20,7 +20,7 @@ export function FavoriteButton({
   className?: string;
 }) {
   const saved = useFavorites().some((item) => item.slug === drink.slug);
-  const heart = <Heart className={cn("size-5", saved && "fill-current")} strokeWidth={1.75} aria-hidden />;
+  const heart = <Heart className={cn("size-5", saved && "fill-current")} aria-hidden />;
   return (
     <Button
       variant={compact ? "ghost" : "quiet"}

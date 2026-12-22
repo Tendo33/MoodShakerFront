@@ -48,7 +48,7 @@ export function SurpriseMe({
             </div>
             <div aria-live="polite" className="mt-5 text-center">
               <p className="display text-[34px] leading-tight">{picked.name}</p>
-              <p className="mt-1.5">{drinkLine(picked, dict)}</p>
+              <p className="mt-1.5">{drinkLine(picked, dict, locale)}</p>
             </div>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               <Button size="sm" render={<Link href={localizePath(`/cocktail/${picked.slug}`, locale)} />}>{t.open}</Button>

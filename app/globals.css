@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant lang-en (&:lang(en));
+
 /* One mood, one room: picking a mood changes these two colours and the whole
    screen follows. Registered, so the change is a transition and not a cut. */
 @property --field {
@@ -27,6 +29,8 @@
   --dark: #17130f;
   --spring: linear(0, .009, .035 2.1%, .141, .281 6.7%, .723 12.9%, .938 16.7%, 1.017, 1.043, 1.046 24.3%, 1.017 32.7%, 1 41%, .999 60%, 1);
   --pad: clamp(18px, 3.4vw, 52px);
+  /* A mood word's side padding. Rows of them hang out by the same amount, so the first letter meets the margin. */
+  --mood-pad: 13px;
   --radius: 4px;
 
   /* The room colours, mirrored in lib/moods.ts (tests/lib/moods.test.ts). */
@@ -79,6 +83,8 @@
     color-scheme: light;
     -webkit-text-size-adjust: 100%;
     scroll-behavior: smooth;
+    /* A sliver of space between Chinese and the figures or Latin set in it. */
+    text-autospace: normal;
   }
 
   body {
@@ -91,11 +97,12 @@
     flex-direction: column;
     background: var(--field);
     color: var(--ink);
-    font: 400 16px/1.7 var(--font-sans);
+    /* 26px, and 23px in English: whole pixels, so hairlines further down the page stay sharp. */
+    font: 400 15px / calc(26 / 15) var(--font-sans);
     -webkit-font-smoothing: antialiased;
     transition: --field var(--dur-field) var(--ease-out), --ink 350ms var(--ease-out);
   }
-  :lang(en) body { line-height: 1.55; }
+  :lang(en) body { line-height: calc(23 / 15); }
   main { flex: 1; }
 
   /* The page says which room it is; the whole body, header included, takes the colour. */
@@ -110,17 +117,22 @@
     font-family: var(--font-display);
     font-weight: 900;
     line-height: 1.2;
+    line-height: round(1.2em, 1px);
     text-wrap: balance;
   }
   /* Gloock is drawn at one weight; a synthetic bold would smear it. */
   h1, h2, h3 { font-synthesis: none; }
   :lang(zh-CN) :is(h1, h2, h3) { word-break: keep-all; overflow-wrap: anywhere; }
   p, li { text-wrap: pretty; }
+  /* Any smaller and an iPhone zooms the page when the field is tapped. */
+  input, textarea { font-size: 16px; }
 
   :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
   ::selection { background: var(--ink); color: var(--field); }
   button, [role="button"], label:has(input) { cursor: pointer; }
   button:disabled { cursor: default; }
+  /* One weight of line for every icon. */
+  .lucide { stroke-width: 1.75; }
 }
 
 @layer components {
@@ -160,8 +172,9 @@
     padding: 96px var(--pad) 64px;
   }
   .side {
+    /* Where it already stands: any other value and it would slide a little, then stop. */
     position: sticky;
-    top: 88px;
+    top: 96px;
     height: calc(100svh - 140px);
     min-width: 0;
   }
@@ -174,12 +187,12 @@
   .choice span {
     display: flex;
     align-items: center;
-    min-height: 48px;
-    padding: 0 18px;
+    min-height: 44px;
+    padding: 0 14px;
     border-radius: var(--radius);
     background: color-mix(in oklab, var(--field), var(--paper) 42%);
-    font: 900 19px/1.2 var(--font-display);
-    font-synthesis: none;
+    font-weight: 500;
+    line-height: 1.2;
     transition: background-color var(--dur-feedback), color var(--dur-feedback), scale var(--dur-press);
   }
   .choice input:checked + span { background: var(--ink); color: var(--paper); }
@@ -198,7 +211,7 @@
     padding: 76px var(--pad) 28px;
     overflow: clip;
   }
-  .stage { position: relative; display: grid; grid-template-rows: minmax(0, 1fr); place-items: center; min-height: 0; }
+  .stage { position: relative; display: grid; grid-template-rows: minmax(0, 1fr); place-items: center; min-height: 0; padding-bottom: 14px; }
   .stage-word {
     position: absolute;
     inset: 0;
@@ -211,17 +224,19 @@
   }
   .stage-word span { translate: 0 -3%; }
   .stage-glass { position: relative; height: min(70svh, 62vw); max-height: 100%; width: min(40vw, 560px); }
-  /* English keeps its word whole: it reads on the left, sized to its length, with the glass beside it. */
-  .stage:lang(en) { grid-template-columns: minmax(0, 60fr) minmax(0, 40fr); }
-  .stage:lang(en) .stage-word { position: static; justify-self: start; font-size: min(calc(94vw / var(--letters)), 46svh); }
-  .stage:lang(en) .stage-glass { width: 100%; }
+  /* English keeps its word whole, as wide as the screen. The glass stands in front and covers only
+     the feet of the letters: a word is still read from its upper half. 0.56 is Gloock's average letter. */
+  .stage:lang(en) { --word: min(calc((100vw - 2 * var(--pad)) / var(--letters) / 0.56), 66svh); }
+  .stage:lang(en) .stage-word { justify-content: center; align-items: flex-start; font-size: var(--word); }
+  .stage:lang(en) .stage-word span { translate: none; }
+  .stage:lang(en) .stage-glass { align-self: end; height: max(62%, calc(100% - 0.6 * var(--word))); }
 
   /* Mood names as words, not chips. */
   .mood-word {
     display: inline-flex;
     align-items: center;
     min-height: 48px;
-    padding: 0 13px;
+    padding: 0 var(--mood-pad);
     border-radius: var(--radius);
     font: 900 20px/1 var(--font-display);
     font-synthesis: none;
@@ -229,22 +244,62 @@
     transition: background-color var(--dur-feedback), color var(--dur-feedback), scale var(--dur-press);
   }
   .mood-word:active { scale: 0.97; }
-  .mood-word:is([aria-pressed="true"], [aria-current="true"]) { background: var(--ink); color: var(--field); }
-  .mood-word:has(input:checked) { background: var(--ink); color: var(--field); }
+  .mood-word:is([aria-pressed="true"], [aria-current="true"]) { background: var(--ink); color: var(--paper); }
+  .mood-word:has(input:checked) { background: var(--ink); color: var(--paper); }
   .mood-word:has(input:focus-visible) { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+  /* The menu's moods: six rooms side by side, across the whole screen. The one you are in has the
+     page's colour, and the line the glasses stand on. */
+  .doors { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin-inline: calc(-1 * var(--pad)); }
+  .doors a {
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: 80px;
+    padding-inline: clamp(12px, 1.6vw, 24px);
+    background: var(--field);
+    color: var(--ink);
+    font: 900 clamp(18px, 1.7vw, 24px) / 1 var(--font-display);
+    font-synthesis: none;
+    white-space: nowrap;
+  }
+  .doors a:first-child { padding-inline-start: var(--pad); }
+  .doors a::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 5px;
+    background: var(--ink);
+    transform: scaleY(0);
+    transform-origin: 50% 100%;
+    transition: transform var(--dur-feedback) var(--ease-out);
+  }
+  .doors a[aria-current]::after { transform: none; }
+  .doors a:focus-visible { outline-offset: -6px; }
 
   /* The bar: every glass stands on one dark line. */
   .shelf {
     --stand: 300px;
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    overflow-x: clip;
   }
+  /* A chosen six, or twelve: every row is full, so the bar never ends half empty. */
+  .shelf-even { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .shelf-stand {
     position: relative;
     display: grid;
     place-items: end center;
     height: var(--stand);
-    border-bottom: 5px solid var(--dark);
+    padding-bottom: 5px;
+  }
+  /* One line, not one per glass: each runs on under the rest of its row, so there is no joint to see. */
+  .shelf-stand::after {
+    content: "";
+    position: absolute;
+    inset: auto -100vw 0 0;
+    height: 5px;
+    background: var(--dark);
   }
   .shelf-stand::before {
     content: "";
@@ -272,28 +327,73 @@
   }
 
   .shelf a:focus-visible .shelf-stand::before { transform: none; }
+  .shelf a:focus-visible { outline-offset: -3px; }
+
+  /* Ingredients: the figures share a right edge and the units a left one. */
+  .amounts { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; }
+  .amounts > li { grid-column: 1 / -1; }
+
+  .tick {
+    appearance: none;
+    display: grid;
+    place-content: center;
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    border: 1.5px solid color-mix(in oklab, var(--ink), transparent 40%);
+    border-radius: 3px;
+    cursor: pointer;
+    transition: background-color var(--dur-feedback), border-color var(--dur-feedback);
+  }
+  .tick::before {
+    content: "";
+    width: 12px;
+    height: 12px;
+    background: var(--field);
+    clip-path: polygon(8% 52%, 20% 40%, 40% 60%, 80% 16%, 92% 28%, 40% 84%);
+    scale: 0;
+    transition: scale var(--dur-feedback) var(--ease-out);
+  }
+  .tick:checked { background: var(--ink); border-color: var(--ink); }
+  .tick:checked::before { scale: 1; }
+  @media (forced-colors: active) { .tick { appearance: auto; } .tick::before { content: none; } }
 
   @media (hover: hover) {
     .shelf a:hover .shelf-stand::before { transform: none; }
     .shelf a:hover .shelf-glass { translate: 0 -6px; }
+    .doors a:hover::after { transform: none; }
     .choice:hover input:not(:checked) + span { background: color-mix(in oklab, var(--field), var(--paper) 68%); }
     .mood-word:hover:not([aria-pressed="true"], [aria-current="true"], :has(input:checked)) {
       background: color-mix(in oklab, var(--ink), transparent 90%);
     }
   }
 
+  @media (max-width: 1100px) {
+    .shelf-even { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+
   @media (max-width: 760px) {
+    body { --mood-pad: 6px; }
+    body:lang(en) { --mood-pad: 4px; }
     .split { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 72px 18px 40px; }
     .side { position: relative; top: 0; height: 34svh; }
     .ticket { margin-inline: -8px; padding: 24px 20px; }
-    .choice span { padding: 0 15px; font-size: 18px; }
-    .mood-word { padding: 0 7px; font-size: 18px; }
+    .choice span { padding: 0 12px; }
+    .mood-word { font-size: 18px; }
+    .doors { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .doors a { height: 52px; font-size: 17px; }
+    .doors a:first-child { grid-column: span 2; }
+    .doors a:nth-child(4) { padding-inline-start: var(--pad); }
+    /* "Celebrate" and "Romance" in a quarter of the smallest phones. */
+    @media (max-width: 380px) { .doors a:lang(en) { font-size: 14px; padding-inline-end: 0; } }
+    /* Six English words on one line of a phone. */
+    .mood-word:lang(en) { font-size: 15px; }
     .room { padding: 64px 18px max(18px, env(safe-area-inset-bottom)); min-height: 540px; }
     .stage-word { flex-direction: column; align-items: flex-start; font-size: min(56vw, 31svh); }
     .stage-word span:last-child:not(:first-child) { align-self: flex-end; }
     .stage-glass { height: min(46svh, 94vw); width: 62vw; }
     .stage:lang(en) { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
-    .stage:lang(en) .stage-word { font-size: min(calc(154vw / var(--letters)), 21svh); }
+    .stage:lang(en) .stage-word { position: static; justify-self: start; font-size: min(calc(154vw / var(--letters)), 21svh); }
     .stage:lang(en) .stage-glass { height: 100%; width: 74vw; }
     .diagram { height: min(96cqh, calc(96cqw / var(--aspect))); }
     .shelf { --stand: 216px; grid-template-columns: repeat(2, minmax(0, 1fr)); }

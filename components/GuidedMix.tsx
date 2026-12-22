@@ -4,8 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Volume2, VolumeX } from "lucide-react";
 import { AmountRow } from "@/components/AmountRow";
+import { Glass } from "@/components/Glass";
 import { GlassDiagram } from "@/components/GlassDiagram";
-import { MeasuredAmount } from "@/components/Ingredients";
 import { StepText } from "@/components/Method";
 import { Segment } from "@/components/Segment";
 import { StepTimer } from "@/components/StepTimer";
@@ -28,6 +28,7 @@ export function GuidedMix({
   drinkKey,
   recipe,
   mood,
+  imageUrl,
   servings,
   onServings,
   measure,
@@ -37,6 +38,8 @@ export function GuidedMix({
   drinkKey: string;
   recipe: RecipeView;
   mood: Mood;
+  /** Shown once it is made; until then the glass is drawn as it fills. */
+  imageUrl: string | null;
   servings: number;
   onServings: (servings: number) => void;
   measure: Measure;
@@ -113,7 +116,7 @@ export function GuidedMix({
             {recipe.name}
             {!finished && <span className="num font-normal">{`  ${format(t.stepOf, { n: at + 1, total })}`}</span>}
           </p>
-          <div className="flex shrink-0 items-center">
+          <div className="-me-3 flex shrink-0 items-center">
             <Button variant="ghost" size="icon" aria-pressed={sound} aria-label={sound ? t.soundOn : t.soundOff} onClick={() => setSound(!sound)}>
               {sound ? <Volume2 aria-hidden /> : <VolumeX aria-hidden />}
             </Button>
@@ -124,10 +127,14 @@ export function GuidedMix({
         </div>
 
         <div className="min-h-0 py-3">
-          <GlassDiagram glass={recipe.servingGlass} items={inGlass} labels={false} t={dict.pour} />
+          {finished && imageUrl ? (
+            <Glass src={imageUrl} alt={recipe.name} sizes="(min-width: 761px) 32vw, 60vw" className="drop-in" />
+          ) : (
+            <GlassDiagram glass={recipe.servingGlass} items={inGlass} labels={false} t={dict.pour} />
+          )}
         </div>
 
-        <div className="flex min-h-0 min-w-0 flex-col overflow-y-auto max-[760px]:pt-3" aria-live="polite">
+        <div className="flex min-h-0 min-w-0 flex-col overflow-x-clip overflow-y-auto max-[760px]:pt-3" aria-live="polite">
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={listing ? "list" : at}
@@ -145,17 +152,16 @@ export function GuidedMix({
                     onChange={onServings}
                     options={SERVING_OPTIONS.map((n) => ({ value: n, label: format(dict.recipe.servingOption, { n }) }))}
                   />
-                  <ul className="mt-2">
+                  <ul className="amounts mt-2">
                     {names.map((name, index) => {
                       const item = measured(index);
-                      return <AmountRow key={index} name={name} amount={<MeasuredAmount value={item.amount} />} unit={item.unit} />;
+                      return <AmountRow key={index} name={name} amount={item.amount} unit={item.unit} />;
                     })}
                   </ul>
                 </div>
               ) : finished ? (
                 <>
                   <h2 className="text-[clamp(56px,9vw,120px)]">{t.cheersTitle}</h2>
-                  <p className="mt-3 text-xl">{t.cheersBody}</p>
                   <div className="mt-8 flex flex-wrap gap-3">
                     <Button
                       variant="quiet"
@@ -218,7 +224,7 @@ export function GuidedMix({
             className="max-[1000px]:ms-auto max-[760px]:flex-1 max-[380px]:px-3 max-[380px]:whitespace-nowrap"
             onClick={() => (finished ? dialog.current?.close() : go(at + 1))}
           >
-            {finished ? t.exit : at === total - 1 ? t.finish : t.next}
+            {finished ? t.back : at === total - 1 ? t.finish : t.next}
           </Button>
         </div>
       </div>

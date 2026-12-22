@@ -9,6 +9,7 @@ import type { Dictionary } from "@/lib/dictionaries";
 export function CopyLink({ t }: { t: Dictionary["detail"] }) {
   return (
     <Button
+      size="sm"
       variant="quiet"
       onClick={() =>
         void navigator.clipboard.writeText(window.location.href).then(

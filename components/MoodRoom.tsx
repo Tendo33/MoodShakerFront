@@ -16,7 +16,7 @@ const SIZES = "(min-width: 761px) 40vw, 74vw";
 /** Roughly how wide a word is, in average letters, so every English mood fills the same space. */
 function wordWidth(word: string): number {
   let width = word.length;
-  for (const letter of word) width += /[A-Z]/.test(letter) ? 0.3 : /[mw]/.test(letter) ? 0.55 : /[fijlrt]/.test(letter) ? -0.4 : 0;
+  for (const letter of word) width += /[OQ]/.test(letter) ? 0.65 : /[A-Z]/.test(letter) ? 0.3 : /[mw]/.test(letter) ? 0.55 : /[fijlrt]/.test(letter) ? -0.4 : 0;
   return width;
 }
 
@@ -35,7 +35,7 @@ export function MoodRoom({
   // The first word and glass are simply there; the ones after them arrive.
   const [changed, setChanged] = useState(false);
   const drink = drinks[mood];
-  const { word, note } = dict.options.moods[mood];
+  const { word } = dict.options.moods[mood];
   const pieces = locale === "cn" ? [...word] : [word];
 
   useEffect(() => {
@@ -63,15 +63,14 @@ export function MoodRoom({
       </div>
 
       <div className="relative grid grid-cols-[1fr_auto_1fr] items-end gap-7 max-[1060px]:grid-cols-[1fr_auto] max-[760px]:grid-cols-1 max-[760px]:gap-3">
-        <div aria-live="polite" className="max-w-[19em] text-lg leading-relaxed max-[760px]:max-w-none max-[760px]:text-base">
-          <p className="font-semibold">{note}</p>
+        <div aria-live="polite" className="max-w-[19em] text-lg leading-relaxed max-[760px]:max-w-none max-[760px]:text-[15px]">
           {drink && (
             <p>
-              <Link className="underlined" href={localizePath(`/cocktail/${drink.slug}`, locale)}>{format(t.pictured, { name: drink.name })}</Link>
+              <Link className="underlined py-1" href={localizePath(`/cocktail/${drink.slug}`, locale)}>{format(t.pictured, { name: drink.name })}</Link>
             </p>
           )}
         </div>
-        <div role="group" aria-label={t.moods} className="flex gap-1 max-[1060px]:col-span-full max-[1060px]:row-start-1 max-[1060px]:justify-between max-[760px]:-mx-[7px] max-[760px]:flex-wrap max-[760px]:justify-start max-[760px]:gap-0">
+        <div role="group" aria-label={t.moods} className="flex gap-1 max-[1060px]:col-span-full max-[1060px]:row-start-1 max-[1060px]:justify-between max-[760px]:-mx-(--mood-pad) max-[760px]:flex-wrap max-[760px]:justify-start max-[760px]:gap-0">
           {MOODS.map((code) => (
             <button
               key={code}

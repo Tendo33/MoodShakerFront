@@ -107,7 +107,8 @@ export function OrderForm({
 
   return (
     <section data-room={order.mood} className="split">
-      <div className="side max-[760px]:hidden">
+      {/* The form is barely longer than the screen, so the two scroll as one page. */}
+      <div className="side static max-[760px]:hidden">
         {image && (
           <ViewTransition name="glass">
             <div className="size-full">
@@ -119,14 +120,14 @@ export function OrderForm({
 
       <form onSubmit={submit} className="min-w-0" aria-describedby="order-intro">
         <h1 tabIndex={-1} className="text-[clamp(31px,3.1vw,46px)] outline-none">
-          {dict.options.moods[order.mood].ask}
+          {t.title}
         </h1>
         <p id="order-intro" className="mt-2.5">
           {remix ? format(t.remix, { name: remix.name }) : base.source === "carried" ? t.carried : t.ready}
         </p>
 
         <Row label={t.mood}>
-          <div className="-ms-3.5 flex flex-wrap max-[760px]:-ms-[7px]">
+          <div className="-ms-(--mood-pad) flex flex-wrap">
             {MOODS.map((code) => (
               <label key={code} className="mood-word relative">
                 <input
@@ -154,8 +155,8 @@ export function OrderForm({
                 </label>
               ))}
             </div>
-            <div className="mt-1 flex min-h-11 flex-wrap items-center gap-x-5 text-[15px]">
-              <p role="status">
+            <div className="-mb-2.5 flex min-h-11 flex-wrap items-center gap-x-5 text-[15px]">
+              <p role="status" className="empty:-me-5">
                 {order.spirits.length === 0 ? t.spiritsHint : sameAsPantry ? t.pantrySynced : ""}
               </p>
               {pantry.length > 0 && !sameAsPantry && (
@@ -200,7 +201,7 @@ export function OrderForm({
             placeholder={t.notesPlaceholder}
             className="block field-sizing-content min-h-13 w-full resize-none rounded-md border border-ink/60 bg-[color-mix(in_oklab,var(--field),var(--paper)_62%)] px-4 py-3 placeholder:text-ink/75"
           />
-          <div role="group" aria-label={t.quickNotesLabel} className="mt-1 flex flex-wrap items-center gap-x-5 text-[15px]">
+          <div role="group" aria-label={t.quickNotesLabel} className="flex flex-wrap items-center gap-x-5 text-[15px]">
             {quickNotes.map((note) => (
               <button
                 key={note}
@@ -218,7 +219,7 @@ export function OrderForm({
           </div>
         </Row>
 
-        <div className="sticky bottom-0 z-2 mt-3 bg-field pt-4 pb-[max(20px,env(safe-area-inset-bottom))]">
+        <div className="mt-3 pt-3 max-[760px]:sticky max-[760px]:bottom-0 max-[760px]:z-2 max-[760px]:-mx-2 max-[760px]:bg-field max-[760px]:px-2 max-[760px]:before:pointer-events-none max-[760px]:before:absolute max-[760px]:before:inset-x-0 max-[760px]:before:bottom-full max-[760px]:before:h-7 max-[760px]:before:bg-linear-to-t max-[760px]:before:from-field max-[760px]:before:to-transparent max-[760px]:pb-[max(20px,env(safe-area-inset-bottom))]">
           {error && (
             <p ref={alert} role="alert" tabIndex={-1} className="mb-3 font-semibold outline-none">
               {error}
@@ -249,9 +250,9 @@ function Row({ label, htmlFor, children }: { label: string; htmlFor?: string; ch
     <div
       role={htmlFor ? undefined : "group"}
       aria-label={htmlFor ? undefined : label}
-      className="mt-5 grid grid-cols-[8.5em_minmax(0,1fr)] items-start gap-x-5 max-[760px]:grid-cols-1"
+      className="mt-4 max-[760px]:mt-5 grid grid-cols-[8.5em_minmax(0,1fr)] items-start gap-x-5 max-[760px]:grid-cols-1"
     >
-      <Label htmlFor={htmlFor} className="pt-3 font-semibold max-[760px]:pt-0 max-[760px]:pb-2">
+      <Label htmlFor={htmlFor} className="pt-2.5 font-semibold max-[760px]:pt-0 max-[760px]:pb-2">
         {label}
       </Label>
       <div className="min-w-0">{children}</div>
@@ -270,21 +271,21 @@ function Choices<T extends string>({
   label: string;
   name: string;
   codes: readonly T[];
-  options: Record<T, { label: string; note: string }>;
+  options: Record<T, { label: string; note?: string }>;
   value: T;
   onChange: (value: T) => void;
 }) {
   return (
     <Row label={label}>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         {codes.map((code) => (
           <label key={code} className="choice">
             <input type="radio" name={name} value={code} checked={value === code} onChange={() => onChange(code)} />
             <span>{options[code].label}</span>
           </label>
         ))}
+        {options[value].note && <p className="ms-2 max-[760px]:ms-0 max-[760px]:w-full">{options[value].note}</p>}
       </div>
-      <p className="mt-1 text-[15px]">{options[value].note}</p>
     </Row>
   );
 }

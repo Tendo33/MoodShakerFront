@@ -48,13 +48,13 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
             <h2 id="menu-heading" className="text-[clamp(44px,6vw,88px)]">{dict.home.menuTitle}</h2>
             <Link href={gallery} className="underlined py-2.5 font-semibold">{dict.home.viewMenu}</Link>
           </div>
-          <ul className="shelf mt-8">
+          <ul className="shelf shelf-even mt-8">
             {drinks.map((drink) => (
               <ShelfGlass
                 key={drink.slug}
                 href={localizePath(`/cocktail/${drink.slug}`, locale)}
                 name={drink.name}
-                line={drinkLine(drink, dict)}
+                line={drinkLine(drink, dict, locale)}
                 glass={drink.servingGlass}
                 imageUrl={drink.imageUrl}
                 mood={drink.mood}

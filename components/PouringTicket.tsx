@@ -62,7 +62,7 @@ export function PouringTicket({
         </p>
 
         {partial.ingredients.length > 0 && (
-          <ul className="mt-5">
+          <ul className="amounts mt-5">
             {partial.ingredients.map((item, index) => (
               <AmountRow key={index} className="print-in" name={item.name} amount={item.amount} unit={item.unit} />
             ))}

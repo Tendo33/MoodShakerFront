@@ -14,13 +14,13 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         default: "bg-ink text-paper hover:bg-[color-mix(in_oklab,var(--ink),var(--paper)_16%)]",
-        quiet: "border-current text-ink hover:bg-ink/10",
+        quiet: "border-ink/45 text-ink hover:bg-ink/10",
         ghost: "text-ink hover:bg-ink/10",
         link: "underlined rounded-none text-ink",
         destructive: "bg-alert text-paper hover:bg-alert/85",
       },
       size: {
-        default: "min-h-14 px-7 text-[17px] max-[760px]:px-5 leading-tight",
+        default: "min-h-14 px-7 text-lg max-[760px]:px-5 leading-tight",
         sm: "min-h-11 px-4 text-[15px] leading-tight",
         icon: "size-11",
         inline: "min-h-11 px-0",

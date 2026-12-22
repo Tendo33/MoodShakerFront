@@ -20,24 +20,28 @@ They live in `app/globals.css` and are mirrored in `lib/moods.ts`; `tests/lib/mo
 
 ## Type
 
-- Display: Gloock for Latin, Noto Serif SC 900 for Chinese (`.display`, all headings, names, big amounts).
-- Text: Bricolage Grotesque, then the system's Chinese sans, then Noto Sans SC. 16px or larger for reading, 15px at the smallest.
-- Amounts and times use tabular figures (`.num`) and roll with NumberFlow when servings or units change.
-- An English mood is one word beside the glass, sized to its own width. It is never split the way 放/松 is.
+- Display: Gloock for Latin, Noto Serif SC 900 for Chinese (`.display`): headings, drink names, mood words and big amounts. Answers to choose from are text, not display, or everything on the order page would shout.
+- Text: Bricolage Grotesque, then the system's Chinese sans, then Noto Sans SC. Two sizes: 18px for what is read (the recipe, a main button) and 15px for everything around it. Fields are 16px, so an iPhone does not zoom into them.
+- Amounts and times use tabular figures (`.num`) and roll with NumberFlow when servings or units change. In an ingredient list (`.amounts`) the figures share a right edge and the units a left one.
+- An English mood is one word as wide as the screen, never split the way 放/松 is. The glass stands in front of it and covers only the feet of the letters, so the word still reads. On a phone the word sits above the glass.
 
 Not used: all-caps eyebrows, 01/02 numbering, pill badges in rows, walls of cards, decorative icons. A step is numbered because the order matters.
 
 ## Shape
 
-Corners are 4px. Hairlines separate, shadows do not: only what floats (dialogs, toasts) has one. Controls are at least 44px high; focus is a 3px ink outline.
+Corners are 4px. Hairlines separate, shadows do not: only what floats (dialogs, toasts) has one. A room is one flat colour: no glow behind the glass, no shadow under it. Icons share one line weight, set in `globals.css`. Controls are at least 44px high; focus is a 3px ink outline.
 
-Layouts: `.room` (home), `.split` (glass left, words right: order, pour and recipe share it, so moving between them leaves both where they were), `.shelf` (drinks standing on one line, on the menu and at home).
+The footer is the room's ink with paper text, on every page: the room ends on its own darkest colour, never on a white strip.
+
+Layouts: `.room` (home), `.split` (glass left, words right: order, pour and recipe share it, so moving between them leaves both where they were), `.doors` (the menu's moods: the six room colours side by side across the screen; picking one turns the whole menu into that room, and the line under it marks where you are), `.shelf` (drinks standing on one line, on the menu and at home; the line runs to the end of the row even when the drinks do not; `.shelf-even` holds a chosen six or twelve, so every row is full). A row whose first item has padding hangs out by that padding, so its text meets the margin.
+
+A page scrolls as one piece. The order page pins nothing on a wide screen; on a phone only its order button stays at the bottom. The recipe is long, so its glass stays beside it, held at the height where it already stands so that it never slides first.
 
 ## The glass
 
 Each photograph has a second file beside it, `…-cut.webp`: the drink alone, for standing on a colour (`lib/cutout.ts`, `cutForField` in `lib/image-levels.ts`). The original is never changed.
 
-- Whiteness becomes transparency, so clear glass takes the room's colour. White inside the drink keeps enough body to read as foam or an ice highlight.
+- Whiteness becomes transparency, so clear glass takes the room's colour. White inside the drink keeps enough body to read as foam or an ice highlight. A pale rim or handle often has breaks in it; the cut does not enter the glass through one narrower than `RIM_GAP`.
 - The page showing through a mug's handle is opened. It is told from overexposed ice by its outline: a gap is smooth, ice is ragged.
 - New pictures are cut when they are stored. `pnpm seeds:build cutouts` cuts the house drinks again; `pnpm cutouts:backfill` adds the file to older pictures in the bucket.
 - If the cut is missing the page falls back to the photograph multiplied onto the room's colour, then to the drawn glass.

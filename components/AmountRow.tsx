@@ -1,6 +1,10 @@
+import NumberFlow from "@number-flow/react";
 import { cn } from "@/lib/utils";
 
-/** An ingredient and how much of it, in figures you can read from the other side of the counter. */
+/**
+ * An ingredient and how much of it, in figures you can read from the other side of the counter. A number rolls to its new
+ * value when servings or units change. Goes in an `.amounts` list.
+ */
 export function AmountRow({
   name,
   amount,
@@ -8,23 +12,23 @@ export function AmountRow({
   className,
 }: {
   name: React.ReactNode;
-  amount: React.ReactNode;
+  amount: string;
   unit: string | null;
   className?: string;
 }) {
+  const number = /^\d+(?:\.\d+)?$/.test(amount);
   return (
-    <li className={cn("flex items-baseline justify-between gap-5 border-b border-rule py-2.5 text-lg", className)}>
-      <span className="min-w-0">{name}</span>
-      <Amount amount={amount} unit={unit} />
+    <li
+      className={cn(
+        "items-baseline border-b border-rule py-2.5 text-lg",
+        // "To top" has no figure to line up, and must not push the columns about.
+        unit || number ? "grid grid-cols-subgrid" : "flex justify-between",
+        className,
+      )}
+    >
+      <span className="min-w-0 pe-5">{name}</span>
+      <span className="display num text-end text-[27px] leading-tight">{number ? <NumberFlow value={Number(amount)} format={{ maximumFractionDigits: 2 }} /> : amount}</span>
+      {unit && <span className="ps-1.5 text-[15px]">{unit}</span>}
     </li>
-  );
-}
-
-export function Amount({ amount, unit }: { amount: React.ReactNode; unit: string | null }) {
-  return (
-    <span className="display num shrink-0 text-end text-[27px] leading-tight max-w-[50%]">
-      {amount}
-      {unit && <small className="ms-1.5 font-sans text-[15px] font-normal">{unit}</small>}
-    </span>
   );
 }

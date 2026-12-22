@@ -1,6 +1,5 @@
 "use client";
 
-import NumberFlow from "@number-flow/react";
 import { useCallback, useState } from "react";
 import { Copy, Printer, Sun } from "lucide-react";
 import { AmountRow } from "@/components/AmountRow";
@@ -11,11 +10,6 @@ import { format, type Dictionary } from "@/lib/dictionaries";
 import type { RecipeView } from "@/lib/domain/recipe";
 import { estimatePourVolume, formatMeasure, MEASURE_KEYS, parseNumericAmount, SERVING_OPTIONS, type Measure } from "@/lib/measures";
 import { useWakeLock, useWakeLockSupported } from "@/lib/wake-lock";
-
-/** An amount that rolls to its new value when servings or units change. */
-export function MeasuredAmount({ value }: { value: string }) {
-  return /^\d+(?:\.\d+)?$/.test(value) ? <NumberFlow value={Number(value)} format={{ maximumFractionDigits: 2 }} /> : value;
-}
 
 /** What to put out, scaled to how many glasses, in the units of the kitchen it is made in. */
 export function Ingredients({
@@ -66,7 +60,7 @@ export function Ingredients({
     <section aria-labelledby="ingredients-heading" className="mt-11">
       <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
         <h2 id="ingredients-heading" className="text-[28px]">{t.ingredients}</h2>
-        <div data-no-print className="flex flex-wrap gap-x-4">
+        <div data-no-print className="flex flex-wrap gap-x-4 gap-y-2">
           {scalable && (
             <Segment
               label={t.servings}
@@ -81,13 +75,13 @@ export function Ingredients({
         </div>
       </div>
 
-      <ul className="mt-3">
+      <ul className="amounts mt-3">
         {items.map((item, index) => {
           const { amount, unit } = formatMeasure(item.amount, item.unit, measure, servings);
           return (
             <AmountRow
               key={`${item.name}-${index}`}
-              amount={<MeasuredAmount value={amount} />}
+              amount={amount}
               unit={unit}
               className="has-checked:text-note has-checked:line-through"
               name={
@@ -97,7 +91,7 @@ export function Ingredients({
                     checked={ready.has(index)}
                     onChange={() => toggle(index)}
                     data-no-print
-                    className="size-5 shrink-0 translate-y-0.5 cursor-pointer accent-ink"
+                    className="tick"
                   />
                   <span>
                     {item.name}
@@ -114,18 +108,18 @@ export function Ingredients({
         })}
       </ul>
 
-      <div data-no-print className="mt-2 flex flex-wrap items-center gap-x-1">
-        <Button variant="ghost" size="sm" className="px-3" onClick={() => void copy()}>
+      <div data-no-print className="-ms-3 mt-2 flex flex-wrap items-center gap-x-1 max-[760px]:-ms-2 max-[760px]:gap-x-0">
+        <Button variant="ghost" size="sm" className="px-3 max-[760px]:px-[7px]" onClick={() => void copy()}>
           <Copy aria-hidden />
           {t.copyIngredients}
         </Button>
         {canStayAwake && (
-          <Button variant={awake ? "default" : "ghost"} size="sm" className="px-3" aria-pressed={awake} onClick={() => setAwake(!awake)}>
+          <Button variant={awake ? "default" : "ghost"} size="sm" className="px-3 max-[760px]:px-[7px]" aria-pressed={awake} onClick={() => setAwake(!awake)}>
             <Sun aria-hidden />
             {awake ? t.awakeOn : t.keepAwake}
           </Button>
         )}
-        <Button variant="ghost" size="sm" className="px-3" onClick={() => window.print()}>
+        <Button variant="ghost" size="sm" className="px-3 max-[760px]:px-[7px]" onClick={() => window.print()}>
           <Printer aria-hidden />
           {t.print}
         </Button>

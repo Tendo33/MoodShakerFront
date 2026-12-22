@@ -52,7 +52,7 @@ export function Diary({ drinkKey, t }: { drinkKey: string; t: Dictionary["bar"] 
               }}
               className="grid size-11 place-items-center"
             >
-              <Star className={cn("size-6 transition-colors duration-(--dur-feedback)", stars <= rating && "fill-ink")} strokeWidth={1.5} aria-hidden />
+              <Star className={cn("size-6 transition-colors duration-(--dur-feedback)", stars <= rating && "fill-ink")} aria-hidden />
             </button>
           ))}
         </fieldset>
@@ -65,7 +65,7 @@ export function Diary({ drinkKey, t }: { drinkKey: string; t: Dictionary["bar"] 
         onBlur={(event) => keepNote(event.target.value)}
         aria-label={t.diary}
         placeholder={t.notePlaceholder}
-        className="mt-3 block field-sizing-content min-h-20 w-full max-w-xl resize-none rounded-md border border-ink/55 px-4 py-3 placeholder:text-note"
+        className="mt-3 block field-sizing-content min-h-20 w-full resize-none rounded-md border border-ink/55 px-4 py-3 placeholder:text-note"
       />
     </section>
   );

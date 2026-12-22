@@ -26,8 +26,9 @@ import { callApi, removeSavedDrink, useSavedDrinks } from "@/lib/client";
 import { format, type Dictionary } from "@/lib/dictionaries";
 import { computePantryInsight } from "@/lib/domain/similarity";
 import { STOCKABLE_SPIRITS } from "@/lib/domain/vocabulary";
+import { drinkLine } from "@/lib/drink-line";
 import { localizePath, type Locale } from "@/lib/i18n";
-import { spiritAndStrengthLabels } from "@/lib/measures";
+import { DEFAULT_MOOD } from "@/lib/moods";
 import type { DrinkSummary } from "@/lib/summaries";
 
 type Labels = Pick<Dictionary, "bar" | "vocab" | "backup" | "nav" | "home">;
@@ -158,9 +159,7 @@ function Favorites({ favorites, locale, dict, close }: { favorites: FavoriteDrin
                 <SmallGlass src={drink.imageUrl} mood={drink.mood} />
                 <span className="min-w-0">
                   <span className="display block text-[19px] leading-snug">{name}</span>
-                  <span className="block text-[15px] text-note">
-                    {spiritAndStrengthLabels(drink.baseSpirit, drink.alcoholLevel, dict.vocab.spirits, dict.vocab.alcohol).join(locale === "cn" ? "，" : ", ")}
-                  </span>
+                  <span className="block text-[15px] text-note">{drinkLine(drink, dict, locale)}</span>
                   <Logged entry={log[drink.slug]} t={t} />
                 </span>
               </Link>
@@ -220,9 +219,12 @@ function Poured({ poured, locale, dict, close }: { poured: NonNullable<ReturnTyp
             return (
               <li key={drink.id} className="border-b border-rule py-1.5">
                 <div className="flex items-center gap-2">
-                  <Link href={localizePath(`/drink/${drink.id}`, locale)} onClick={close} className="block min-w-0 flex-1 py-2">
-                    <span className="display block text-[19px] leading-snug">{name}</span>
-                    <Logged entry={log[drink.id]} t={t} />
+                  <Link href={localizePath(`/drink/${drink.id}`, locale)} onClick={close} className="flex min-w-0 flex-1 items-center gap-4 py-2">
+                    <span aria-hidden data-mood={drink.mood ?? DEFAULT_MOOD} className="h-9 w-1.5 shrink-0 bg-field" />
+                    <span className="min-w-0">
+                      <span className="display block text-[19px] leading-snug">{name}</span>
+                      <Logged entry={log[drink.id]} t={t} />
+                    </span>
                   </Link>
                   <Button size="icon" variant="ghost" aria-expanded={asking === drink.id} aria-label={format(t.deletePoured, { name })} onClick={() => setAsking(asking === drink.id ? null : drink.id)}>
                     <Trash2 aria-hidden />
@@ -266,8 +268,8 @@ function Shelf({ catalog, locale, dict, close }: { catalog: DrinkSummary[]; loca
         ))}
       </div>
       {next && (
-        <p className="mt-6">
-          {format(t.nextBottle, { spirit: named(next.spirit), n: next.unlocks })}{" "}
+        <p className="mt-4 flex flex-wrap items-center gap-x-4">
+          <span>{format(t.nextBottle, { spirit: named(next.spirit), n: next.unlocks })}</span>
           <Button
             variant="link"
             size="inline"

@@ -45,7 +45,7 @@ export default async function CocktailPage({ params }: PageProps<"/[lang]/cockta
   const recipe = localize(row.recipe, locale);
   const mood = row.order?.mood ?? null;
   const gallery = localizePath("/gallery", locale);
-  const similar = await orEmpty(findSimilarPublishedDrinks(row, 4), "cocktail");
+  const similar = await orEmpty(findSimilarPublishedDrinks(row, 6), "cocktail");
 
   return (
     <>
@@ -78,7 +78,7 @@ export default async function CocktailPage({ params }: PageProps<"/[lang]/cockta
         }
         manage={
           <div data-no-print className="mt-10 flex flex-wrap gap-3 border-t border-rule pt-8">
-            <Button variant="quiet" render={<Link href={`${localizePath("/questions", locale)}?remix=${encodeURIComponent(slug)}`} />}>
+            <Button size="sm" variant="quiet" render={<Link href={`${localizePath("/questions", locale)}?remix=${encodeURIComponent(slug)}`} />}>
               {dict.detail.makeYours}
             </Button>
             <ShareCard
@@ -105,7 +105,7 @@ export default async function CocktailPage({ params }: PageProps<"/[lang]/cockta
               </Link>
             )}
           </div>
-          <ul className="shelf mt-4">
+          <ul className="shelf shelf-even mt-4">
             {similar.map((match) => {
               const drink = summarize(match.row, locale);
               return (
@@ -113,7 +113,7 @@ export default async function CocktailPage({ params }: PageProps<"/[lang]/cockta
                   key={drink.slug}
                   href={localizePath(`/cocktail/${drink.slug}`, locale)}
                   name={drink.name}
-                  line={drinkLine(drink, dict)}
+                  line={drinkLine(drink, dict, locale)}
                   glass={drink.servingGlass}
                   imageUrl={drink.imageUrl}
                   mood={drink.mood}

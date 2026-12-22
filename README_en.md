@@ -144,7 +144,7 @@ flowchart LR
     E --> H["Private Drink Page<br/>/drink/:id"]
     G --> I{"Owner decides"}
     I -->|"Publish"| J["Public Menu<br/>/gallery · /cocktail/:slug"]
-    I -->|"Retry"| K["Shake another"]
+    I -->|"Retry"| K["Make another"]
 
     classDef surface fill:#111827,stroke:#374151,color:#F3F4F6,stroke-width:1.2px
     classDef accent fill:#F59E0B,stroke:#F59E0B,color:#0D1117,stroke-width:1.2px

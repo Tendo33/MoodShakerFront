@@ -1,8 +1,11 @@
-import { format, type Dictionary } from "@/lib/dictionaries";
+import type { Dictionary } from "@/lib/dictionaries";
+import type { Locale } from "@/lib/i18n";
 import type { DrinkSummary } from "@/lib/summaries";
 
-/** What a drink on the shelf says under its name: "低度，为放松而调" / "Light, poured for Unwind". */
-export function drinkLine(drink: Pick<DrinkSummary, "alcoholLevel" | "mood">, { vocab, options, gallery }: Pick<Dictionary, "vocab" | "options" | "gallery">): string {
+/** What a drink on the shelf says under its name: "低度，金酒" / "Light, gin". */
+export function drinkLine(drink: Pick<DrinkSummary, "alcoholLevel" | "baseSpirit">, { vocab }: Pick<Dictionary, "vocab">, locale: Locale): string {
   const strength = vocab.alcohol[drink.alcoholLevel];
-  return drink.mood ? format(gallery.shelfLine, { strength, mood: options.moods[drink.mood].label }) : strength;
+  if (drink.baseSpirit === "none" || drink.baseSpirit === "other") return strength;
+  const spirit = vocab.spirits[drink.baseSpirit];
+  return locale === "cn" ? `${strength}，${spirit}` : `${strength}, ${spirit.toLowerCase()}`;
 }

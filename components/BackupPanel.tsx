@@ -44,10 +44,14 @@ export function BackupPanel({ labels: t, mode = "full" }: { labels: Dictionary["
   }
 
   return (
-    <div className={mode === "import" ? "w-full" : undefined}>
-      {mode === "full" && <h3 className="text-[22px]">{t.title}</h3>}
-      <p className="mt-1.5 max-w-[34em] text-note">{mode === "full" ? t.note : t.importHint}</p>
-      <div className="mt-3 flex flex-wrap gap-2.5">
+    <div className={mode === "import" ? "contents" : undefined}>
+      {mode === "full" && (
+        <>
+          <h3 className="text-[22px]">{t.title}</h3>
+          <p className="mt-1.5 max-w-[34em] text-note">{t.note}</p>
+        </>
+      )}
+      <div className={cn("flex flex-wrap gap-2.5", mode === "full" && "mt-3")}>
         {mode === "full" && (
           <Button variant="quiet" size="sm" onClick={exportFile}>
             <Download aria-hidden />
@@ -56,7 +60,7 @@ export function BackupPanel({ labels: t, mode = "full" }: { labels: Dictionary["
         )}
         <Button
           variant="quiet"
-          size="sm"
+          size={mode === "full" ? "sm" : "default"}
           onClick={() => {
             setMessage(null);
             input.current?.click();
@@ -77,7 +81,7 @@ export function BackupPanel({ labels: t, mode = "full" }: { labels: Dictionary["
           }}
         />
       </div>
-      <p role={message?.error ? "alert" : "status"} className={cn("mt-2 min-h-7", message?.error && "font-semibold")}>
+      <p role={message?.error ? "alert" : "status"} className={cn("mt-2 min-h-7 w-full", mode === "import" && "empty:hidden", message?.error && "font-semibold")}>
         {message?.text}
       </p>
     </div>

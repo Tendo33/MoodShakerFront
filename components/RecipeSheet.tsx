@@ -90,14 +90,17 @@ export function RecipeSheet({
         {recipe.altName !== recipe.name && (
           <p lang={locale === "cn" ? "en" : "zh-CN"} className="display mt-1 text-xl font-normal text-note">{recipe.altName}</p>
         )}
-        <p className="mt-3 max-w-[32em] text-lg">{recipe.description}</p>
-        <p className="mt-2.5">
-          <Link className="underlined" href={`${gallery}?alcohol=${recipe.alcoholLevel}`}>{vocab.alcohol[recipe.alcoholLevel]}</Link>
+        <p className="mt-5 max-w-[32em] text-lg">{recipe.description}</p>
+        {(note || recipe.matchReason) && (
+          <p className="mt-3 max-w-[32em] text-lg">{[note, recipe.matchReason].filter(Boolean).join(" ")}</p>
+        )}
+        <p className="mt-6">
+          <Link className="underlined -mx-1.5 px-1.5 py-1" href={`${gallery}?alcohol=${recipe.alcoholLevel}`}>{vocab.alcohol[recipe.alcoholLevel]}</Link>
           {recipe.baseSpirit !== "other" && recipe.baseSpirit !== "none" && (
-            <>{comma}<Link className="underlined" href={`${gallery}?spirit=${recipe.baseSpirit}`}>{vocab.spirits[recipe.baseSpirit]}</Link></>
+            <>{comma}<Link className="underlined -mx-1.5 px-1.5 py-1" href={`${gallery}?spirit=${recipe.baseSpirit}`}>{vocab.spirits[recipe.baseSpirit]}</Link></>
           )}
           {recipe.flavorProfiles.map((flavor) => (
-            <span key={flavor}>{comma}<Link className="underlined" href={`${gallery}?flavor=${flavor}`}>{vocab.flavors[flavor]}</Link></span>
+            <span key={flavor}>{comma}<Link className="underlined -mx-1.5 px-1.5 py-1" href={`${gallery}?flavor=${flavor}`}>{vocab.flavors[flavor]}</Link></span>
           ))}
         </p>
         <p className="mt-1">
@@ -109,9 +112,6 @@ export function RecipeSheet({
             .join(comma)
             .replace(/^./, (first) => first.toUpperCase())}
         </p>
-        {(note || recipe.matchReason) && (
-          <p className="display mt-6 max-w-[26em] text-[21px] leading-[1.6]">{[note, recipe.matchReason].filter(Boolean).join(" ")}</p>
-        )}
 
         <div data-no-print className="mt-8 flex flex-wrap gap-3">
           <Button onClick={() => setGuided(true)}>{dict.guided.start}</Button>
@@ -121,11 +121,11 @@ export function RecipeSheet({
 
         <Ingredients recipe={recipe} servings={servings} onServings={setServings} measure={measure} onMeasure={setMeasure} t={t} />
         {recipe.tools.length > 0 && (
-          <section aria-labelledby="tools-heading" className="mt-9">
-            <h2 id="tools-heading" className="text-[22px]">{t.tools}</h2>
+          <section aria-labelledby="tools-heading" className="mt-11">
+            <h2 id="tools-heading" className="text-[28px]">{t.tools}</h2>
             <ul className="mt-2">
               {recipe.tools.map((tool, index) => (
-                <li key={index} className="py-1">
+                <li key={index} className="py-1 text-lg">
                   {tool.name}
                   {tool.alternative && <span className="text-note">{locale === "cn" ? `，${t.alternative}${tool.alternative}` : `, ${t.alternative} ${tool.alternative}`}</span>}
                 </li>
@@ -143,6 +143,7 @@ export function RecipeSheet({
           drinkKey={drinkKey}
           recipe={recipe}
           mood={mood ?? DEFAULT_MOOD}
+          imageUrl={imageUrl}
           servings={servings}
           onServings={setServings}
           measure={measure}

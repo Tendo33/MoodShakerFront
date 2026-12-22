@@ -53,8 +53,8 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
     return localizePath("/gallery", locale) + (search.size ? `?${search}` : "");
   };
   const row = <T extends string>(name: keyof typeof chosen, codes: readonly T[], labels: Record<T, string>) => [
-    { label: t.all, href: href({ [name]: undefined }), current: !chosen[name] },
-    ...codes.map((code) => ({ label: labels[code], href: href({ [name]: code }), current: chosen[name] === code })),
+    { code: undefined, label: t.all, href: href({ [name]: undefined }), current: !chosen[name] },
+    ...codes.map((code) => ({ code, label: labels[code], href: href({ [name]: code }), current: chosen[name] === code })),
   ];
   const finer = [
     { label: dict.recipe.strength, items: row("alcohol", ALCOHOL_LEVELS, dict.vocab.alcohol) },
@@ -69,19 +69,17 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
   const moodLabels = Object.fromEntries(MOODS.map((mood) => [mood, dict.options.moods[mood].label])) as Record<(typeof MOODS)[number], string>;
 
   return (
-    <div className="px-(--pad) pt-28 pb-20 max-[760px]:pt-20">
-      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-        <h1 className="text-[clamp(44px,6vw,88px)]">{t.title}</h1>
-        <nav aria-label={t.moods} className="-mx-3.5 flex flex-wrap max-[760px]:-mx-[7px]">
-          {row("mood", MOODS, moodLabels).map((item) => (
-            <Link key={item.href} href={item.href} aria-current={item.current || undefined} className="mood-word">{item.label}</Link>
-          ))}
-        </nav>
-      </div>
+    <div data-room={chosen.mood} className="px-(--pad) pt-24 pb-20 max-[760px]:pt-18">
+      <h1 className="text-[clamp(44px,6vw,88px)]">{t.title}</h1>
+      <nav aria-label={t.moods} className="doors mt-5 max-[760px]:mt-3">
+        {row("mood", MOODS, moodLabels).map((item) => (
+          <Link key={item.href} href={item.href} data-mood={item.code} aria-current={item.current || undefined} className={item.code ? undefined : "paper"}>{item.label}</Link>
+        ))}
+      </nav>
 
       <details className="group mt-3" open={finerChosen.length > 0}>
         <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 font-semibold [&::-webkit-details-marker]:hidden">
-          <ChevronDown className="size-5 transition-transform duration-(--dur-feedback) group-open:rotate-180" strokeWidth={1.75} aria-hidden />
+          <ChevronDown className="-ms-1 size-5 transition-transform duration-(--dur-feedback) group-open:rotate-180" aria-hidden />
           {t.more}
           {finerChosen.length > 0 && (locale === "cn" ? `：${finerChosen.join("、")}` : `: ${finerChosen.join(", ")}`)}
         </summary>
@@ -94,7 +92,7 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
                   key={item.href}
                   href={item.href}
                   aria-current={item.current || undefined}
-                  className="inline-flex min-h-11 items-center rounded-md px-3 transition-colors duration-(--dur-feedback) hover:bg-ink/10 aria-[current=true]:bg-ink aria-[current=true]:text-field"
+                  className="inline-flex min-h-11 items-center rounded-md px-3 transition-colors duration-(--dur-feedback) hover:bg-ink/10 aria-[current=true]:bg-ink aria-[current=true]:text-paper"
                 >
                   {item.label}
                 </Link>
@@ -103,7 +101,7 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
           </nav>
         ))}
       </details>
-      {Object.keys(filters).length > 0 && (
+      {finerChosen.length > 0 && (
         <Link href={localizePath("/gallery", locale)} className="underlined inline-flex min-h-11 items-center">{t.reset}</Link>
       )}
 

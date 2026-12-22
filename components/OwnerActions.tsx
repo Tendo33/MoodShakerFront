@@ -56,6 +56,7 @@ export function OwnerActions({
       <div className="flex flex-wrap gap-3">
         <ShareCard recipe={recipe} imageUrl={drink.imageUrl} mood={drink.mood} name={drink.slug ?? drink.id} publicPath={publicPath} dict={dict} />
         <Button
+          size="sm"
           variant="quiet"
           loading={busy}
           disabled={!canPublish}
@@ -65,7 +66,7 @@ export function OwnerActions({
           {busy ? (drink.published ? t.withdrawing : t.publishing) : drink.published ? t.withdraw : t.publish}
         </Button>
         {drink.imageUrl && (
-          <Button variant="quiet" loading={photographing} onClick={onRetake}>
+          <Button size="sm" variant="quiet" loading={photographing} onClick={onRetake}>
             {t.retakePhoto}
           </Button>
         )}

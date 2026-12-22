@@ -36,11 +36,12 @@ export function PantryStatus({ recipe, locale, dict }: { recipe: RecipeView; loc
       </p>
     );
   }
-  const others = [...new Set([...missingSpirits.map(named), ...specialtyModifiers.map((name) => (locale === "en" ? name.toLowerCase() : name))])];
+  const others = [...new Set([...missingSpirits.map(named), ...specialtyModifiers])];
   return (
     <p data-no-print className="mt-4">
-      {format(t.pantryReady, { spirit: named(spirit) })}
-      {others.length > 0 && ` ${format(t.pantryAlsoNeeds, { items: others.join(locale === "cn" ? "、" : ", ") })}`}
+      {others.length > 0
+        ? format(t.pantryAlsoNeeds, { spirit: named(spirit), items: others.join(locale === "cn" ? "、" : ", ") })
+        : format(t.pantryReady, { spirit: named(spirit) })}
     </p>
   );
 }

@@ -1,5 +1,3 @@
-import type { AlcoholLevel, BaseSpirit } from "@/lib/domain/vocabulary";
-
 export type Measure = "as-written" | "oz" | "tbsp";
 export const MEASURE_KEYS: Measure[] = ["as-written", "oz", "tbsp"];
 export const SERVING_OPTIONS = [1, 2, 4] as const;
@@ -78,20 +76,4 @@ export function estimatePourVolume(
   if (measure === "oz") return `${tidy(totalMl / ML_PER_OZ)} oz`;
   if (measure === "tbsp") return `${tidy(totalMl / ML_PER_TBSP)} tbsp`;
   return `${Math.round(totalMl)} ml`;
-}
-
-/**
- * Builds a concise spirit + alcohol spec list without duplicating
- * "Non-alcoholic · Alcohol-free" in English or "无酒精 · 无酒精" in Chinese.
- */
-export function spiritAndStrengthLabels(
-  baseSpirit: BaseSpirit,
-  alcoholLevel: AlcoholLevel,
-  spirits: Record<BaseSpirit, string>,
-  alcohol: Record<AlcoholLevel, string>,
-): string[] {
-  if (baseSpirit === "none" && alcoholLevel === "none") {
-    return [alcohol.none];
-  }
-  return Array.from(new Set([spirits[baseSpirit], alcohol[alcoholLevel]].filter(Boolean)));
 }

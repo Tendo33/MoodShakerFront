@@ -139,7 +139,7 @@ export function Menu({
     <>
       <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 border-y border-rule py-3">
         <div className="flex min-h-11 min-w-0 flex-1 basis-64 items-center gap-2.5">
-          <Search className="size-5 shrink-0" strokeWidth={1.75} aria-hidden />
+          <Search className="size-5 shrink-0" aria-hidden />
           <input
             ref={input}
             type="search"
@@ -150,7 +150,7 @@ export function Menu({
             onKeyDown={(event) => {
               if (event.key === "Escape") setQuery("");
             }}
-            className="min-h-11 w-full min-w-0 rounded-sm px-1 text-[17px] placeholder:text-note focus-visible:outline-offset-0 [&::-webkit-search-cancel-button]:hidden"
+            className="min-h-11 w-full min-w-0 rounded-sm px-1 text-base placeholder:text-note focus-visible:outline-offset-0 [&::-webkit-search-cancel-button]:hidden"
           />
           {query && (
             <Button size="icon" variant="ghost" aria-label={t.clearSearch} onClick={() => { setQuery(""); input.current?.focus(); }}>
@@ -182,7 +182,7 @@ export function Menu({
               key={drink.slug}
               href={localizePath(`/cocktail/${drink.slug}`, locale)}
               name={drink.name}
-              line={drinkLine(drink, dict)}
+              line={drinkLine(drink, dict, locale)}
               glass={drink.servingGlass}
               imageUrl={drink.imageUrl}
               mood={drink.mood}

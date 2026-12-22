@@ -142,6 +142,30 @@ const GAP_OUTLINE = 23;
 /** How solid pure white stays inside the drink. Foam and highlights keep a body; clear glass still lets the colour through. */
 const INNER_WHITE = 0.6;
 const CUTOUT_SIDE = 1000;
+/** Half the widest break in a pale rim, in pixels of a cut-out, that still counts as glass. */
+const RIM_GAP = 5;
+
+/** Every marked pixel, and everything within `radius` of one. */
+function grow(mask: Uint8Array, width: number, height: number, radius: number): Uint8Array {
+  const spans = Array.from({ length: radius * 2 + 1 }, (_, k) => Math.floor(Math.sqrt(radius ** 2 - (k - radius) ** 2)));
+  const out = new Uint8Array(mask.length);
+  for (let i = 0; i < mask.length; i += 1) {
+    if (!mask[i]) continue;
+    const x = i % width;
+    const y = (i / width) | 0;
+    // Surrounded: its neighbours cover the same ground.
+    if (x > 0 && x < width - 1 && mask[i - 1] && mask[i + 1] && mask[i - width] && mask[i + width]) {
+      out[i] = 1;
+      continue;
+    }
+    for (let k = 0; k < spans.length; k += 1) {
+      const row = y + k - radius;
+      if (row < 0 || row >= height) continue;
+      out.fill(1, row * width + Math.max(0, x - spans[k]), row * width + Math.min(width - 1, x + spans[k]) + 1);
+    }
+  }
+  return out;
+}
 
 /** Page white reachable from the border, plus enclosed gaps. 1 is outside the drink. */
 function pageMask(white: (i: number) => boolean, width: number, height: number): Uint8Array {
@@ -168,10 +192,29 @@ function pageMask(white: (i: number) => boolean, width: number, height: number):
     return region;
   };
 
-  const border: number[] = [];
-  for (let x = 0; x < width; x += 1) border.push(x, total - width + x);
-  for (let y = 0; y < height; y += 1) border.push(y * width, y * width + width - 1);
-  for (const i of flood(border)) outside[i] = 1;
+  // The page only comes in through openings wider than a break in a pale rim, or it would pour into the glass
+  // and leave its foam in scraps: walk where a disc of RIM_GAP fits, then give that disc's reach back.
+  const drink = Uint8Array.from({ length: total }, (_, i) => (white(i) ? 0 : 1));
+  const near = grow(drink, width, height, RIM_GAP);
+  const walked = new Uint8Array(total);
+  const path: number[] = [];
+  const step = (i: number) => {
+    if (walked[i] || near[i]) return;
+    walked[i] = 1;
+    path.push(i);
+  };
+  for (let x = 0; x < width; x += 1) [x, total - width + x].forEach(step);
+  for (let y = 0; y < height; y += 1) [y * width, y * width + width - 1].forEach(step);
+  for (let at = 0; at < path.length; at += 1) {
+    const i = path[at];
+    const x = i % width;
+    if (x > 0) step(i - 1);
+    if (x < width - 1) step(i + 1);
+    if (i >= width) step(i - width);
+    if (i < total - width) step(i + width);
+  }
+  const reach = grow(walked, width, height, RIM_GAP + 1);
+  for (let i = 0; i < total; i += 1) if (reach[i] && white(i)) outside[i] = seen[i] = 1;
 
   for (let i = 0; i < total; i += 1) {
     if (seen[i] || !white(i)) continue;

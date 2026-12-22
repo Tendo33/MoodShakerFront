@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import { SmallGlass } from "@/components/SmallGlass";
 import { Dialog, DialogPopup, DialogTitle } from "@/components/ui/dialog";
@@ -9,7 +9,7 @@ import { format, type Dictionary } from "@/lib/dictionaries";
 import { ALCOHOL_LEVELS, MOODS, STOCKABLE_SPIRITS, type Mood } from "@/lib/domain/vocabulary";
 import { localizePath, type Locale } from "@/lib/i18n";
 import { fetchCatalog, matchesQuery } from "@/lib/catalog-client";
-import { spiritAndStrengthLabels } from "@/lib/measures";
+import { drinkLine } from "@/lib/drink-line";
 import type { DrinkSummary } from "@/lib/summaries";
 import { cn } from "@/lib/utils";
 
@@ -39,6 +39,7 @@ export function SearchPalette({
   const t = dict.search;
   const router = useRouter();
   const listId = useId();
+  const input = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
@@ -86,7 +87,7 @@ export function SearchPalette({
       return {
         id: `drink-${drink.slug}`,
         label: drink.name,
-        line: [...spiritAndStrengthLabels(drink.baseSpirit, drink.alcoholLevel, dict.vocab.spirits, dict.vocab.alcohol), ...(hit ? [hit.name] : [])].join(comma),
+        line: [drinkLine(drink, dict, locale), ...(hit ? [hit.name] : [])].join(comma),
         href: localizePath(`/cocktail/${drink.slug}`, locale),
         drink,
       };
@@ -128,7 +129,8 @@ export function SearchPalette({
       className={cn("flex min-h-12 cursor-pointer items-center gap-4 rounded-md px-3 py-1.5", index === current && "bg-ink/10")}
     >
       {entry.drink && <SmallGlass src={entry.drink.imageUrl} mood={entry.drink.mood} />}
-      <span className="min-w-0">
+      {/* A drink takes two lines beside its glass; a way to filter the menu takes one. */}
+      <span className={entry.drink ? "min-w-0" : "flex min-w-0 flex-1 items-baseline justify-between gap-4"}>
         <span className="display block text-[19px] leading-snug">{entry.label}</span>
         <span className="block truncate text-[15px] text-note">{entry.line}</span>
       </span>
@@ -137,11 +139,13 @@ export function SearchPalette({
 
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? setOpen(true) : close())}>
-      <DialogPopup closeLabel={dict.bar.close} className="overflow-hidden p-0 max-sm:h-[78svh] max-sm:pb-0">
+      {/* Not autoFocus: that would take the focus before the dialog notes where to give it back. */}
+      <DialogPopup initialFocus={input} closeLabel={dict.bar.close} className="overflow-hidden p-0 max-sm:h-[78svh] max-sm:pb-0">
         <DialogTitle className="sr-only">{t.label}</DialogTitle>
         <div className="flex items-center gap-3 border-b border-rule py-3 ps-6 pe-16">
-          <Search className="size-5 shrink-0" strokeWidth={1.75} aria-hidden />
+          <Search className="size-5 shrink-0" aria-hidden />
           <input
+            ref={input}
             type="text"
             role="combobox"
             aria-label={t.label}
@@ -149,7 +153,6 @@ export function SearchPalette({
             aria-controls={listId}
             aria-autocomplete="list"
             aria-activedescendant={entries[current] ? `${listId}-${entries[current].id}` : undefined}
-            autoFocus
             autoComplete="off"
             enterKeyHint="go"
             value={query}
@@ -168,7 +171,7 @@ export function SearchPalette({
                 move(event.key === "ArrowDown" ? 1 : -1);
               }
             }}
-            className="min-h-11 w-full min-w-0 text-[17px] outline-none placeholder:text-note"
+            className="min-h-11 w-full min-w-0 text-base outline-none placeholder:text-note"
           />
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-3 pt-2 pb-4 sm:max-h-[56svh]">

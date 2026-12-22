@@ -30,12 +30,12 @@ export const seedDrinks: SeedDrink[] = [
         "en": "Gin & Tonic"
       },
       "description": {
-        "cn": "金酒中的植物气息与奎宁水的微苦气泡融合，带来直接、清爽的口感。",
-        "en": "The botanical notes of gin meet the bitter effervescence of tonic water for a straightforward, refreshing drink."
+        "cn": "金酒加汤力水，微苦，气泡足。",
+        "en": "Gin and tonic water. A little bitter, very fizzy."
       },
       "matchReason": {
-        "cn": "这杯酒冰凉且气泡绵密，你可以慢慢喝上好一会儿，让身体逐渐放松下来。",
-        "en": "It's long, cold, and gently sparkling, something you can sip slowly to let the day unwind."
+        "cn": "酒只有 30 毫升，冰要加满，不然很快就淡了。",
+        "en": "Only 30 ml of gin, so fill the glass with ice or it goes flat and watery."
       },
       "servingGlass": {
         "cn": "高球杯",
@@ -184,12 +184,12 @@ export const seedDrinks: SeedDrink[] = [
         "en": "Coconut Breeze"
       },
       "description": {
-        "cn": "这是一杯长饮，白朗姆的轻柔甜美遇到椰奶的圆润，菠萝汁带来热带果味，苏打水让它清爽易饮。",
-        "en": "A long, tropical highball. Light white rum meets the round, creamy texture of coconut milk, with pineapple for fruitiness and soda for a gentle, refreshing lift."
+        "cn": "菠萝和椰奶的味道，兑了苏打水，不腻。",
+        "en": "Pineapple and coconut milk, thinned with soda so it isn't heavy."
       },
       "matchReason": {
-        "cn": "这杯酒温和又绵长，椰奶的质地让口感很柔软，大量的苏打水带来放松的、持续的气泡，让你可以慢慢啜饮，不费心思。",
-        "en": "This is a soft, slow drink. The coconut milk makes it smooth and soothing, while the soda gives it a long, relaxing fizz you can sip on without thinking."
+        "cn": "朗姆的味道很轻，先喝到的是菠萝。",
+        "en": "The rum is faint. You taste the pineapple first."
       },
       "servingGlass": {
         "cn": "高球杯",
@@ -432,12 +432,12 @@ export const seedDrinks: SeedDrink[] = [
         "en": "Ruby Grapefruit Fizz"
       },
       "description": {
-        "cn": "伏特加和西柚的明亮酸度，被少许蜂蜜柔化，最后用苏打水的气泡感提亮。西柚皮油释放出清新的香气。",
-        "en": "Bright grapefruit and vodka sourness, softened with a touch of honey, lifted by soda bubbles. A twist of grapefruit peel releases a fresh, zesty aroma."
+        "cn": "西柚汁、伏特加和一点蜂蜜。酸，回味有点苦。",
+        "en": "Grapefruit juice, vodka and a little honey. Sour, with a bitter finish."
       },
       "matchReason": {
-        "cn": "庆祝的时刻需要一点闪耀和活力。这杯酒有丰富的气泡和明亮的果酸，喝起来清爽提神，让开心的感觉持续更久。",
-        "en": "A celebration calls for something sparkling and vibrant. This drink’s lively bubbles and bright citrus keep things refreshing and lift your spirits."
+        "cn": "西柚现榨比瓶装的香，差别喝得出来。",
+        "en": "Fresh grapefruit juice makes a difference you can taste here."
       },
       "servingGlass": {
         "cn": "高球杯",
@@ -654,12 +654,12 @@ export const seedDrinks: SeedDrink[] = [
         "en": "French 75"
       },
       "description": {
-        "cn": "这款酒以杜松子酒为底，加入柠檬汁和糖浆，最后用起泡酒加满。它清爽，果味中带点刺激感，气泡丰盈。",
-        "en": "This cocktail starts with gin, lemon juice, and syrup, topped with sparkling wine. It's crisp, slightly tart with a lively effervescence."
+        "cn": "金酒、柠檬汁和起泡酒。酸，偏干，气泡很细。",
+        "en": "Gin, lemon juice and sparkling wine. Sour, fairly dry, fine bubbles."
       },
       "matchReason": {
-        "cn": "庆祝时，你需要一杯同样闪耀的酒。它冰凉清爽的气泡在杯中不停升起，就像今晚的好心情，每一口都明亮又充满活力。",
-        "en": "For a celebration, you want a drink that shines. Its constant stream of icy bubbles in the glass mirrors a bright, lively mood with every sip."
+        "cn": "家里开了起泡酒就做这个，剩下的还能再做几杯。",
+        "en": "Make it when a bottle of sparkling wine is open. There's enough left for more."
       },
       "servingGlass": {
         "cn": "笛形杯",
@@ -850,12 +850,12 @@ export const seedDrinks: SeedDrink[] = [
         "en": "Hot Toddy"
       },
       "description": {
-        "cn": "这是一杯热饮，威士忌的暖意与蜜香、柠檬的果酸融合在热水里，肉桂的香气随之缓缓升起。",
-        "en": "A hot drink where the warmth of whiskey merges with honey and lemon, with the aroma of cinnamon rising from the steam."
+        "cn": "热的威士忌，加了蜂蜜和柠檬，闻起来主要是肉桂。",
+        "en": "Hot whiskey with honey and lemon. It smells mostly of cinnamon."
       },
       "matchReason": {
-        "cn": "这种温度让人能握在手里，慢慢喝下去。蜂蜜的甜味很柔和，不会太张扬，肉桂和柠檬的香气让整杯酒闻起来很舒服。",
-        "en": "It's made to be held in your hands and sipped slowly. The honey is gentle, not cloying, and the scent of cinnamon and lemon makes the whole thing feel comforting."
+        "cn": "水别用刚烧开的，放一两分钟再倒。",
+        "en": "Let the water stand a minute or two after it boils."
       },
       "servingGlass": {
         "cn": "马克杯",
@@ -1047,12 +1047,12 @@ export const seedDrinks: SeedDrink[] = [
         "en": "Iced Tea Comfort"
       },
       "description": {
-        "cn": "红茶为底，调入鲜柠檬汁和蜂蜜，带出柔和的甜味与熟悉的茶香，是一杯能抚慰心情的冰凉饮品。",
-        "en": "A blend of strong black tea, fresh lemon juice, and honey, offering a gentle sweetness and familiar tea depth in a cool, comforting drink."
+        "cn": "浓红茶加蜂蜜和柠檬，冰着喝。",
+        "en": "Strong black tea with honey and lemon, over ice."
       },
       "matchReason": {
-        "cn": "这杯茶饮很冰爽，能让你静下来慢慢喝。茶味是熟悉的，甜味是轻柔的，柠檬带来一点点明亮感，不会太甜也不会太闹。",
-        "en": "This is served ice-cold to slow you down. The tea is familiar, the sweetness is soft, and the lemon brings just a touch of brightness—it's not too sweet and not too loud."
+        "cn": "没有酒精，但红茶有咖啡因，睡前可以换成无咖啡因的。",
+        "en": "No alcohol, but black tea has caffeine. Use decaf before bed."
       },
       "servingGlass": {
         "cn": "古典杯",
@@ -1264,12 +1264,12 @@ export const seedDrinks: SeedDrink[] = [
         "en": "Dusk Berries"
       },
       "description": {
-        "cn": "琴酒的草本气息与覆盆子和桃子的果香交织，干型起泡酒带来轻柔气泡和清爽收尾。",
-        "en": "The herbal notes of gin mingle with raspberry and peach fruitiness, finished with the light bubbles and crisp, dry lift of sparkling wine."
+        "cn": "覆盆子和桃子味，兑了起泡酒。果味重，不太甜。",
+        "en": "Raspberry and peach with sparkling wine. Fruity, not very sweet."
       },
       "matchReason": {
-        "cn": "优雅的低酒精饮品，粉色调适合分享，气泡营造一种轻盈浪漫的氛围。",
-        "en": "This elegant, low-proof serves a beautiful blush colour, and the gentle bubbles make it feel celebratory and romantic."
+        "cn": "两个人喝可以一次摇两份，起泡酒最后再倒。",
+        "en": "For two, shake a double batch and add the sparkling wine last."
       },
       "servingGlass": {
         "cn": "葡萄酒杯",
@@ -1503,12 +1503,12 @@ export const seedDrinks: SeedDrink[] = [
         "en": "Tequila Sunrise"
       },
       "description": {
-        "cn": "龙舌兰的植物香气与橙汁的清甜相融，底部的红石榴糖浆像日出时分的朝霞缓缓升起。",
-        "en": "The agave notes of tequila blend with the bright sweetness of orange juice, while grenadine sinks to create a sunset gradient."
+        "cn": "橙汁和龙舌兰，杯底沉了一层石榴糖浆。",
+        "en": "Orange juice and tequila, with grenadine sitting at the bottom."
       },
       "matchReason": {
-        "cn": "这杯酒的渐变色很美，从橙黄过渡到暖红，像把晚霞装进了杯子里。慢慢喝，看着颜色变化，气氛就来了。",
-        "en": "The layered color in the glass shifts from orange to red, like a sunset. It's a drink to sip slowly and watch the light change."
+        "cn": "倒好别搅，颜色才分得开。越喝到后面越甜。",
+        "en": "Don't stir it, or the colours mix. It gets sweeter towards the bottom."
       },
       "servingGlass": {
         "cn": "高球杯",
@@ -1692,12 +1692,12 @@ export const seedDrinks: SeedDrink[] = [
         "en": "Ginger Spark"
       },
       "description": {
-        "cn": "姜的辛辣感与青柠汁的明亮酸度交融，被冰凉的气泡苏打水托起，一口下去就能让人振作起来。",
-        "en": "The spicy kick of fresh ginger meets the bright acidity of lime, lifted by icy sparkling soda for an instantly invigorating sip."
+        "cn": "鲜姜、青柠和苏打水。先是酸，后面是姜的辣。",
+        "en": "Fresh ginger, lime and soda. Sour first, then the ginger burns a little."
       },
       "matchReason": {
-        "cn": "这一杯从头到尾都是冰的，气泡持续地刺激着舌尖，姜的味道会微微发热。它能帮你迅速摆脱困倦，让你精神起来。",
-        "en": "It’s ice-cold from start to finish, with bubbles that tingle on the tongue and a ginger warmth that builds. This drink will cut through the fog and wake you up fast."
+        "cn": "没有酒精。姜多放一片会辣很多。",
+        "en": "No alcohol. One extra slice of ginger makes it much hotter."
       },
       "servingGlass": {
         "cn": "高球杯",
@@ -1882,12 +1882,12 @@ export const seedDrinks: SeedDrink[] = [
         "en": "Moscow Mule"
       },
       "description": {
-        "cn": "伏特加的干净利落遇上鲜姜啤酒的辛辣气泡，青柠汁带来清爽的酸度。",
-        "en": "Clean vodka meets the spicy kick and lively bubbles of ginger beer, brightened by fresh lime juice."
+        "cn": "伏特加兑姜汁啤酒，挤了青柠。辣，几乎喝不出伏特加。",
+        "en": "Vodka and ginger beer with lime. Spicy, and you barely notice the vodka."
       },
       "matchReason": {
-        "cn": "这款酒冰凉刺激，气泡感十足，一口下去能立刻唤醒感官，很适合需要提神的夜晚。",
-        "en": "It's ice-cold and full of fizz, a sharp and bracing drink that wakes you up with the first sip."
+        "cn": "姜汁啤酒挑辣的买，换成干姜汽水会甜很多。",
+        "en": "Buy a spicy ginger beer. Ginger ale makes it much sweeter."
       },
       "servingGlass": {
         "cn": "铜杯",
@@ -2059,12 +2059,12 @@ export const seedDrinks: SeedDrink[] = [
         "en": "Boulevardier"
       },
       "description": {
-        "cn": "苦味突出的草本鸡尾酒，金巴利的药草苦甜与威士忌的醇厚、味美思的甘润在冰上缓慢融合。",
-        "en": "A bitter-forward herbal cocktail where Campari's complex bittersweetness slowly melds with the richness of whiskey and the sweetness of vermouth over ice."
+        "cn": "威士忌、金巴利和甜味美思。苦，酒味重，后面有点甜。",
+        "en": "Whiskey, Campari and sweet vermouth. Bitter and strong, a little sweet at the end."
       },
       "matchReason": {
-        "cn": "这一杯需要慢慢品味。金巴利的苦和甜随着冰块化开而层层展开，像一本书，适合安静的夜晚一页一页地读。",
-        "en": "This is a drink to take your time with. The layered bitterness and sweetness unfold as the ice melts, like turning pages in a quiet book for a solitary evening."
+        "cn": "刚调好最冲，等冰化一点会顺口很多。",
+        "en": "It's strongest when just made. Give the ice a few minutes."
       },
       "servingGlass": {
         "cn": "古典杯",
@@ -2249,12 +2249,12 @@ export const seedDrinks: SeedDrink[] = [
         "en": "Night Passage"
       },
       "description": {
-        "cn": "冷萃咖啡的苦香融入了黑朗姆的焦糖甜，一点橙味苦精带来柔和的草本气息。它浓厚而顺滑，适合慢慢喝。",
-        "en": "The roasted bitterness of cold brew coffee blends with dark rum's caramel sweetness, softened by a dash of orange bitters. It's rich, smooth, and layered for slow sipping."
+        "cn": "冷萃咖啡和黑朗姆，像加了酒的冰咖啡。",
+        "en": "Cold brew and dark rum. Close to an iced coffee with rum in it."
       },
       "matchReason": {
-        "cn": "这杯酒浓郁又沉稳，温度刚好握在手里。它的层次会随着你一小口一小口地喝慢慢展开，陪你享受独处的安静。",
-        "en": "This drink is served cool without ice, so you can hold it. Its complex flavors unfold gradually, keeping you company on a quiet night."
+        "cn": "用的是咖啡浓缩液，喝晚了可能睡不着。",
+        "en": "It's made with coffee concentrate and may keep you up."
       },
       "servingGlass": {
         "cn": "碟形杯",
@@ -2477,12 +2477,12 @@ export const seedDrinks: SeedDrink[] = [
         "en": "Sidecar"
       },
       "description": {
-        "cn": "白兰地的醇香，橙皮利口酒的甜润，与新鲜柠檬的明亮酸度结合。",
-        "en": "Cognac's warmth meets the sweet citrus of triple sec and the bright acidity of fresh lemon juice."
+        "cn": "干邑、橙皮利口酒和柠檬汁。酸，橙子味明显。",
+        "en": "Cognac, triple sec and lemon juice. Sour, with a clear taste of orange."
       },
       "matchReason": {
-        "cn": "这杯酒很清澈，酸甜平衡，橙皮的香气会留在杯口。适合慢慢喝，让香味和温度一起变化。",
-        "en": "This drink is clear and balanced, with an orange aroma that lingers on the rim. It's one to sip slowly as it changes with the temperature."
+        "cn": "酒劲不小，杯子先冰过，趁凉喝完。",
+        "en": "It's strong. Chill the glass first and drink it cold."
       },
       "servingGlass": {
         "cn": "碟形杯",

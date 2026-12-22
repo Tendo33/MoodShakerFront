@@ -46,7 +46,7 @@ MoodShaker 不是鸡尾酒配方搜索页，也不是开放式聊天框。点单
 | 问题 | 可选代码 |
 | --- | --- |
 | 今晚的心情 | `unwind` 放松 · `celebrate` 庆祝 · `blue` 低落 · `romantic` 浪漫 · `spark` 提神 · `reflect` 独处 |
-| 想喝多烈 | `none` 不喝酒 · `light` · `medium` · `strong` |
+| 想喝多烈 | `none` 无酒精 · `light` · `medium` · `strong` |
 | 家里有的酒 | `gin` · `vodka` · `rum` · `tequila` · `whiskey` · `brandy` · `sparkling`（可全不选） |
 | 你的手艺 | `beginner` · `intermediate` · `advanced` |
 | 经典还是创意 | `classic` · `creative` |

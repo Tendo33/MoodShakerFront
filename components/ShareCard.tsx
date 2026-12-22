@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Share } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogDescription, DialogFooter, DialogPopup, DialogTitle } from "@/components/ui/dialog";
@@ -28,6 +28,7 @@ export function ShareCard({
   dict: Pick<Dictionary, "vocab" | "drink" | "bar">;
 }) {
   const t = dict.drink;
+  const button = useRef<HTMLButtonElement>(null);
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
   const [card, setCard] = useState<{ url: string; blob: Blob } | null>(null);
@@ -62,12 +63,13 @@ export function ShareCard({
 
   return (
     <>
-      <Button variant="quiet" loading={busy} onClick={() => void draw()}>
+      <Button ref={button} size="sm" variant="quiet" loading={busy} onClick={() => void draw()}>
         {!busy && <Share aria-hidden />}
         {busy ? t.sharing : t.share}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogPopup closeLabel={dict.bar.close}>
+        {/* The button was disabled while drawing, so the focus has to be sent back to it by name. */}
+        <DialogPopup finalFocus={button} closeLabel={dict.bar.close}>
           <DialogTitle>{t.sharePreview}</DialogTitle>
           <DialogDescription>{t.shareHint}</DialogDescription>
           {card && (
