@@ -11,7 +11,7 @@ test("redirects to a locale and carries the mood into the order", async ({ page 
   await expect(page.getByRole("heading", { level: 1, name: "What's the mood tonight?" })).toBeAttached();
   await page.getByRole("button", { name: "Quiet", exact: true }).click();
   await expect(page.getByRole("button", { name: "Quiet", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await page.getByRole("link", { name: "Make a drink" }).click();
+  await page.locator("#main").getByRole("link", { name: "Make a drink" }).click();
 
   await expect(page).toHaveURL(/\/en\/questions\?mood=reflect/);
   await expect(page.getByRole("radio", { name: "Quiet", exact: true })).toBeChecked();
