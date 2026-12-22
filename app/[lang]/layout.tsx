@@ -1,5 +1,4 @@
 import { notFound } from "next/navigation";
-import type { SearchDrink } from "@/components/HeaderSearchPill";
 import { SiteFooter, SiteHeader } from "@/components/SiteChrome";
 import { listPublishedDrinks } from "@/lib/db/drinks";
 import { getDictionary } from "@/lib/dictionaries";
@@ -15,24 +14,9 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
     listPublishedDrinks({ limit: 48 }).then((page) => page.drinks),
     "layout",
   );
-  const searchDrinks: SearchDrink[] = rows.map((row) => {
-    const s = summarize(row, lang);
-    return {
-      slug: s.slug,
-      name: s.name,
-      altName: s.altName,
-      imageUrl: s.thumbnailUrl ?? s.imageUrl,
-      mood: s.mood,
-      baseSpirit: s.baseSpirit,
-      alcoholLevel: s.alcoholLevel,
-      flavorProfiles: s.flavorProfiles,
-      ingredients: s.ingredients.map((item) => item.name),
-    };
-  });
-
   return (
     <>
-      <SiteHeader locale={lang} dict={dict} drinks={searchDrinks} />
+      <SiteHeader locale={lang} dict={dict} drinks={rows.map((row) => summarize(row, lang))} />
       <main id="main">{children}</main>
       <SiteFooter locale={lang} dict={dict} />
     </>

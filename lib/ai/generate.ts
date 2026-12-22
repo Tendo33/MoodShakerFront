@@ -1,8 +1,12 @@
 import type { ChatFn, ChatMessage } from "@/lib/ai/provider";
 import { buildRepairPrompt, buildSystemPrompt, buildUserPrompt, type RemixContext } from "@/lib/ai/prompts";
 import { classifyIngredientName } from "@/lib/domain/ingredients";
-import { closestStrongGlass, type Order } from "@/lib/domain/order";
+import type { Order } from "@/lib/domain/order";
+import { orderCodeIssue } from "@/lib/ai/order-check";
+import { methodIssues } from "@/lib/ai/method-check";
+import { createPartialReader } from "@/lib/ai/partial";
 import { draftJsonSchema, parseDraft, toRecipe } from "@/lib/ai/draft";
+import type { RecipePartial } from "@/lib/domain/partial";
 import type { Recipe } from "@/lib/domain/recipe";
 
 /**
@@ -60,20 +64,26 @@ export function parseCompletion(content: string): unknown {
 
 export type PourStage = "preparing" | "drafting" | "validating" | "repairing" | "saving";
 
+export interface GenerateHooks {
+  onStage?: (stage: "drafting" | "validating" | "repairing", attempt: number) => void;
+  /** Given, the model is asked to stream and each finished part of the guest's version is passed on. */
+  onPartial?: (partial: RecipePartial) => void;
+  signal?: AbortSignal;
+}
+
 export async function generateRecipe(
   order: Order,
   chat: ChatFn,
   remix?: RemixContext | null,
-  hooks?: {
-    onStage?: (stage: "drafting" | "validating" | "repairing", attempt: number) => void;
-    signal?: AbortSignal;
-  },
+  hooks?: GenerateHooks,
 ): Promise<Recipe> {
   const messages: ChatMessage[] = [
-    { role: "system", content: buildSystemPrompt(order.style) },
+    { role: "system", content: buildSystemPrompt(order.style, order.locale) },
     { role: "user", content: buildUserPrompt(order, remix) },
   ];
-  const jsonSchema = { name: "cocktail_recipe", schema: draftJsonSchema() };
+  const jsonSchema = { name: "cocktail_recipe", schema: draftJsonSchema(order.locale) };
+  const { onPartial } = hooks ?? {};
+  let shown = false;
   let issues = "";
 
   for (let call = 1; call <= MAX_CALLS; call += 1) {
@@ -83,7 +93,14 @@ export async function generateRecipe(
         : new DOMException("Recipe generation aborted", "AbortError");
     }
     hooks?.onStage?.(call === 1 ? "drafting" : "repairing", call);
-    const content = await chat({ messages, jsonSchema, signal: hooks?.signal });
+    if (call > 1 && shown) onPartial?.({ field: "reset" });
+    const onDelta =
+      onPartial &&
+      createPartialReader(order, (partial) => {
+        shown = true;
+        onPartial(partial);
+      });
+    const content = await chat({ messages, jsonSchema, signal: hooks?.signal, onDelta });
     if (hooks?.signal?.aborted) {
       throw hooks.signal.reason instanceof Error
         ? hooks.signal.reason
@@ -97,25 +114,18 @@ export async function generateRecipe(
     } else {
       const result = parseDraft(payload);
       if (result.ok) {
-        // A mocktail order must never come back with alcohol in it, whatever the model says.
-        const { baseSpirit } = result.draft;
-        const alcoholLeaks = order.strength === "none" ? findAlcoholicIngredients(result.draft) : [];
-        if (order.strength === "none" && (result.draft.alcoholLevel !== "none" || baseSpirit !== "none")) {
-          issues = "- alcoholLevel/baseSpirit: the guest asked for no alcohol; return a mocktail with alcoholLevel `none` and baseSpirit `none`";
+        const { draft } = result;
+        const codeIssue = orderCodeIssue(order, draft.baseSpirit, draft.alcoholLevel);
+        const alcoholLeaks = order.strength === "none" ? findAlcoholicIngredients(draft) : [];
+        if (codeIssue) {
+          issues = codeIssue;
         } else if (alcoholLeaks.length > 0) {
           issues = `- ingredients: the guest asked for zero alcohol, but the recipe still lists alcoholic ingredient(s): ${alcoholLeaks.join(", ")}. Replace them with 100% alcohol-free ingredients.`;
-        } else if (
-          order.strength !== "none" &&
-          order.spirits.length > 0 &&
-          !(order.spirits as readonly string[]).includes(baseSpirit)
-        ) {
-          // The guest only has these bottles; a drink built on another one is useless to them.
-          issues = `- baseSpirit: the guest only has ${order.spirits.join(", ")}; build the drink on one of them (classic: choose a different classic that uses one)`;
-        } else if (closestStrongGlass(order) && result.draft.alcoholLevel !== "medium") {
-          // Sparkling wine has no spirit-forward classic. Marking that glass high would put 高度 on a wine drink.
-          issues = "- alcoholLevel: sparkling wine has no stronger classic; this glass is the closest one, so alcoholLevel is `medium`";
         } else {
-          return toRecipe(result.draft);
+          const method = methodIssues(draft);
+          // After its one repair, a drink that is only untidy is worth more to the guest than an error page.
+          if (!method || (call === MAX_CALLS && !method.serious)) return toRecipe(draft);
+          issues = method.text;
         }
       } else {
         issues = result.issues;

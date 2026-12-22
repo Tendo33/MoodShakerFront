@@ -1,9 +1,9 @@
-import { Questionnaire, type MoodImages, type RemixSource } from "@/components/Questionnaire";
+import { OrderForm } from "@/components/OrderForm";
 import { getPublishedDrink, listPublishedDrinks } from "@/lib/db/drinks";
-import { getDictionary } from "@/lib/dictionaries";
+import { format, getDictionary } from "@/lib/dictionaries";
 import { localize } from "@/lib/domain/recipe";
 import {
-  MOODS,
+  isMood,
   STOCKABLE_SPIRITS,
   type AlcoholLevel,
   type Mood,
@@ -11,8 +11,10 @@ import {
   type Strength,
 } from "@/lib/domain/vocabulary";
 import { isLocale, type Locale } from "@/lib/i18n";
+import type { Remix } from "@/lib/order-draft";
+import { DEFAULT_MOOD } from "@/lib/moods";
 import { pageMetadata } from "@/lib/seo";
-import { orEmpty } from "@/lib/summaries";
+import { orEmpty, roomDrinks } from "@/lib/summaries";
 
 const ALCOHOL_TO_STRENGTH: Record<AlcoholLevel, Strength> = {
   none: "none",
@@ -48,43 +50,33 @@ export default async function QuestionsPage({ params, searchParams }: PageProps<
     remixSlug ? getPublishedDrink(remixSlug).catch(() => null) : Promise.resolve(null),
   ]);
 
-  const moodImages: MoodImages = {};
-  for (const drink of drinks) {
-    const code = drink.order?.mood;
-    if (code && drink.imageUrl) (moodImages[code] ??= []).push(drink.imageUrl);
-  }
+  const moodImages: Partial<Record<Mood, string>> = {};
+  for (const [code, drink] of roomDrinks(drinks)) moodImages[code] = drink.imageUrl!;
 
-  let remixSource: RemixSource | null = null;
+  let source: Remix | null = null;
   if (remixRow) {
-    const view = localize(remixRow.recipe, locale);
-    const derivedMood = remixRow.order?.mood ?? ((MOODS as readonly string[]).includes(remixRow.mood) ? (remixRow.mood as Mood) : "unwind");
-    const derivedStrength =
-      remixRow.order?.strength ?? ALCOHOL_TO_STRENGTH[remixRow.alcoholLevel as AlcoholLevel] ?? "medium";
-    const derivedSpirits: StockableSpirit[] =
-      derivedStrength === "none"
-        ? []
-        : STOCKABLE_SET.has(remixRow.baseSpirit)
-          ? [remixRow.baseSpirit as StockableSpirit]
-          : [];
-    remixSource = {
+    const { name } = localize(remixRow.recipe, locale);
+    const { order, baseSpirit, alcoholLevel } = remixRow;
+    const strength = order?.strength ?? ALCOHOL_TO_STRENGTH[alcoholLevel as AlcoholLevel] ?? "medium";
+    source = {
       slug: remixRow.slug ?? remixRow.id,
-      name: view.name,
-      mood: derivedMood,
-      strength: derivedStrength,
-      spirits: derivedSpirits,
-      skill: remixRow.order?.skill ?? "intermediate",
-      imageUrl: remixRow.thumbnailUrl ?? remixRow.imageUrl,
+      name,
+      mood: order?.mood ?? (isMood(remixRow.mood) ? remixRow.mood : DEFAULT_MOOD),
+      strength,
+      spirits: strength !== "none" && STOCKABLE_SET.has(baseSpirit) ? [baseSpirit as StockableSpirit] : [],
+      skill: order?.skill ?? "intermediate",
+      starter: format(dict.questions.remixStarter, { name }),
     };
   }
 
   return (
-    <Questionnaire
+    <OrderForm
       locale={locale}
-      dict={{ questions: dict.questions, options: dict.options, vocab: dict.vocab, home: dict.home, bar: dict.bar }}
+      dict={{ questions: dict.questions, options: dict.options, vocab: dict.vocab, bar: dict.bar }}
       moodImages={moodImages}
-      initialMood={(MOODS as readonly unknown[]).includes(mood) ? (mood as Mood) : null}
+      mood={isMood(mood) ? mood : null}
       again={again === "1"}
-      remixSource={remixSource}
+      remix={source}
     />
   );
 }

@@ -40,10 +40,10 @@ export interface ComputableRecipe {
 
 /**
  * Explicit alcohol-free items whose names share a root with an alcoholic drink
- * (e.g. agave syrup / 龙舌兰糖浆, ginger beer / 姜汁啤酒, root beer, zero-proof).
+ * (e.g. agave syrup / 龙舌兰糖浆, ginger beer / 姜汁啤酒, ginger ale, root beer, zero-proof).
  */
 const EXPLICIT_FREE_RE =
-  /\b(agave\s+(?:syrup|nectar)|ginger\s+beer|root\s+beer|birch\s+beer|non[- ]?alcoholic|alcohol[- ]?free|zero[- ]?proof|virgin|apple\s+cider\s+vinegar|wine\s+vinegar|rice\s+vinegar)\b|龙舌兰糖浆|龙舌兰蜜|姜汁啤酒|姜啤|根啤|无酒精|零酒精|果醋|酒醋/i;
+  /\b(agave\s+(?:syrup|nectar)|ginger\s+(?:beer|ale)|root\s+beer|birch\s+beer|maraschino\s+cherr(?:y|ies)|non[- ]?alcoholic|alcohol[- ]?free|zero[- ]?proof|virgin|apple\s+cider\s+vinegar|wine\s+vinegar|rice\s+vinegar)\b|龙舌兰糖浆|龙舌兰蜜|姜汁啤酒|姜啤|根啤|无酒精|零酒精|果醋|酒醋/i;
 
 const STOCKABLE_SPIRIT_MATCHERS: ReadonlyArray<{ spirit: StockableSpirit; pattern: RegExp }> = [
   { spirit: "gin", pattern: /\bgin\b|金酒|琴酒/i },
@@ -59,7 +59,7 @@ const STOCKABLE_SPIRIT_MATCHERS: ReadonlyArray<{ spirit: StockableSpirit; patter
 ];
 
 const LIQUEUR_OR_BITTERS_RE =
-  /\b(liqueur|bitters|angostura|peychaud|vermouth|campari|aperol|cointreau|triple\s+sec|chartreuse|amaro|kahlua|kahlúa|baileys|cynar|maraschino|st-germain|absinthe|schnapps|curacao|curaçao|amaretto|frangelico|drambuie|benedictine|bénédictine|fernet|grand\s+marnier|midori|galliano|sambuca|chambord|lillet|suze|pimms|pimm's)\b|利口酒|力娇酒|苦精|味美思|金巴利|阿佩罗|君度|橙皮酒|苦艾酒|杏仁酒|咖啡酒|柑曼怡|利莱/i;
+  /\b(liqueur|bitters|angostura|peychaud|vermouth|campari|aperol|cointreau|triple\s+sec|chartreuse|amaro|kahlua|kahlúa|baileys|cynar|maraschino|st-germain|absinthe|schnapps|curacao|curaçao|amaretto|frangelico|drambuie|benedictine|bénédictine|fernet|grand\s+marnier|midori|galliano|sambuca|chambord|lillet|suze|pimms|pimm's)\b|利口酒|力娇酒|苦精|味美思|金巴利|阿佩罗|君度|橙皮酒|苦艾酒|杏仁酒|咖啡酒|柑曼怡|利莱|酒渍|酒浸|酒酿/i;
 
 const OTHER_WINE_OR_BEER_RE =
   /\b(beer|lager|ale|stout|ipa|pilsner|porter|wheat\s+beer|hard\s+cider|cider|red\s+wine|white\s+wine|ros[eé]\s+wine|wine|sake|sherry|port\s+wine|\bport\b|soju|baijiu|shochu|mead|fermented\s+plum\s+wine|umeshu)\b|啤酒|精酿|拉格|黑啤|艾尔|世涛|红酒|葡萄酒|起泡酒|清酒|梅酒|雪莉酒?|波特酒|烧酒|白酒|黄酒|米酒/i;
@@ -131,6 +131,21 @@ export function classifyIngredientName(rawName: string): ClassifiedIngredient {
     stockableSpirit: null,
     alcoholStatus: "unknown",
   };
+}
+
+const EVERY_FREE = new RegExp(EXPLICIT_FREE_RE.source, "gi");
+/** Vessels named after what they usually hold, and drinks a step says to leave out. */
+const NOT_POURED_RE =
+  /(?:香槟|葡萄酒|红酒|白酒|啤酒|雪莉酒?|威士忌|白兰地|干邑)(?:酒)?杯|\b(?:champagne|wine|beer|sherry|whiske?y|brandy|cognac|port|sake)[\s-]+(?:glass|flute|coupe|goblet|tumbler|bottle|opener)(?:e?s)?\b|\b(?:no|without(?: any)?|instead of)\s+(?:the\s+)?\w+|(?:不加|不含|不用|无需|代替|替代)(?:任何)?[\u4e00-\u9fff]{2,4}/gi;
+
+/** Whether a line of prose puts alcohol in the drink. */
+export function mentionsAlcohol(text: string): boolean {
+  const poured = text.replace(NOT_POURED_RE, " ").replace(EVERY_FREE, " ");
+  return (
+    STOCKABLE_SPIRIT_MATCHERS.some(({ pattern }) => pattern.test(poured)) ||
+    LIQUEUR_OR_BITTERS_RE.test(poured) ||
+    OTHER_WINE_OR_BEER_RE.test(poured)
+  );
 }
 
 export type IngredientBearingDrink = {

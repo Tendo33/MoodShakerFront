@@ -13,7 +13,7 @@ export const sampleRecipe: Recipe = {
   alcoholLevel: "low",
   flavorProfiles: ["refreshing", "bitter"],
   ingredients: [
-    { name: t("金酒", "Gin"), amount: t("45", "45"), unit: t("毫升", "ml"), substitute: null },
+    { name: t("金酒", "Gin"), amount: t("30", "30"), unit: t("毫升", "ml"), substitute: null },
     { name: t("汤力水", "Tonic water"), amount: t("加满", "to top"), unit: null, substitute: null },
   ],
   tools: [{ name: t("吧勺", "Bar spoon"), alternative: t("筷子", "Chopstick") }],
@@ -36,7 +36,7 @@ export const sampleDraft = {
     servingGlass: "高球杯",
     timeRequired: "3 分钟",
     ingredients: [
-      { name: "金酒", amount: 45, unit: "ml", substitute: null },
+      { name: "金酒", amount: 30, unit: "ml", substitute: null },
       { name: "汤力水", amount: "加满", unit: null, substitute: null },
     ],
     tools: [{ name: "吧勺", alternative: "筷子" }],
@@ -52,7 +52,7 @@ export const sampleDraft = {
     servingGlass: "Highball glass",
     timeRequired: "3 min",
     ingredients: [
-      { name: "Gin", amount: "45", unit: "ml", substitute: null },
+      { name: "Gin", amount: "30", unit: "ml", substitute: null },
       { name: "Tonic water", amount: "to top", unit: null, substitute: null },
     ],
     tools: [{ name: "Bar spoon", alternative: "Chopstick" }],

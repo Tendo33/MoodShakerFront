@@ -115,8 +115,8 @@ const CLASSICS: Classic[] = [
 
   { en: "Americano", cn: "美国人", base: "other", level: "low", serve: "highball, full of ice", spec: "30 Campari, 30 sweet vermouth, soda water to top; orange slice" },
 
-  { en: "Shirley Temple", cn: "秀兰·邓波儿", base: "none", level: "none", serve: "highball, full of ice", spec: "15 grenadine, 150 ginger ale; maraschino cherry" },
-  { en: "Roy Rogers", cn: "罗伊·罗杰斯", base: "none", level: "none", serve: "highball, full of ice", spec: "15 grenadine, 150 cola; maraschino cherry" },
+  { en: "Shirley Temple", cn: "秀兰·邓波儿", base: "none", level: "none", serve: "highball, full of ice", spec: "15 grenadine, 150 ginger ale; maraschino cherry (糖渍樱桃, never 酒渍)" },
+  { en: "Roy Rogers", cn: "罗伊·罗杰斯", base: "none", level: "none", serve: "highball, full of ice", spec: "15 grenadine, 150 cola; maraschino cherry (糖渍樱桃, never 酒渍)" },
   { en: "Virgin Mojito", cn: "无酒精莫吉托", base: "none", level: "none", serve: "highball, crushed ice", spec: "25 lime juice, 15 simple syrup, 8 mint leaves, soda water to top; mint sprig" },
   { en: "Lime Rickey", cn: "青柠瑞奇", base: "none", level: "none", serve: "highball, full of ice", spec: "30 lime juice, 15 simple syrup, soda water to top; lime wedge" },
   { en: "Arnold Palmer", cn: "阿诺德·帕尔默", base: "none", level: "none", serve: "highball, full of ice", spec: "90 unsweetened iced tea, 90 lemonade; lemon slice" },
@@ -149,7 +149,12 @@ const CREATIVE_ROLE = `You are a creative bartender at a good cocktail bar. A gu
 - Something they said they love goes in as a real measure, not a dash.
 - Name it the way a good bar names its drinks: short, concrete and evocative. English 1-3 words, Chinese 2-5 characters, written separately in each language rather than translated word for word. Never use the words mood, vibe, feeling, 心情 or 情绪 in the name.`;
 
-export function buildSystemPrompt(style: Order["style"]): string {
+/**
+ * `first` is the guest's language. The model writes that version first, because
+ * the guest watches it being written.
+ */
+export function buildSystemPrompt(style: Order["style"], first: Order["locale"] = "cn"): string {
+  const versions = first === "cn" ? ["cn", "en"] : ["en", "cn"];
   return `${style === "classic" ? CLASSIC_ROLE : CREATIVE_ROLE}
 
 # How to write
@@ -169,6 +174,8 @@ export function buildSystemPrompt(style: Order["style"]): string {
 - The garnish is an ingredient, listed last.
 - Every tool a step uses is in tools, and every tool listed is used. One tool per entry; a household stand-in goes in "alternative", never in the name. The serving glass is not a tool.
 - 3-6 steps, each one action in the imperative, with times where they matter ("shake hard for 12 seconds"). Chill the glass first when the drink is served without ice.
+- Anything fizzy (soda, tonic, ginger beer, sparkling wine) is never shaken: it goes in last, in the glass. Stir a built drink after its mixer is in, once and gently, not before.
+- Every ingredient, the garnish included, is named in the step that uses it.
 - A tip is a real help with that step, or null. Never a flourish the step did not ask for.
 - Give a substitute only for an ingredient that is genuinely hard to find; most ingredients have null. A substitute is another ingredient, never a measure or a note.
 - Every ingredient earns its place and belongs with the others; the description names what you actually taste.
@@ -183,26 +190,26 @@ export function buildSystemPrompt(style: Order["style"]): string {
 - Every value under "cn" is Chinese, including amounts, tips and brand names (金巴利, not Campari; 安格斯图拉苦精, not Angostura; 普罗塞克, not Prosecco). Every value under "en" is English, with no Chinese characters, units included. Only "ml" is shared.
 
 # Output
-Return one JSON object and nothing else: no prose, no code fences. Write the recipe twice, once in Chinese under "cn" and once in English under "en". The two versions describe the same drink and list the same ingredients, tools and steps in the same order.
+Return one JSON object and nothing else: no prose, no code fences. Write the recipe twice, ${versions.map((locale) => (locale === "cn" ? 'in Chinese under "cn"' : 'in English under "en"')).join(" and then ")}. Keep the keys in exactly the order shown. The two versions describe the same drink and list the same ingredients, tools and steps in the same order.
 
 {
   "baseSpirit": one of ${BASE_SPIRITS.join(" | ")},
   "alcoholLevel": one of ${ALCOHOL_LEVELS.join(" | ")},
   "flavorProfiles": 1-4 of ${FLAVOR_PROFILES.join(" | ")},
-  "appearance": English, one sentence of 12-25 words for a photographer: the colour and clarity of the liquid these ingredients make (a stirred drink of spirits is clear, never opaque), the ice exactly as the steps leave it or "no ice", the garnish exactly as listed, and a salt or sugar rim when the steps put one on the glass. Nothing that is not in the recipe,
-  "cn": RECIPE,
-  "en": RECIPE
+  "${versions[0]}": RECIPE,
+  "${versions[1]}": RECIPE,
+  "appearance": English, one sentence of 12-25 words for a photographer: the colour and clarity of the liquid these ingredients make (a stirred drink of spirits is clear, never opaque), the ice exactly as the steps leave it or "no ice", the garnish exactly as listed, and a salt or sugar rim when the steps put one on the glass. Nothing that is not in the recipe
 }
 
 RECIPE = {
   "name": the drink's name,
   "description": one or two sentences on what it tastes like and what makes it this drink (Chinese at most 50 characters, English at most 35 words),
-  "matchReason": one or two sentences to the guest on why this drink suits how they feel tonight. Point to one thing that is true of this exact drink (served hot or ice-cold, its bitterness, its bubbles, an aroma, how long it takes to drink) and say what that does for them, in your own words. Do not repeat their answers back to them,
   "servingGlass": one glass by its usual name alone, the same glass in both versions: 高球杯 / Highball glass, 古典杯 / Rocks glass, 碟形杯 / Coupe, 笛形杯 / Flute, 马天尼杯 / Martini glass, 葡萄酒杯 / Wine glass, 马克杯 / Mug, 爱尔兰咖啡杯 / Irish coffee glass, 铜杯 / Copper mug. No "chilled", no "or", no second choice,
-  "timeRequired": e.g. "5 分钟" / "5 min",
   "ingredients": 2-8 of { "name": string, "amount": "50" | "1" | "to top" | "加满", "unit": "ml" | "dash" | "滴" | "片" | null, "substitute": string or null },
+  "steps": 3-6 of { "description": one action, "tips": string or null },
   "tools": 0-6 of { "name": string, "alternative": a household stand-in or null },
-  "steps": 3-6 of { "description": one action, "tips": string or null }
+  "timeRequired": e.g. "5 分钟" / "5 min",
+  "matchReason": one or two sentences to the guest on why this drink suits how they feel tonight. Point to one thing that is true of this exact drink (served hot or ice-cold, its bitterness, its bubbles, an aroma, how long it takes to drink) and say what that does for them, in your own words. Do not repeat their answers back to them
 }
 
 Codes are returned exactly as listed, never translated.`;

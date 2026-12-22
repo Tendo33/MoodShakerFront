@@ -4,14 +4,11 @@ import sharp, { type OverlayOptions } from "sharp";
  * Preparing a studio photograph of a drink for the site.
  *
  * The provider shoots every drink on seamless white. A stored drink keeps that
- * white. The page lays it on the mood field with `mix-blend-mode: multiply`,
- * which drops the white and leaves the glass. Cutting the white out instead
- * also deletes anything white on the drink: the head on an amaretto sour, a
- * pale foam, a bright rim. `whitenBackground` is what gets stored.
+ * white: a hard cut would also delete anything white on the drink, the head on
+ * an amaretto sour or a bright rim. `whitenBackground` is what gets stored.
  *
- * `cutOut` is still here for still lifes that were already cut. It floods only
- * white that is reachable from the border, so a highlight enclosed by the
- * glass stays, and it keeps a matte a little wider than the ink.
+ * `cutForField` makes the second file kept beside it, the glass on its own for
+ * standing on a mood colour (lib/cutout.ts).
  */
 
 /** How much of each side is faded out, as a share of that side. */
@@ -40,29 +37,15 @@ function edgeFade(width: number, height: number): Buffer {
   );
 }
 
-/** Fades the rim of a photograph to white. */
-export async function fadeEdges(source: Buffer): Promise<Buffer> {
-  const { width, height } = await sharp(source).metadata();
-  if (!width || !height) return source;
-  return sharp(source)
-    .flatten({ background: "#ffffff" })
-    .composite([{ input: edgeFade(width, height) }])
-    .png()
-    .toBuffer();
-}
-
 /**
- * Internal raw-buffer framing + optional edge fade. Avoids redundant PNG
- * encode/decode roundtrips between linear lift, bbox scan, resize, and edge
- * fade on the production image-storage hot path.
+ * What a new drink photograph is stored as, in raw pixels. Lifts near-white to
+ * white, sets the glass at the house size, then fades the rim. One pass over raw
+ * buffers, with no PNG in between: this runs for every picture the site makes.
  */
-async function frameRaw(
+export async function whitenBackgroundRaw(
   source: Buffer,
-  options: { linearLift?: boolean; addEdgeFade?: boolean },
-): Promise<{ data: Buffer; width: number; height: number; changed: boolean }> {
-  let pipeline = sharp(source).flatten({ background: "#ffffff" });
-  if (options.linearLift) pipeline = pipeline.linear(1.12, 0);
-  const { data, info } = await pipeline.removeAlpha().raw().toBuffer({ resolveWithObject: true });
+): Promise<{ data: Buffer; width: number; height: number }> {
+  const { data, info } = await sharp(source).flatten({ background: "#ffffff" }).linear(1.12, 0).removeAlpha().raw().toBuffer({ resolveWithObject: true });
   const { width, height } = info;
 
   // Luminance-approx ink scan directly on RGB buffer (no second greyscale decode).
@@ -96,13 +79,12 @@ async function frameRaw(
     (boxWidth > width * 0.97 && boxHeight > height * 0.97);
 
   if (skipFrame) {
-    if (!options.addEdgeFade) return { data, width, height, changed: false };
     const faded = await sharp(data, { raw: { width, height, channels: 3 } })
       .composite([{ input: edgeFade(width, height) }])
       .removeAlpha()
       .raw()
       .toBuffer();
-    return { data: faded, width, height, changed: true };
+    return { data: faded, width, height };
   }
 
   const scale = Math.min((SUBJECT_HEIGHT * height) / boxHeight, (SUBJECT_WIDTH * width) / boxWidth, MAX_ENLARGE);
@@ -122,43 +104,22 @@ async function frameRaw(
       left: Math.round((width - subjectWidth) / 2),
       top: Math.round((height - subjectHeight) / 2),
     },
+    { input: edgeFade(width, height) },
   ];
-  if (options.addEdgeFade) layers.push({ input: edgeFade(width, height) });
 
   const framed = await sharp({ create: { width, height, channels: 3, background: "#ffffff" } })
     .composite(layers)
     .removeAlpha()
     .raw()
     .toBuffer();
-  return { data: framed, width, height, changed: true };
+  return { data: framed, width, height };
 }
 
-/** Raw-buffer version of `whitenBackground` so `storeImage` goes straight to WebP with zero PNG encode. */
-export async function whitenBackgroundRaw(source: Buffer): Promise<{ data: Buffer; width: number; height: number }> {
-  const { data, width, height } = await frameRaw(source, { linearLift: true, addEdgeFade: true });
-  return { data, width, height };
-}
-
-/**
- * What a new drink photograph is stored as. Lifts near-white to white, sets
- * the glass at the house size, then fades the rim. The page multiplies the
- * result onto its mood field.
- */
+/** `whitenBackgroundRaw` as a PNG, for scripts and tests. */
 export async function whitenBackground(source: Buffer): Promise<Buffer> {
   const { data, width, height } = await whitenBackgroundRaw(source);
   return sharp(data, { raw: { width, height, channels: 3 } }).png({ compressionLevel: 1 }).toBuffer();
 }
-
-/** A pixel this light and this neutral belongs to the backdrop. */
-const BACKDROP = 242;
-/** How far the backdrop may drift between channels and still read as neutral. */
-const NEUTRAL = 14;
-/** A hole inside the silhouette must be this flat to count as backdrop, not a highlight. */
-const HOLE_LIGHT = 249;
-const HOLE_FLAT = 7;
-const HOLE_AREA = 180;
-/** The matte is widened and softened by this much with the fill's blur. */
-const FEATHER = 1.1;
 
 /** The tallest a subject stands in the frame, and the widest it spreads, as shares of the side. */
 const SUBJECT_HEIGHT = 0.78;
@@ -168,170 +129,113 @@ const INK = 236;
 /** A cut-out is never enlarged past this: a small glass blown up goes soft. */
 const MAX_ENLARGE = 1.5;
 
-interface Pixels {
-  data: Buffer;
-  width: number;
-  height: number;
-}
-
-async function pixels(source: Buffer): Promise<Pixels> {
-  const { data, info } = await sharp(source)
-    .flatten({ background: "#ffffff" })
-    .ensureAlpha()
-    .raw()
-    .toBuffer({ resolveWithObject: true });
-  return { data, width: info.width, height: info.height };
-}
-
-const isBackdrop = (data: Buffer, i: number): boolean => {
-  const o = i * 4;
-  const r = data[o];
-  const g = data[o + 1];
-  const b = data[o + 2];
-  return Math.min(r, g, b) >= BACKDROP && Math.max(r, g, b) - Math.min(r, g, b) < NEUTRAL;
-};
-
+/** Whiter than this in every channel, and reachable from the border, is the page and not the drink. */
+const PAGE_WHITE = 243;
+/** An enclosed patch of page white is a gap, a mug's handle, when it is this large as a share of the picture... */
+const GAP_AREA = 0.006;
 /**
- * The alpha mask of a white-backdrop photograph: 0 where the backdrop is
- * reachable from the border, 255 inside the subject. Enclosed white — a
- * reflection, the gap inside a handle — is kept unless it is so large and so
- * flat that it can only be a hole in the backdrop.
+ * ...and its outline is this smooth (outline² / area; a disc is about 10, the
+ * seeds' two handles 15 and 16). Overexposed ice and thick glass reach the
+ * same size and the same white, but their edges are ragged: 31 and up.
  */
-function matte({ data, width, height }: Pixels): Buffer {
+const GAP_OUTLINE = 23;
+/** How solid pure white stays inside the drink. Foam and highlights keep a body; clear glass still lets the colour through. */
+const INNER_WHITE = 0.6;
+const CUTOUT_SIDE = 1000;
+
+/** Page white reachable from the border, plus enclosed gaps. 1 is outside the drink. */
+function pageMask(white: (i: number) => boolean, width: number, height: number): Uint8Array {
   const total = width * height;
   const outside = new Uint8Array(total);
-  const queue = new Int32Array(total);
-  let head = 0;
-  let tail = 0;
-
-  const visit = (i: number) => {
-    if (outside[i] || !isBackdrop(data, i)) return;
-    outside[i] = 1;
-    queue[tail++] = i;
-  };
-  for (let x = 0; x < width; x += 1) {
-    visit(x);
-    visit((height - 1) * width + x);
-  }
-  for (let y = 0; y < height; y += 1) {
-    visit(y * width);
-    visit(y * width + width - 1);
-  }
-  while (head < tail) {
-    const i = queue[head++];
-    const x = i % width;
-    const y = (i / width) | 0;
-    if (x > 0) visit(i - 1);
-    if (x < width - 1) visit(i + 1);
-    if (y > 0) visit(i - width);
-    if (y < height - 1) visit(i + width);
-  }
-
-  // Enclosed flat white is the backdrop showing through a gap: open it too.
   const seen = new Uint8Array(total);
-  const region = new Int32Array(total);
-  for (let start = 0; start < total; start += 1) {
-    if (outside[start] || seen[start]) continue;
-    const o = start * 4;
-    if (Math.min(data[o], data[o + 1], data[o + 2]) < HOLE_LIGHT) continue;
 
-    let count = 0;
-    let flat = true;
-    let r0 = 0;
-    let g0 = 0;
-    let b0 = 0;
-    const stack = [start];
-    seen[start] = 1;
-    while (stack.length > 0 && flat) {
-      const i = stack.pop()!;
-      const p = i * 4;
-      const r = data[p];
-      const g = data[p + 1];
-      const b = data[p + 2];
-      if (Math.min(r, g, b) < HOLE_LIGHT) {
-        flat = false;
-        break;
-      }
-      if (count === 0) {
-        r0 = r;
-        g0 = g;
-        b0 = b;
-      } else if (
-        Math.max(Math.abs(r - r0), Math.abs(g - g0), Math.abs(b - b0)) > HOLE_FLAT
-      ) {
-        flat = false;
-        break;
-      }
-      region[count++] = i;
+  const flood = (seeds: number[]): number[] => {
+    const region: number[] = [];
+    const add = (i: number) => {
+      if (seen[i] || !white(i)) return;
+      seen[i] = 1;
+      region.push(i);
+    };
+    seeds.forEach(add);
+    for (let at = 0; at < region.length; at += 1) {
+      const i = region[at];
       const x = i % width;
-      const y = (i / width) | 0;
-      if (x > 0 && !seen[i - 1]) { seen[i - 1] = 1; stack.push(i - 1); }
-      if (x < width - 1 && !seen[i + 1]) { seen[i + 1] = 1; stack.push(i + 1); }
-      if (y > 0 && !seen[i - width]) { seen[i - width] = 1; stack.push(i - width); }
-      if (y < height - 1 && !seen[i + width]) { seen[i + width] = 1; stack.push(i + width); }
+      if (x > 0) add(i - 1);
+      if (x < width - 1) add(i + 1);
+      if (i >= width) add(i - width);
+      if (i < total - width) add(i + width);
     }
-    if (flat && count >= HOLE_AREA) {
-      for (let k = 0; k < count; k += 1) outside[region[k]] = 1;
-    }
-  }
+    return region;
+  };
 
-  const alpha = Buffer.alloc(total);
-  for (let i = 0; i < total; i += 1) alpha[i] = outside[i] ? 0 : 255;
-  return alpha;
+  const border: number[] = [];
+  for (let x = 0; x < width; x += 1) border.push(x, total - width + x);
+  for (let y = 0; y < height; y += 1) border.push(y * width, y * width + width - 1);
+  for (const i of flood(border)) outside[i] = 1;
+
+  for (let i = 0; i < total; i += 1) {
+    if (seen[i] || !white(i)) continue;
+    const patch = flood([i]);
+    if (patch.length < total * GAP_AREA) continue;
+    // Enclosed, so never on the border: all four neighbours exist.
+    const outline = patch.filter((j) => !white(j - 1) || !white(j + 1) || !white(j - width) || !white(j + width)).length;
+    if (outline ** 2 / patch.length < GAP_OUTLINE) for (const j of patch) outside[j] = 1;
+  }
+  return outside;
 }
 
 /**
- * Cuts the subject of a white-backdrop photograph out on a real alpha channel.
- * The matte is softened once, then every semi-transparent pixel has the white
- * that the cut removed subtracted back out of it, so the glass has no pale
- * halo where it meets the colour behind it.
+ * Cuts a drink out for standing on a mood colour, as WebP. It
+ * turns whiteness itself into transparency (the reverse of `multiply`), so
+ * clear glass takes the colour behind it, while white inside the drink keeps
+ * enough body to read as foam or a highlight. Cropped to the glass, which is
+ * what lets a row of drinks stand on one line.
  */
-export async function cutOut(source: Buffer): Promise<Buffer> {
-  const image = await pixels(source);
-  const { data, width, height } = image;
+export async function cutForField(source: Buffer): Promise<Buffer> {
+  const { data, info } = await sharp(source)
+    .flatten({ background: "#ffffff" })
+    .resize(CUTOUT_SIDE, CUTOUT_SIDE, { fit: "inside", withoutEnlargement: true })
+    .removeAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const { width, height } = info;
   const total = width * height;
+  const least = (i: number) => Math.min(data[i * 3], data[i * 3 + 1], data[i * 3 + 2]);
 
-  const soft = await sharp(matte(image), { raw: { width, height, channels: 1 } })
-    .blur(FEATHER)
+  const outside = pageMask((i) => least(i) > PAGE_WHITE, width, height);
+  // Softened, so the added body fades in from the glass's edge instead of drawing a white outline.
+  const inside = await sharp(Buffer.from(outside.map((value) => (value ? 0 : 255))), {
+    raw: { width, height, channels: 1 },
+  })
+    .blur(2.2)
     .extractChannel(0)
     .raw()
     .toBuffer();
 
   const out = Buffer.alloc(total * 4);
+  let [left, right, top, bottom] = [width, 0, height, 0];
   for (let i = 0; i < total; i += 1) {
-    const p = i * 4;
-    const a = soft[i] / 255;
-    out[p + 3] = soft[i];
-    if (a <= 0.004) continue; // fully clear: colour does not matter
+    const tint = 1 - least(i) / 255;
+    const body = outside[i] ? 0 : Math.max(0, (inside[i] / 255 - 0.5) * 2) * INNER_WHITE;
+    const alpha = tint + (1 - tint) * body;
     for (let c = 0; c < 3; c += 1) {
-      const value = (data[p + c] - (1 - a) * 255) / a;
-      out[p + c] = Math.max(0, Math.min(255, Math.round(value)));
+      const value = alpha > 0.004 ? (data[i * 3 + c] - 255 * (1 - alpha)) / alpha : 255;
+      out[i * 4 + c] = Math.max(0, Math.min(255, Math.round(value)));
+    }
+    out[i * 4 + 3] = Math.round(alpha * 255);
+    if (alpha > 0.12) {
+      const x = i % width;
+      const y = (i / width) | 0;
+      if (x < left) left = x;
+      if (x > right) right = x;
+      if (y < top) top = y;
+      if (y > bottom) bottom = y;
     }
   }
 
-  return sharp(out, { raw: { width, height, channels: 4 } }).png().toBuffer();
-}
-
-/**
- * Sets the subject of a white-backdrop photograph at one size and in the
- * middle. The model is told how much of the frame the glass may take and does
- * not keep to it: one coupe touches the rim while a highball stands small, and
- * side by side on the menu they read as different shoots. Two limits rather
- * than one, so a low wide glass is not blown up to the height of a tall one.
- *
- * A picture with no white backdrop to speak of is returned as it came.
- */
-export async function frameSubject(source: Buffer): Promise<Buffer> {
-  const { data, width, height, changed } = await frameRaw(source, {});
-  if (!changed) return source;
-  return sharp(data, { raw: { width, height, channels: 3 } }).png({ compressionLevel: 1 }).toBuffer();
-}
-
-/**
- * The whole preparation, in order: lift the near-white backdrop to white, set
- * the glass at the house size in the middle of the frame, then cut it out.
- */
-export async function preparePhotograph(source: Buffer): Promise<Buffer> {
-  const { data, width, height } = await frameRaw(source, { linearLift: true });
-  return cutOut(await sharp(data, { raw: { width, height, channels: 3 } }).png({ compressionLevel: 1 }).toBuffer());
+  let picture = sharp(out, { raw: { width, height, channels: 4 } });
+  if (right > left && bottom > top) {
+    picture = picture.extract({ left, top, width: right - left + 1, height: bottom - top + 1 });
+  }
+  return picture.webp({ quality: 88, alphaQuality: 95 }).toBuffer();
 }

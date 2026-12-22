@@ -1,0 +1,108 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
+import {
+  rememberEditToken,
+  removeSavedDrink,
+  saveDrink,
+  saveLastOrder,
+  stashPouredDrink,
+  streamPourDrink,
+  type LastOrder,
+  type StreamPourStage,
+} from "@/lib/client";
+import { applyPartial, EMPTY_PARTIAL, type PartialRecipe } from "@/lib/domain/partial";
+import { DRAFT_KEY } from "@/lib/order-draft";
+import type { Locale } from "@/lib/i18n";
+
+/**
+ * Pours being written right now. They live outside React, so a pour started on
+ * the order form goes on being read while the page changes to the drink's own
+ * address, and while the guest looks around and comes back.
+ */
+export interface LivePour {
+  order: LastOrder;
+  partial: PartialRecipe;
+  stage: StreamPourStage | null;
+  /** `lost`: the line went quiet but the server is still pouring; the drink page asks for it instead. */
+  status: "pouring" | "lost" | "failed" | "done";
+}
+
+const pours = new Map<string, LivePour>();
+const listeners = new Set<() => void>();
+
+function update(id: string, change: Partial<LivePour>) {
+  const pour = pours.get(id);
+  if (!pour) return;
+  pours.set(id, { ...pour, ...change });
+  for (const listener of listeners) listener();
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+}
+
+export function useLivePour(id: string): LivePour | null {
+  return useSyncExternalStore(subscribe, () => pours.get(id) ?? null, () => null);
+}
+
+/**
+ * Sends an order. Resolves as soon as the server has accepted it, with the
+ * drink's id, or with the reason it did not. Everything after that is read
+ * through `useLivePour`.
+ */
+export function startLivePour(locale: Locale, order: LastOrder): Promise<{ ok: true; id: string } | { ok: false; code: string }> {
+  return new Promise((resolve) => {
+    let id: string | null = null;
+    void streamPourDrink(
+      { ...order, locale },
+      {
+        // The server holds the pour from here on. Its key is kept at once, so a dropped
+        // connection or a locked phone only delays the drink instead of losing it.
+        onAccepted: (pour) => {
+          id = pour.id;
+          rememberEditToken(pour.id, pour.editToken);
+          saveDrink({ ...pour, name: { cn: "", en: "" }, createdAt: new Date().toISOString(), mood: order.mood });
+          keepOrder(order);
+          pours.set(pour.id, { order, partial: EMPTY_PARTIAL, stage: null, status: "pouring" });
+          resolve({ ok: true, id: pour.id });
+        },
+        onStage: (stage) => {
+          if (id) update(id, { stage });
+        },
+        onPartial: (partial) => {
+          const pour = id && pours.get(id);
+          if (id && pour) update(id, { partial: applyPartial(pour.partial, partial) });
+        },
+      },
+    ).then((result) => {
+      if (result.ok) {
+        const { drink, editToken } = result.data;
+        stashPouredDrink(drink, editToken);
+        saveDrink({ id: drink.id, editToken, name: drink.recipe.name, createdAt: new Date().toISOString(), mood: drink.mood });
+        keepOrder(order);
+        update(drink.id, { status: "done" });
+        resolve({ ok: true, id: drink.id });
+      } else if (id && result.accepted) {
+        update(id, { status: "lost" });
+      } else if (id) {
+        // The server gave up on this pour; drop the placeholder it left in the list.
+        removeSavedDrink(id);
+        update(id, { status: "failed" });
+      } else {
+        resolve({ ok: false, code: result.code });
+      }
+    });
+  });
+}
+
+/** The order is on its way: it becomes the last order, and the draft has done its job. */
+function keepOrder(order: LastOrder) {
+  saveLastOrder(order);
+  try {
+    sessionStorage.removeItem(DRAFT_KEY);
+  } catch {
+    // Without storage there was no draft either.
+  }
+}

@@ -1,12 +1,13 @@
 import "server-only";
 
-import { generateRecipe, RecipeValidationError, type PourStage } from "@/lib/ai/generate";
+import { generateRecipe, RecipeValidationError, type GenerateHooks, type PourStage } from "@/lib/ai/generate";
 import type { RemixContext } from "@/lib/ai/prompts";
 import { chat, ProviderError } from "@/lib/ai/provider";
 import { beatPour, completePour, failPour, POUR_DEADLINE_MS, POUR_HEARTBEAT_MS, toView, type DrinkView } from "@/lib/db/drinks";
 import type { DrinkRow } from "@/lib/db/schema";
 import { consumeImageIpBudget, ImageBudgetError, photographDrink } from "@/lib/drink-image";
 import type { Order } from "@/lib/domain/order";
+import type { RecipePartial } from "@/lib/domain/partial";
 import type { Recipe } from "@/lib/domain/recipe";
 import { logger } from "@/lib/log";
 
@@ -14,6 +15,8 @@ export type PourErrorCode = "PROVIDER_FAILED" | "RECIPE_INVALID" | "INTERNAL";
 
 export type PourEvent =
   | { type: "stage"; stage: PourStage; attempt?: number; elapsedMs: number }
+  /** A piece of the recipe as it is written. Provisional until `complete`. */
+  | { type: "partial"; partial: RecipePartial }
   | { type: "complete"; drink: DrinkView; durationMs: number }
   | { type: "error"; code: PourErrorCode };
 
@@ -28,8 +31,7 @@ export interface PourDeps {
   generate: (
     order: Order,
     remix: RemixContext | null,
-    onStage: (stage: "drafting" | "validating" | "repairing", attempt: number) => void,
-    signal: AbortSignal,
+    hooks: GenerateHooks & { signal: AbortSignal },
   ) => Promise<Recipe>;
   complete: (id: string, order: Order, recipe: Recipe) => Promise<DrinkRow | null>;
   fail: (id: string, code: PourErrorCode) => Promise<void>;
@@ -46,7 +48,7 @@ export interface PourDeps {
 }
 
 const defaultDeps: PourDeps = {
-  generate: (order, remix, onStage, signal) => generateRecipe(order, chat, remix, { onStage, signal }),
+  generate: (order, remix, hooks) => generateRecipe(order, chat, remix, hooks),
   complete: completePour,
   fail: failPour,
   photograph: (row, clientIp) =>
@@ -112,7 +114,12 @@ export function startPour(
 
   const done = (async (): Promise<PourOutcome> => {
     try {
-      const recipe = await deps.generate(order, remix, (name, attempt) => stage(name, attempt), signal);
+      const recipe = await deps.generate(order, remix, {
+        onStage: stage,
+        // Nobody watches a JSON request, so its model call is not streamed.
+        onPartial: onEvent && ((partial) => emit({ type: "partial", partial })),
+        signal,
+      });
       if (cancelled.signal.aborted) throw cancelled.signal.reason;
       stage("saving");
       const row = await deps.complete(id, order, recipe);

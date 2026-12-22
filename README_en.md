@@ -4,7 +4,7 @@
 
 <br />
 
-<h3>Answer four questions, get a drink for tonight — a bilingual AI bartender producing a verified recipe, a photograph, and a shareable menu card.</h3>
+<h3>Name tonight's mood and watch the recipe being written — a bilingual AI bartender producing a checked recipe, a photograph, and a shareable menu card.</h3>
 
 <p>
   <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Version-3.8.0-F59E0B?style=flat&labelColor=0D1117" alt="Version 3.8.0" /></a>
@@ -33,21 +33,24 @@
 
 MoodShaker is neither a cocktail search engine nor an open-ended chat box. Every step from order intake to public menu is enforced by typed contracts:
 
-- **Four-Question Closed Order** — Mood, strength, shelf spirits, and style are closed vocabularies defined in `lib/domain/vocabulary.ts` and validated via Zod on the server — no brittle free-text parsing.
-- **Single-Source Bilingual Recipes** — The recipe shape lives once in `lib/domain/recipe.ts`. The model drafts Chinese and English versions separately; the server verifies alignment, Chinese text purity, spirit ownership, and mocktail compliance with at most one repair turn.
+- **One-Screen Closed Order** — Mood, strength, bottles at home, skill, and style fit one screen with common answers already chosen. They are closed vocabularies defined in `lib/domain/vocabulary.ts` and validated via Zod on the server — no brittle free-text parsing.
+- **Watch It Being Written** — The model call is streamed and writes the guest's language first. Name, description, glass, ingredients, and steps reach the page one by one: in our runs the name took about 5 seconds and the full bilingual recipe about 45. This text is provisional: on a no-alcohol order every ingredient (and substitute) is checked before it is sent, and a repair clears the page and starts over.
+- **Single-Source Bilingual Recipes** — The recipe shape lives once in `lib/domain/recipe.ts`. The model drafts Chinese and English versions separately; the server verifies alignment, Chinese text purity, spirit ownership, mocktail compliance, and the method (no fizz in the shaker, every ingredient used, amounts that match the strength), with at most one repair turn.
 - **Photo-First Public Menu** — Image prompts are assembled server-side from the stored recipe, never accepted from the client. Generated images are converted to WebP and stored in Cloudflare R2; publishing without a photo returns `IMAGE_REQUIRED` (409).
 - **Private by Default** — New drinks are reachable only with their one-time `editToken`. The server stores only its SHA-256 hash; the browser keeps it in `localStorage` and transmits it exclusively in POST bodies, never in URLs.
 - **Shared Postgres Rate Limits** — Pours (4 per IP per 5 minutes), image generation (per-drink and per-IP), and publishing (10 per IP per hour) are counted in Postgres fixed windows so every instance shares one budget without silent in-memory fallback.
 - **Bilingual Routing & Per-Request CSP** — `proxy.ts` resolves `/cn` and `/en` from cookie preference and `Accept-Language`, injecting a fresh Content Security Policy nonce on every localized request.
 
-### Questionnaire Dimensions
+### Order Options
 
 | Question | Options |
 | --- | --- |
 | Tonight's mood | `unwind` · `celebrate` · `blue` · `romantic` · `spark` · `reflect` |
 | How strong | `none` · `light` · `medium` · `strong` |
 | What's on your shelf | `gin` · `vodka` · `rum` · `tequila` · `whiskey` · `brandy` · `sparkling` (or none) |
+| Your skill | `beginner` · `intermediate` · `advanced` |
 | Classic or creative | `classic` · `creative` |
+| A note | optional, up to 300 characters |
 
 ## Quick Start
 
@@ -65,7 +68,7 @@ pnpm dev
 
 Fill in at least `OPENAI_API_KEY` and `DATABASE_URL` in `.env`, plus `IMAGE_API_KEY` and R2 credentials if you want generated photographs. `pnpm db:init` applies SQL migrations and seeds the classic drinks.
 
-Open `http://localhost:3000`; locale routing redirects you to `/cn` or `/en`. Completing the four questions lands on a private drink page at `/en/drink/<id>`. After modifying `lib/ai/prompts.ts` or switching chat models, run `pnpm eval:recipes` to pour eight contrasting orders side by side with latency and repair-turn stats.
+Open `http://localhost:3000`; locale routing redirects you to `/cn` or `/en`. Placing an order lands on a private drink page at `/en/drink/<id>`. After modifying `lib/ai/prompts.ts` or switching chat models, run `pnpm eval:recipes` to pour twelve contrasting orders side by side with timings and the reason for every send-back.
 
 ### Production Deployment (Docker Compose)
 
@@ -84,47 +87,56 @@ docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
 
 ## Preview
 
-Light paper, generous typography, and every drink presented as a numbered order ticket. The home page starts with mood selection and advances all four questions inside one screen:
+One mood, one room: picking a mood recolours the whole screen, with one large drink in the middle and the mood set in large type.
 
 <p align="center">
-  <img src="docs/screenshots/home.webp" alt="The MoodShaker home page: six mood swatches on the left, a Dusk Berries cocktail on the right" width="900" />
+  <img src="docs/screenshots/home.webp" alt="The MoodShaker home page: a gin and tonic standing in a green room between two large characters, six moods below" width="900" />
   <br />
-  <sub><strong>Home</strong> — Six mood swatches on the left paired with a still-life cocktail photograph on the right</sub>
+  <sub><strong>Home</strong> — Choosing a mood changes the room; order for that mood right below</sub>
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/questions.webp" alt="The first question: six moods, each paired with a drink photo and a one-line explanation" width="900" />
+  <img src="docs/screenshots/questions.webp" alt="The order page: a drink on the left; mood, strength, bottles, skill, style and a note on one screen" width="900" />
   <br />
-  <sub><strong>Questionnaire</strong> — Six moods paired with photography and flavor cues inside a single-screen flow</sub>
+  <sub><strong>Order</strong> — One screen, with common answers already chosen</sub>
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/drink.webp" alt="The Gin & Tonic page: photo, name in both languages, tasting note, and an order ticket listing base spirit, strength, glass, time and flavour" width="900" />
+  <img src="docs/screenshots/pouring.webp" alt="The waiting page: the glass fills layer by layer on the left while the recipe appears on the right" width="900" />
   <br />
-  <sub><strong>Drink Detail</strong> — Photograph, bilingual title, tasting note, and numbered order ticket</sub>
+  <sub><strong>Waiting</strong> — Name, ingredients and steps appear as they are written; a top-up has no volume, so it is hatched rather than measured</sub>
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/gallery.webp" alt="The menu: one row filters by mood, the next by base spirit, with a photo card for each drink" width="900" />
+  <img src="docs/screenshots/drink.webp" alt="The gin and tonic page: the cut-out drink on the left, the recipe on white paper on the right" width="900" />
   <br />
-  <sub><strong>Public Menu</strong> — Two-row filtering across mood and base spirit with one photo card per drink</sub>
+  <sub><strong>Recipe</strong> — Switch servings and units, or start the guided mix</sub>
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/home-mobile.webp" alt="The home page on a phone: the title, one drink standing on its mood's colour, and the six mood swatches below" width="320" />
+  <img src="docs/screenshots/gallery.webp" alt="The menu: drinks standing on one bar line, with mood filters, search and sorting above" width="900" />
   <br />
-  <sub><strong>Mobile Home</strong> — The drink leads on narrow viewports, followed by mood swatches</sub>
+  <sub><strong>Public Menu</strong> — Filter by mood, spirit, flavour and strength; search and sort</sub>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/home-mobile.webp" alt="The home page on a phone" width="300" />
+  &nbsp;&nbsp;
+  <img src="docs/screenshots/guided-mobile.webp" alt="The guided mix on a phone: the current step, its amounts and the glass so far" width="300" />
+  <br />
+  <sub><strong>Phone</strong> — Home; the guided mix, with the amounts beside every step</sub>
 </p>
 
 ## Architecture
 
-One pour from questionnaire to public menu, with strict validation boundaries at every stage:
+One pour from order to public menu, with strict validation boundaries at every stage:
 
 ```mermaid
 %%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#111827', 'primaryTextColor': '#F3F4F6', 'primaryBorderColor': '#374151', 'lineColor': '#6B7280', 'secondaryColor': '#1F2937', 'tertiaryColor': '#0D1117', 'fontFamily': 'ui-sans-serif, system-ui, sans-serif'}}}%%
 flowchart LR
-    A["Questionnaire<br/>4 closed code fields"] --> B["POST /api/drinks<br/>orderSchema check"]
+    A["Order<br/>closed code fields"] --> B["POST /api/drinks<br/>orderSchema check"]
     B --> C["Bilingual Generation<br/>lib/ai/generate.ts"]
+    C -.->|"SSE partial recipe"| W["Waiting page<br/>line by line"]
     C --> D["Server Validation<br/>at most 1 repair turn"]
     D --> E[("PostgreSQL<br/>private drink + editToken hash")]
     D --> F["Image Gen & WebP<br/>POST /api/drinks/:id/image"]
@@ -136,7 +148,7 @@ flowchart LR
 
     classDef surface fill:#111827,stroke:#374151,color:#F3F4F6,stroke-width:1.2px
     classDef accent fill:#F59E0B,stroke:#F59E0B,color:#0D1117,stroke-width:1.2px
-    class A,B,D,E,F,G,H,J,K surface
+    class A,B,D,E,F,G,H,J,K,W surface
     class C,I accent
 ```
 
@@ -149,9 +161,9 @@ All drink endpoints accept and return JSON, except that `POST /api/drinks` can a
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| `POST` | `/api/drinks` | Pour. With `Accept: text/event-stream` it first sends `accepted` (the `id` and the one-time `editToken`), then stages and `complete`; the client must read the pour back once through `POST /api/drinks/[id]` to claim it, after which a dropped connection loses nothing, while an unclaimed pour is cancelled 5 s after the connection drops. A JSON request waits for the finished drink and is cancelled if it disconnects |
+| `POST` | `/api/drinks` | Pour. With `Accept: text/event-stream` it first sends `accepted` (the `id` and the one-time `editToken`), then stages, `partial` (the provisional recipe: `name`, `description`, `servingGlass`, `ingredient`, `step`, `written`, and `reset`, which clears what was shown) and `complete`; the client must read the pour back once through `POST /api/drinks/[id]` to claim it, after which a dropped connection loses nothing, while an unclaimed pour is cancelled 5 s after the connection drops. A JSON request waits for the finished drink and is cancelled if it disconnects |
 | `POST` | `/api/drinks/[id]` | Read a private drink; body carries `editToken`. Answers `POUR_PENDING` (409) while it is still being made and `POUR_FAILED` (410) if it failed |
-| `POST` | `/api/drinks/[id]/image` | Generate the photograph, convert to WebP, and store in R2 |
+| `POST` | `/api/drinks/[id]/image` | Generate the photograph and its cut-out, convert to WebP, and store in R2 |
 | `POST` | `/api/drinks/[id]/publish` | Publish to the public menu; requires a photo or returns `IMAGE_REQUIRED` (409) |
 | `DELETE` | `/api/drinks/[id]/publish` | Unpublish from the menu while preserving the slug for later re-publish |
 | `GET` | `/api/health` | Returns `200` when Postgres answers, `503` otherwise |
@@ -207,23 +219,23 @@ Model-calling and seed maintenance scripts:
 
 | Command | Purpose |
 | --- | --- |
-| `pnpm eval:recipes [n …]` | Pours eight contrasting orders and prints recipes, timing, and repair turns (incurs small model cost) |
+| `pnpm eval:recipes [n …]` | Pours twelve contrasting orders and prints recipes, timing, and send-back reasons (incurs small model cost); `--saved` only checks stored recipes and calls no model |
 | `pnpm seeds:build [n …]` | Regenerates seed menu recipes and photos into `scripts/seed-data.ts` and `public/drinks/` (incurs model cost) |
-| `pnpm seeds:build stages` | Reshoots the two still lifes on the home page (incurs model cost) |
-| `pnpm seeds:build reframe` | Re-processes stored photographs without calling a model |
+| `pnpm seeds:build cutouts` | Cuts the stored photographs out again without calling a model; originals are untouched |
+| `pnpm cutouts:backfill` | Lists older R2 photographs with no cut-out; only `--write` cuts and uploads them to `R2_BUCKET`, originals untouched |
 | `pnpm db:generate` | Generates versioned SQL migrations in `drizzle/` from Drizzle schema changes |
 | `pnpm db:init` | Runs `pnpm db:migrate` followed by `pnpm db:seed` |
 
 ### Project Layout
 
 ```text
-app/[lang]/              Pages: home, questions, gallery, cocktail/[slug] (public), drink/[id] (private)
+app/[lang]/              Pages: home, order, gallery, cocktail/[slug] (public), drink/[id] (private)
 app/api/drinks/          POST pour · [id] read · [id]/image · [id]/publish (POST / DELETE)
 app/api/health/          Health endpoint verifying Postgres connectivity
 lib/domain/              Closed vocabulary codes, Zod recipe schema, order schema, slugs
-lib/ai/                  Provider clients, prompts, bilingual generation with single repair turn
+lib/ai/                  Streaming model calls, incremental JSON parsing, prompts, order and method checks, bilingual generation
 lib/db/                  Drizzle schema, drink queries, Postgres fixed-window rate limiter
-lib/storage.ts           Image download → Sharp WebP conversion → Cloudflare R2 upload
+lib/storage.ts           Image download → Sharp WebP conversion and cut-out → Cloudflare R2 upload
 lib/dictionaries/        CN / EN copy constrained by one TypeScript interface
 proxy.ts                 Locale detection redirect + per-request CSP nonce
 drizzle/                 Versioned SQL migrations

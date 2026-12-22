@@ -15,6 +15,7 @@ export interface DrinkSummary {
   baseSpirit: DrinkRow["recipe"]["baseSpirit"];
   alcoholLevel: DrinkRow["recipe"]["alcoholLevel"];
   flavorProfiles: DrinkRow["recipe"]["flavorProfiles"];
+  servingGlass: string;
   ingredients: { name: string; amount: string }[];
   mood: Mood | null;
   imageUrl: string | null;
@@ -30,6 +31,7 @@ export function summarize(row: DrinkRow, locale: Locale): DrinkSummary {
     baseSpirit: view.baseSpirit,
     alcoholLevel: view.alcoholLevel,
     flavorProfiles: view.flavorProfiles,
+    servingGlass: view.servingGlass,
     ingredients: view.ingredients.map((item) => ({
       name: item.name,
       amount: [item.amount, item.unit].filter(Boolean).join(" "),
@@ -58,6 +60,25 @@ export async function menuSuggestions(locale: Locale, count = 4) {
   const rows = await orEmpty(listPublishedDrinks({ limit: count }).then((page) => page.drinks), "suggestions");
   return rows.map((row) => {
     const drink = summarize(row, locale);
-    return { href: localizePath(`/cocktail/${drink.slug}`, locale), name: drink.name, imageUrl: drink.thumbnailUrl, mood: drink.mood };
+    return { href: localizePath(`/cocktail/${drink.slug}`, locale), name: drink.name, imageUrl: drink.imageUrl, mood: drink.mood, glass: drink.servingGlass };
   });
+}
+
+/** The glass that stands for each mood, when it is on the menu; otherwise the newest pictured drink of that mood. */
+const ROOM_SLUGS: Record<Mood, string> = {
+  unwind: "gin-tonic",
+  celebrate: "ruby-grapefruit-fizz",
+  blue: "hot-toddy",
+  romantic: "dusk-berries",
+  spark: "moscow-mule",
+  reflect: "boulevardier",
+};
+
+export function roomDrinks(rows: DrinkRow[]): Map<Mood, DrinkRow> {
+  const rooms = new Map<Mood, DrinkRow>();
+  for (const row of rows) {
+    const mood = row.order?.mood;
+    if (mood && row.imageUrl && (!rooms.has(mood) || row.slug === ROOM_SLUGS[mood])) rooms.set(mood, row);
+  }
+  return rooms;
 }

@@ -4,7 +4,7 @@
 
 <br />
 
-<h3>回答四个问题，拿到一杯属于今晚的酒——中英双语 AI 调酒师，输出校验配方、酒的照片与可带走的酒单卡。</h3>
+<h3>说说今晚的心情，看着一杯酒的配方被写出来——中英双语 AI 调酒师，输出校验过的配方、酒的照片与可带走的酒单卡。</h3>
 
 <p>
   <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Version-3.8.0-F59E0B?style=flat&labelColor=0D1117" alt="Version 3.8.0" /></a>
@@ -33,21 +33,24 @@
 
 MoodShaker 不是鸡尾酒配方搜索页，也不是开放式聊天框。点单与产出全链路都有结构化约束：
 
-- **四题封闭式点单** — 心情、烈度、居家基酒与风格均由 `lib/domain/vocabulary.ts` 定义为封闭代码词表，服务端按 Zod Schema 校验，不依赖脆弱的自由文本解析。
-- **双语配方单点定义** — 配方结构在 `lib/domain/recipe.ts` 唯一定义。模型按中英文各写一遍后，服务端校验两版逐项对齐、中文无夹杂英文、基酒合规与无酒精约束，最多执行一次自动修复。
+- **一屏封闭式点单** — 心情、烈度、家里的酒、手艺与风格在一屏内选完，常见答案已预选；选项均由 `lib/domain/vocabulary.ts` 定义为封闭代码词表，服务端按 Zod Schema 校验，不依赖脆弱的自由文本解析。
+- **边写边看** — 模型调用是流式的，先写访客的语言。酒名、描述、杯型、原料与步骤逐条推到页面，实测酒名约 5 秒出现，完整双语配方约 45 秒。这些内容是未定稿：无酒精订单的每味原料（含替代品）通过检查才会推送，触发修复时页面会清空重写。
+- **双语配方单点定义** — 配方结构在 `lib/domain/recipe.ts` 唯一定义。模型按中英文各写一遍后，服务端校验两版逐项对齐、中文无夹杂英文、基酒合规与无酒精约束，并检查做法（如气泡饮料不进摇壶、原料都被用到、用量与烈度相符），最多执行一次自动修复。
 - **照片驱动的公开酒单** — 生图提示词由服务端基于入库配方拼接，不接受请求传入；生成结果转为 WebP 存入 Cloudflare R2。无照片的酒不可上架，接口返回 `IMAGE_REQUIRED`（409）。
 - **默认私有与单次令牌** — 新调出的酒仅凭 `editToken` 访问。令牌仅在创建时返回一次，数据库只存 SHA-256 哈希，浏览器存于 `localStorage` 且只通过 POST body 传递，绝不进入 URL。
 - **PostgreSQL 共享限流** — 调酒（每 IP 每 5 分钟 4 次）、生图（单杯与 IP 双重限流）与上架（每 IP 每小时 10 次）全部基于 Postgres 固定窗口计数，多实例共享预算且拒绝静默降级。
 - **双语路由与每请求 CSP** — `proxy.ts` 根据 Cookie 与 `Accept-Language` 自动跳转到 `/cn` 或 `/en`，同时为每个页面请求生成独立 CSP nonce。
 
-### 点单问卷维度
+### 点单选项
 
 | 问题 | 可选代码 |
 | --- | --- |
-| 今晚什么心情 | `unwind` 放松 · `celebrate` 庆祝 · `blue` 低落 · `romantic` 浪漫 · `spark` 兴奋 · `reflect` 安静 |
-| 想要多烈 | `none` 无酒精 · `light` · `medium` · `strong` |
-| 家里有什么基酒 | `gin` · `vodka` · `rum` · `tequila` · `whiskey` · `brandy` · `sparkling`（可全不选） |
-| 要经典还是创意 | `classic` · `creative` |
+| 今晚的心情 | `unwind` 放松 · `celebrate` 庆祝 · `blue` 低落 · `romantic` 浪漫 · `spark` 提神 · `reflect` 独处 |
+| 想喝多烈 | `none` 不喝酒 · `light` · `medium` · `strong` |
+| 家里有的酒 | `gin` · `vodka` · `rum` · `tequila` · `whiskey` · `brandy` · `sparkling`（可全不选） |
+| 你的手艺 | `beginner` · `intermediate` · `advanced` |
+| 经典还是创意 | `classic` · `creative` |
+| 叮嘱一句 | 选填，最多 300 字 |
 
 ## 快速开始
 
@@ -65,7 +68,7 @@ pnpm dev
 
 在 `.env` 中至少填写 `OPENAI_API_KEY` 与 `DATABASE_URL`；如需生成酒的照片，再填写 `IMAGE_API_KEY` 及 R2 配置。`pnpm db:init` 会执行版本化迁移并写入示例经典酒。
 
-打开 `http://localhost:3000`，语言跳转会自动带到 `/cn` 或 `/en`。答完四个问题后会停在私有酒页面 `/cn/drink/<id>`。修改 `lib/ai/prompts.ts` 或切换对话模型后，可运行 `pnpm eval:recipes` 用八组差异明显的点单并排输出配方、耗时与是否触发修复。
+打开 `http://localhost:3000`，语言跳转会自动带到 `/cn` 或 `/en`。下单后会停在私有酒页面 `/cn/drink/<id>`。修改 `lib/ai/prompts.ts` 或切换对话模型后，可运行 `pnpm eval:recipes` 用十二组差异明显的点单并排输出配方、耗时与被退回的原因。
 
 ### 生产部署（Docker Compose）
 
@@ -84,47 +87,56 @@ docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
 
 ## 界面预览
 
-浅色纸面、大字号，一杯酒就是一张带编号的酒票。首页先挑心情，四个问题在同一屏内顺次推进：
+一种心情，一间屋子：选中心情，整屏换色。中间一杯大图，两侧是心情的两个大字。
 
 <p align="center">
-  <img src="docs/screenshots/home.webp" alt="MoodShaker 首页：左边是六个心情色块，右边是一杯「暮色浆果」的照片" width="900" />
+  <img src="docs/screenshots/home.webp" alt="MoodShaker 首页：绿色的屋子里立着一杯金汤力，两侧是「放」「松」两个大字，下面是六个心情" width="900" />
   <br />
-  <sub><strong>首页</strong> — 左侧六个心情色块，右侧展示对应的酒品静物照</sub>
+  <sub><strong>首页</strong> — 选心情就是换房间，下方直接按这个心情下单</sub>
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/questions.webp" alt="问卷第一问：六个心情各自配一杯酒的照片与一句解释" width="900" />
+  <img src="docs/screenshots/questions.webp" alt="点单页：左边一杯酒，右边一屏列出心情、烈度、家里的酒、手艺、风格和叮嘱" width="900" />
   <br />
-  <sub><strong>点单问卷</strong> — 六个心情各自配图与一句风味提示，在同一屏内推进四道问题</sub>
+  <sub><strong>点单</strong> — 一屏问完，常见答案已经选好，不改也能直接下单</sub>
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/drink.webp" alt="金汤力详情页：照片、中英名、风味描述，右侧是带编号的酒票，列出基酒、酒精度、杯型、用时和风味" width="900" />
+  <img src="docs/screenshots/pouring.webp" alt="等待页：左边的杯子按原料一层层装满，右边的配方正在逐条出现" width="900" />
   <br />
-  <sub><strong>单杯详情</strong> — 照片、双语名称、风味描述与带编号酒票</sub>
+  <sub><strong>等待</strong> — 酒名、原料和步骤边写边出现；「加满」没有毫升数，用虚线斜纹表示</sub>
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/gallery.webp" alt="酒单：第一行按心情筛选，第二行按基酒筛选，下面是每杯酒的照片卡片" width="900" />
+  <img src="docs/screenshots/drink.webp" alt="金汤力配方页：左边是抠出来的酒，右边白纸上是名称、描述、跟着调按钮和原料用量" width="900" />
   <br />
-  <sub><strong>公开酒单</strong> — 按心情与基酒两行筛选，每格对应一条公开记录</sub>
+  <sub><strong>配方</strong> — 可切换杯数和单位，也可以进入跟着调</sub>
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/home-mobile.webp" alt="手机上的首页：标题、一杯立在它心情色上的酒，下面是六个心情色块" width="320" />
+  <img src="docs/screenshots/gallery.webp" alt="酒单：每杯酒立在同一条吧台线上，上方是心情筛选、搜索和排序" width="900" />
   <br />
-  <sub><strong>移动端首屏</strong> — 窄屏上先看酒，再挑心情</sub>
+  <sub><strong>公开酒单</strong> — 按心情、基酒、风味和烈度筛选，支持搜索和排序</sub>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/home-mobile.webp" alt="手机上的首页" width="300" />
+  &nbsp;&nbsp;
+  <img src="docs/screenshots/guided-mobile.webp" alt="手机上的跟着调：当前步骤、所需用量和杯中进度" width="300" />
+  <br />
+  <sub><strong>手机</strong> — 首页；跟着调，每一步都写着这一步要用的量</sub>
 </p>
 
 ## 工作原理
 
-一次调酒从问卷到上架，每个边界都有明确的数据契约：
+一次调酒从点单到上架，每个边界都有明确的数据契约：
 
 ```mermaid
 %%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#111827', 'primaryTextColor': '#F3F4F6', 'primaryBorderColor': '#374151', 'lineColor': '#6B7280', 'secondaryColor': '#1F2937', 'tertiaryColor': '#0D1117', 'fontFamily': 'ui-sans-serif, system-ui, sans-serif'}}}%%
 flowchart LR
-    A["问卷输入<br/>四个封闭代码字段"] --> B["POST /api/drinks<br/>orderSchema 校验"]
+    A["点单<br/>封闭代码字段"] --> B["POST /api/drinks<br/>orderSchema 校验"]
     B --> C["双语配方生成<br/>lib/ai/generate.ts"]
+    C -.->|"SSE 部分配方"| W["等待页<br/>逐条显示"]
     C --> D["服务端对齐与合规校验<br/>最多 1 次修复"]
     D --> E[("PostgreSQL<br/>私有酒 + editToken 哈希")]
     D --> F["生图并转 WebP<br/>POST /api/drinks/:id/image"]
@@ -132,11 +144,11 @@ flowchart LR
     E --> H["私有酒页面<br/>/drink/:id"]
     G --> I{"主人决定"}
     I -->|"上架"| J["公开酒单<br/>/gallery · /cocktail/:slug"]
-    I -->|"重摇"| K["再摇一杯"]
+    I -->|"不满意"| K["再调一杯"]
 
     classDef surface fill:#111827,stroke:#374151,color:#F3F4F6,stroke-width:1.2px
     classDef accent fill:#F59E0B,stroke:#F59E0B,color:#0D1117,stroke-width:1.2px
-    class A,B,D,E,F,G,H,J,K surface
+    class A,B,D,E,F,G,H,J,K,W surface
     class C,I accent
 ```
 
@@ -149,9 +161,9 @@ flowchart LR
 
 | Method | Path | 用途 |
 | --- | --- | --- |
-| `POST` | `/api/drinks` | 调酒。`Accept: text/event-stream` 时先推 `accepted`（`id` 与仅出现一次的 `editToken`），再推阶段与 `complete`；客户端须立即用 `POST /api/drinks/[id]` 读回一次以认领，之后断线不影响结果，未认领的在断线 5 秒后取消。JSON 请求则等配方完成后一并返回，中途断开即取消 |
+| `POST` | `/api/drinks` | 调酒。`Accept: text/event-stream` 时先推 `accepted`（`id` 与仅出现一次的 `editToken`），再推阶段、`partial`（未定稿的部分配方：`name`、`description`、`servingGlass`、`ingredient`、`step`、`written`，以及要求清空重写的 `reset`）与 `complete`；客户端须立即用 `POST /api/drinks/[id]` 读回一次以认领，之后断线不影响结果，未认领的在断线 5 秒后取消。JSON 请求则等配方完成后一并返回，中途断开即取消 |
 | `POST` | `/api/drinks/[id]` | 读取私有酒；请求体携带 `editToken`。还在调时返回 `POUR_PENDING`（409），调失败返回 `POUR_FAILED`（410） |
-| `POST` | `/api/drinks/[id]/image` | 生成照片、转换为 WebP 并上传至 R2 |
+| `POST` | `/api/drinks/[id]/image` | 生成照片，与抠图一起转为 WebP 并上传至 R2 |
 | `POST` | `/api/drinks/[id]/publish` | 上架到公开酒单；要求已有照片，否则返回 `IMAGE_REQUIRED`（409） |
 | `DELETE` | `/api/drinks/[id]/publish` | 从公开酒单撤下，保留 slug 以便后续再次上架 |
 | `GET` | `/api/health` | Postgres 可达时返回 `200`，不可达时返回 `503` |
@@ -207,23 +219,23 @@ pnpm build         # 生产构建
 
 | 命令 | 说明 |
 | --- | --- |
-| `pnpm eval:recipes [n …]` | 跑八组差异点单，并排打印配方、耗时与修复次数（产生少量模型费用） |
+| `pnpm eval:recipes [n …]` | 跑十二组差异点单，并排打印配方、耗时与被退回的原因（产生少量模型费用）；`--saved` 只检查已存的配方，不调用模型 |
 | `pnpm seeds:build [n …]` | 重新生成示例酒单配方与照片，写入 `scripts/seed-data.ts` 与 `public/drinks/`（产生模型费用） |
-| `pnpm seeds:build stages` | 重拍首页两张静物图（产生模型费用） |
-| `pnpm seeds:build reframe` | 不调用模型，仅按当前规则重新处理已有照片 |
+| `pnpm seeds:build cutouts` | 不调用模型，从已有照片重新抠图，原图不变 |
+| `pnpm cutouts:backfill` | 列出 R2 中缺少抠图的旧照片；加 `--write` 才会抠图并上传到 `R2_BUCKET`，原图不变 |
 | `pnpm db:generate` | 根据 Drizzle schema 在 `drizzle/` 生成版本化 SQL 迁移 |
 | `pnpm db:init` | 依次执行 `pnpm db:migrate` 与 `pnpm db:seed` |
 
 ### 项目目录结构
 
 ```text
-app/[lang]/              页面：首页、问卷、酒单、cocktail/[slug]（公开）、drink/[id]（私有）
+app/[lang]/              页面：首页、点单、酒单、cocktail/[slug]（公开）、drink/[id]（私有）
 app/api/drinks/          POST 调酒 · [id] 读取 · [id]/image 生图 · [id]/publish 上架/撤下
 app/api/health/          健康检查（检查 Postgres 连通性）
 lib/domain/              封闭词表代码、配方 schema（zod）、点单 schema、slug
-lib/ai/                  模型调用、提示词、带最多一次修复的双语生成
+lib/ai/                  流式模型调用、增量 JSON 解析、提示词、订单与做法校验、双语生成
 lib/db/                  Drizzle schema、酒单查询、基于 Postgres 的固定窗口限流
-lib/storage.ts           图片下载 → Sharp 转 WebP → 上传 Cloudflare R2
+lib/storage.ts           图片下载 → Sharp 转 WebP 并抠图 → 上传 Cloudflare R2
 lib/dictionaries/        中英文案，由同一 TypeScript 接口约束
 proxy.ts                 语言检测重定向 + 每请求 CSP nonce
 drizzle/                 版本化 SQL 迁移

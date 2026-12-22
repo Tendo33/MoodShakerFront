@@ -1,6 +1,5 @@
 import { DrinkClient } from "@/components/DrinkClient";
 import { getDictionary } from "@/lib/dictionaries";
-import { MOODS, type Mood } from "@/lib/domain/vocabulary";
 import { isLocale, type Locale } from "@/lib/i18n";
 import { pageMetadata } from "@/lib/seo";
 import { menuSuggestions } from "@/lib/summaries";
@@ -25,6 +24,8 @@ export default async function DrinkPage({ params }: PageProps<"/[lang]/drink/[id
 
   return (
     <DrinkClient
+      // Trying a failed pour again moves to another id: a new page, not this one with new props.
+      key={id}
       id={id}
       locale={locale}
       dict={{
@@ -34,10 +35,9 @@ export default async function DrinkPage({ params }: PageProps<"/[lang]/drink/[id
         backup: dict.backup,
         guided: dict.guided,
         bar: dict.bar,
-        detail: dict.detail,
+        pour: dict.pour,
+        questions: dict.questions,
       }}
-      stamp={dict.detail.stamp}
-      moodLabels={Object.fromEntries(MOODS.map((mood) => [mood, dict.options.moods[mood].label])) as Record<Mood, string>}
       suggestions={await menuSuggestions(locale)}
     />
   );

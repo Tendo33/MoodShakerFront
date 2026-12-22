@@ -3,7 +3,8 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { AwsClient } from "aws4fetch";
 import sharp from "sharp";
-import { whitenBackgroundRaw } from "@/lib/image-levels";
+import { cutoutUrl } from "@/lib/cutout";
+import { cutForField, whitenBackgroundRaw } from "@/lib/image-levels";
 
 /**
  * Generated images are transcoded to WebP and stored in R2. SiliconFlow hands
@@ -156,12 +157,24 @@ export function assertStorageConfigured(): void {
   getClient();
 }
 
-/** Downloads, transcodes and uploads both sizes. Rejects rather than returning a temporary URL. */
+/** Uploads the cut-out that belongs beside a stored photograph. See lib/cutout.ts. */
+export async function storeCutout(photographUrl: string, cutout: Buffer): Promise<string> {
+  const { config } = getClient();
+  const prefix = `${config.publicBaseUrl}/`;
+  if (!photographUrl.startsWith(prefix)) throw new StorageError("upload", "Not a photograph in our bucket.");
+  return put(cutoutUrl(photographUrl.slice(prefix.length)), cutout);
+}
+
+/**
+ * Downloads, transcodes and uploads the photograph at both sizes and its
+ * cut-out. Rejects rather than returning a temporary URL.
+ */
 export async function storeImage(drinkId: string, sourceUrl: string) {
   const downloaded = await download(sourceUrl);
 
   let full: Buffer;
   let thumb: Buffer;
+  let cutout: Buffer;
   try {
     const raw = await whitenBackgroundRaw(downloaded);
     const resize = (width: number, quality: number) =>
@@ -169,20 +182,26 @@ export async function storeImage(drinkId: string, sourceUrl: string) {
         .resize({ width, withoutEnlargement: true })
         .webp({ quality, alphaQuality: 92 })
         .toBuffer();
-    [full, thumb] = await Promise.all([resize(1024, 80), resize(400, 65)]);
+    const cut = sharp(raw.data, { raw: { width: raw.width, height: raw.height, channels: 3 } })
+      .png({ compressionLevel: 1 })
+      .toBuffer()
+      .then(cutForField);
+    [full, thumb, cutout] = await Promise.all([resize(1024, 80), resize(400, 65), cut]);
   } catch (error) {
     throw new StorageError("process", error instanceof Error ? error.message : "transcode failed");
   }
 
   const digest = createHash("sha256").update(full).digest("hex").slice(0, 16);
+  const key = `drinks/${drinkId}/${digest}-full.webp`;
   const [imageUrl, thumbnailUrl] = await Promise.all([
-    put(`drinks/${drinkId}/${digest}-full.webp`, full),
+    put(key, full),
     put(`drinks/${drinkId}/${digest}-thumb.webp`, thumb),
+    put(cutoutUrl(key), cutout),
   ]);
   return { imageUrl, thumbnailUrl };
 }
 
-/** Best effort: a leftover object costs a little storage, a thrown error would fail a finished request. */
+/** Deletes the photographs and the cut-outs beside them. Best effort: a leftover object costs a little storage, a thrown error would fail a finished request. */
 export async function deleteImages(urls: (string | null)[]): Promise<void> {
   let current: ReturnType<typeof getClient>;
   try {
@@ -192,9 +211,10 @@ export async function deleteImages(urls: (string | null)[]): Promise<void> {
   }
   const prefix = `${current.config.publicBaseUrl}/`;
 
+  const ours = urls.filter((url): url is string => Boolean(url?.startsWith(prefix)));
+
   await Promise.all(
-    urls
-      .filter((url): url is string => Boolean(url?.startsWith(prefix)))
+    [...new Set([...ours, ...ours.map(cutoutUrl)])]
       .map((url) =>
         current.aws
           .fetch(objectUrl(current.config, url.slice(prefix.length)), { method: "DELETE" })

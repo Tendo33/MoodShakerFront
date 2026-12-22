@@ -40,9 +40,10 @@ function rowFor(id: string): DrinkRow {
 function fakeDeps(overrides: Partial<PourDeps> = {}) {
   const calls = { fail: [] as string[], photograph: 0, complete: 0, beat: 0 };
   const deps: PourDeps = {
-    async generate(_order, _remix, onStage) {
-      onStage("drafting", 1);
-      onStage("validating", 1);
+    async generate(_order, _remix, hooks) {
+      hooks.onStage?.("drafting", 1);
+      hooks.onPartial?.({ field: "name", value: "黄昏金汤力" });
+      hooks.onStage?.("validating", 1);
       return sampleRecipe;
     },
     async complete(id) {
@@ -76,7 +77,7 @@ describe("startPour", () => {
     assert.equal(outcome.ok, true);
     assert.deepEqual(
       events.map((event) => (event.type === "stage" ? event.stage : event.type)),
-      ["drafting", "validating", "saving", "complete"],
+      ["drafting", "partial", "validating", "saving", "complete"],
     );
     assert.equal(calls.complete, 1);
     assert.equal(calls.photograph, 1);
@@ -141,7 +142,7 @@ describe("startPour", () => {
   });
 
   /** A generate that only ends when its signal aborts, like a model call that hangs. */
-  const hanging: PourDeps["generate"] = (_order, _remix, _onStage, signal) =>
+  const hanging: PourDeps["generate"] = (_order, _remix, { signal }) =>
     new Promise((_resolve, reject) => {
       signal.addEventListener("abort", () => reject(signal.reason), { once: true });
     });

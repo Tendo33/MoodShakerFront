@@ -29,6 +29,15 @@ function scripted(...replies: string[]) {
   return { chat, calls };
 }
 
+const STEPS_CN = [
+  { description: "杯中加满冰块。", tips: null },
+  { description: "倒入所有原料，轻轻搅拌。", tips: null },
+];
+const STEPS_EN = [
+  { description: "Fill the glass with ice.", tips: null },
+  { description: "Pour in all the ingredients and stir gently.", tips: null },
+];
+
 describe("generateRecipe", () => {
   it("returns a valid recipe on the first call", async () => {
     const { chat, calls } = scripted(JSON.stringify(sampleDraft));
@@ -70,6 +79,7 @@ describe("generateRecipe", () => {
           { name: "姜汁啤酒", amount: 120, unit: "ml", substitute: null },
           { name: "青柠汁", amount: 20, unit: "ml", substitute: null },
         ],
+        steps: STEPS_CN,
       },
       en: {
         ...sampleDraft.en,
@@ -77,6 +87,7 @@ describe("generateRecipe", () => {
           { name: "Ginger beer", amount: 120, unit: "ml", substitute: null },
           { name: "Lime juice", amount: 20, unit: "ml", substitute: null },
         ],
+        steps: STEPS_EN,
       },
     };
     const { chat, calls } = scripted(JSON.stringify(sampleDraft), JSON.stringify(mocktail));
@@ -98,6 +109,7 @@ describe("generateRecipe", () => {
           { name: "冷萃乌龙茶", amount: 90, unit: "ml", substitute: null },
           { name: "青柠汁", amount: 20, unit: "ml", substitute: null },
         ],
+        steps: STEPS_CN,
       },
       en: {
         ...sampleDraft.en,
@@ -105,6 +117,7 @@ describe("generateRecipe", () => {
           { name: "Cold-brew oolong tea", amount: 90, unit: "ml", substitute: null },
           { name: "Lime juice", amount: 20, unit: "ml", substitute: null },
         ],
+        steps: STEPS_EN,
       },
     };
     const { chat, calls } = scripted(JSON.stringify(leaky), JSON.stringify(clean));
@@ -163,7 +176,7 @@ describe("draft", () => {
     assert.ok(result.ok);
     const recipe = toRecipe(result.draft);
     assert.deepEqual(recipe.name, { cn: "黄昏金汤力", en: "Dusk Gin & Tonic" });
-    assert.deepEqual(recipe.ingredients[0].amount, { cn: "45", en: "45" }, "numeric amounts become strings");
+    assert.deepEqual(recipe.ingredients[0].amount, { cn: "30", en: "30" }, "numeric amounts become strings");
     assert.equal(recipe.ingredients[1].unit, null);
     assert.deepEqual(recipe.flavorProfiles, ["refreshing", "bitter"], "unknown flavours are dropped");
     assert.deepEqual(recipe.steps.map((step) => step.stepNumber), [1, 2]);

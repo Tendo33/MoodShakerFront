@@ -1,37 +1,61 @@
 # Design
 
-MoodShaker is **COSMOS BAR · Édition Atelier** — a museum-grade cocktail curation gallery powered by **coss ui** (`@base-ui/react` + Tailwind CSS v4, MIT), **Lucide**, **Motion**, and **NumberFlow**.
-Every browseable page rests on luminous gallery alabaster (`#fcfbf9`) paired with pure optical white (`#ffffff`) elevated instruments and obsidian ink (`#121210`), giving real cocktail photography and liquid refraction complete visual sovereignty. Nocturnal `#10100f` darkroom chapters are reserved exclusively for the ritual moments: the shaking bar counter, method lead showcase, and full-screen guided mixing.
+**One mood, one room.** Picking a mood changes the colour of the whole screen, header included. In the middle stands one glass, large, cut out of its photograph; the mood itself is set in two characters on either side of it. Everything the guest reads is ink on that colour, or ink on a sheet of paper laid on it.
 
-## Five-Point Design Direction
+## Colour
 
-- **Thesis**: Present AI-crafted and curated cocktails as museum-mounted optical specimens floating in sunlit gallery alabaster—combining sculptural editorial serif voice (`Cormorant Garamond` + `Noto Serif SC`, weight 500) with architectural hairlines, zero pill soup, and tactile `coss ui` precision.
-- **Visual System**: Gallery alabaster `#fcfbf9`, pure optical white `#ffffff` for floating composers & elevated cards, warm stone `#f3f1ed`, obsidian ink `#121210`, warm graphite `#62605b`, and six calibrated ultra-light optical paper tints (`L 0.964–0.974`) plus six 6px chromatic mood dots (`<2%` screen area). Sculptural editorial serif display (`Cormorant Garamond` + `Noto Serif SC`) paired with `Inter` + `Noto Sans SC` for UI controls and tabular `JetBrains Mono` for archival indices, timings, and recipe measures.
-- **Visitor Path**: On Home, scan the 3-depth museum-matted floating cocktail cosmos, switch moods in the floating Composer pill to watch the H1 fanned cocktail cluster and tonight's preview respond live, and launch straight into either the 4-step Questionnaire or the Explore Menu.
-- **Hero Skeleton**: Centered Spatial Floating Cosmos (desktop 12-specimen 3-depth orbit with subtle far-ring depth-of-field and museum-mat white rims; mobile 4-corner curated constellation with zero overlap) framing a centered editorial serif H1 with an inline 2-card fanned cocktail cluster and a floating Mood Composer Bar.
-- **Signature Interaction**: Built on `coss ui` (`@base-ui/react`) primitives—live global Cocktail Search & Command Dialog (`/` or `⌘K`) with 40×40 thumbnails, keyboard `↑/↓/↵` nav, and 6-dot Mood Wheel blind-pick; single-line Gallery mood rail with collapsible secondary facets; Architectural Spec Ledger & signed Bartender's Note on detail sheets; bespoke Bar Order Slip in the Questionnaire; mechanical `@number-flow/react` recipe scaling (`1×/2×/4×` & `ml/oz`) and live timers; Sheet drawers, Tooltips, and stacked Toast notifications.
+Two variables carry every screen: `--field` (what you stand on) and `--ink` (what is written on it). A page says which room it is with `data-room="<mood>"` and the body follows; `data-mood` gives one element a room's colours; `.paper` puts paper and dark ink back.
 
-## Tokens (`app/globals.css`)
-
-| Token | Value | Use |
+| Room | Field | Ink |
 | --- | --- | --- |
-| `canvas` / `background` | `#fcfbf9` | sunlit gallery alabaster backdrop |
-| `elevated` / `card` | `#ffffff` | floating composers, order slip, atelier cards |
-| `surface` / `secondary` | `#f3f1ed` | warm stone pills, segmented tracks, pantry board |
-| `desk` / `accent` | `#eae7e1` | hover states for stone tracks and secondary controls |
-| `ink` / `primary` | `#121210` | obsidian ink, primary pill fills, active hairlines |
-| `note` / `muted-foreground` | `#62605b` | warm graphite secondary copy and quiet metadata |
-| `night` | `#10100f` | nocturnal darkroom chapters (shaking, guided mix, method lead) |
-| `night-surface` | `#181816` | elevated dark studio surface inside nocturnal bands |
-| `ivory` | `#f5f3ef` | crisp light ink on darkroom surfaces |
-| `destructive` | `#c9342b` | remove / error actions |
-| `success` | `#2b8a62` | completion / pantry-ready / active progress rail |
-| mood optical papers | `lib/moods.ts`, mirrored in `@theme inline` | six ultra-light optical paper tints (`L 0.964–0.974`) |
-| mood dots | `MOOD_DOTS` in `lib/moods.ts` | six 6px chromatic constellation markers |
+| `unwind` 放松 | `#8bc79e` | `#10281c` |
+| `celebrate` 庆祝 | `#f7b64a` | `#391a03` |
+| `blue` 低落 | `#98b6ee` | `#101d3d` |
+| `romantic` 浪漫 | `#eb9db4` | `#3f0a1f` |
+| `spark` 提神 | `#cfdd5c` | `#263008` |
+| `reflect` 独处 | `#b5a8d6` | `#1f1438` |
+| paper | `#fffdf6` | `#17130f` |
 
-## Component Library Stack
+They live in `app/globals.css` and are mirrored in `lib/moods.ts`; `tests/lib/moods.test.ts` keeps the two equal and every pair at 7:1 or better. `note` (secondary text) and `rule` (hairlines) are mixed from field and ink, so they are right in every room. `alert` is for errors and deletion only. Tailwind's palette is switched off: a colour that is not one of these does not compile.
 
-- **Behavior & Styled Primitives**: `coss ui` (`cosscom/ui`, MIT, copied into `components/ui/`) built on `@base-ui/react` (`Button`, `Badge`, `Checkbox`, `Dialog`, `Sheet`, `Tabs`, `SegmentedControl`, `Tooltip`, `Kbd`, `Input`, `Separator`, `Progress`, `Toast`, `ScrollArea`, `Spinner`).
-- **Icons**: `lucide-react` uniform `1.75` stroke icons + custom 6-dot constellation `BrandMark`.
-- **Rolling Measures**: `@number-flow/react` (MIT) for live `1× / 2× / 4×` and `ml / oz` ingredient amounts and countdown readouts.
-- **Motion**: Synchronized 8-step clock (`--dur-*` in `app/globals.css`, `DUR` in `lib/motion.ts`), `SPRING_TACTILE` & `SPRING_SETTLE`, `@property --plinth-mood`, and `prefers-reduced-motion` support (verified by `tests/lib/motion.test.ts`).
+## Type
+
+- Display: Gloock for Latin, Noto Serif SC 900 for Chinese (`.display`, all headings, names, big amounts).
+- Text: Bricolage Grotesque, then the system's Chinese sans, then Noto Sans SC. 16px or larger for reading, 15px at the smallest.
+- Amounts and times use tabular figures (`.num`) and roll with NumberFlow when servings or units change.
+- An English mood is one word beside the glass, sized to its own width. It is never split the way 放/松 is.
+
+Not used: all-caps eyebrows, 01/02 numbering, pill badges in rows, walls of cards, decorative icons. A step is numbered because the order matters.
+
+## Shape
+
+Corners are 4px. Hairlines separate, shadows do not: only what floats (dialogs, toasts) has one. Controls are at least 44px high; focus is a 3px ink outline.
+
+Layouts: `.room` (home), `.split` (glass left, words right: order, pour and recipe share it, so moving between them leaves both where they were), `.shelf` (drinks standing on one line, on the menu and at home).
+
+## The glass
+
+Each photograph has a second file beside it, `…-cut.webp`: the drink alone, for standing on a colour (`lib/cutout.ts`, `cutForField` in `lib/image-levels.ts`). The original is never changed.
+
+- Whiteness becomes transparency, so clear glass takes the room's colour. White inside the drink keeps enough body to read as foam or an ice highlight.
+- The page showing through a mug's handle is opened. It is told from overexposed ice by its outline: a gap is smooth, ice is ragged.
+- New pictures are cut when they are stored. `pnpm seeds:build cutouts` cuts the house drinks again; `pnpm cutouts:backfill` adds the file to older pictures in the bucket.
+- If the cut is missing the page falls back to the photograph multiplied onto the room's colour, then to the drawn glass.
+
+The drawn glass (`GlassDiagram`, `lib/glass.ts`) shows what is really in it while a drink is written or made. Layers are to scale in millilitres. "To top" has no millilitres, so it is hatched up to a dashed line and never given a proportion.
+
+## Motion
+
+Motion marks a change of state and nothing else: a room changing colour, a line written on the ticket, a layer poured, one step replacing another. Durations are `--dur-*` in CSS and `DUR` in `lib/motion.ts`, kept equal by `tests/lib/motion.test.ts`. Everything can be interrupted. With `prefers-reduced-motion` nothing moves and nothing is lost.
+
+## Words
+
+Plain and short, one idea a sentence, 你 and never 您. A state says what is true and what to do next: "离开也没关系，做好会留在「我的吧台」。" Both dictionaries share one TypeScript interface.
+
+## Pictures without a script
+
+`public/og.png` (1200×630) and `docs/screenshots/` are captures of the running site; take them again when the rooms change.
+
+## Built with
+
+`@base-ui/react` for dialogs, tabs and toasts, `lucide-react`, `motion`, `@number-flow/react`, Tailwind v4. Shared pieces are in `components/ui/`.

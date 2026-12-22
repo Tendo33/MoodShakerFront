@@ -1,0 +1,41 @@
+import { StepTimer } from "@/components/StepTimer";
+import type { Dictionary } from "@/lib/dictionaries";
+import type { RecipeView } from "@/lib/domain/recipe";
+import { mentionedIngredients } from "@/lib/domain/steps";
+import { extractSeconds } from "@/lib/timers";
+
+/** A step's text with every ingredient it names in bold, so the hand finds the next bottle first. */
+export function StepText({ text, names }: { text: string; names: readonly string[] }) {
+  const parts: React.ReactNode[] = [];
+  let at = 0;
+  for (const { start, end } of mentionedIngredients(text, names)) {
+    if (start < at) continue;
+    parts.push(text.slice(at, start), <strong key={start}>{text.slice(start, end)}</strong>);
+    at = end;
+  }
+  return <>{parts}{text.slice(at)}</>;
+}
+
+export function Method({ recipe, t }: { recipe: RecipeView; t: Dictionary["recipe"] }) {
+  const names = recipe.ingredients.map((item) => item.name);
+  return (
+    <section aria-labelledby="method-heading" className="mt-11">
+      <h2 id="method-heading" className="text-[28px]">{t.method}</h2>
+      <ol className="mt-3">
+        {recipe.steps.map((step) => {
+          const seconds = extractSeconds(step.description);
+          return (
+            <li key={step.stepNumber} className="grid grid-cols-[2.4em_minmax(0,1fr)] py-3 text-lg">
+              <span aria-hidden className="display num text-[28px] leading-[1.1]">{step.stepNumber}</span>
+              <div>
+                <p><StepText text={step.description} names={names} /></p>
+                {step.tips && <p className="mt-1 text-[15px] text-note">{step.tips}</p>}
+                {seconds !== null && <div className="mt-3"><StepTimer seconds={seconds} t={t} /></div>}
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
