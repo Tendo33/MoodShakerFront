@@ -333,7 +333,9 @@ test("a pour whose stream drops is picked up on its page once it lands", async (
 
   await page.waitForURL(new RegExp(`/en/drink/${id}$`));
   await expect(page.getByText("Still being made").first()).toBeVisible();
-  await expect(page.getByRole("heading", { level: 1, name: "Dusk Gin & Tonic" })).toBeVisible({ timeout: 15_000 });
+  // The name written before the drop stays up while the page waits for the rest.
+  await expect(page.getByRole("heading", { level: 1, name: "Dusk Gin & Tonic" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Make it with me" })).toBeVisible({ timeout: 15_000 });
   expect(reads).toBeGreaterThanOrEqual(3);
   expect(page.url()).not.toContain(editToken);
 
