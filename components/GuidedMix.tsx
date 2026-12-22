@@ -1,0 +1,233 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { Volume2, VolumeX } from "lucide-react";
+import { AmountRow } from "@/components/AmountRow";
+import { Glass } from "@/components/Glass";
+import { GlassDiagram } from "@/components/GlassDiagram";
+import { StepText } from "@/components/Method";
+import { Segment } from "@/components/Segment";
+import { StepTimer } from "@/components/StepTimer";
+import { Button } from "@/components/ui/button";
+import { recordDrinkMade } from "@/lib/bar-store";
+import { format, type Dictionary } from "@/lib/dictionaries";
+import type { RecipeView } from "@/lib/domain/recipe";
+import { poursByStep } from "@/lib/domain/steps";
+import type { Mood } from "@/lib/domain/vocabulary";
+import { shortName } from "@/lib/glass";
+import { formatMeasure, SERVING_OPTIONS, type Measure } from "@/lib/measures";
+import { DUR, EASE_IN, EASE_OUT } from "@/lib/motion";
+import { extractSeconds } from "@/lib/timers";
+import { useWakeLock } from "@/lib/wake-lock";
+
+const SWIPE = 56;
+
+/** One step at a time, full screen, for wet hands: how much, what to do, how long, and the glass so far. */
+export function GuidedMix({
+  drinkKey,
+  recipe,
+  mood,
+  imageUrl,
+  servings,
+  onServings,
+  measure,
+  onClose,
+  dict,
+}: {
+  drinkKey: string;
+  recipe: RecipeView;
+  mood: Mood;
+  /** Shown once it is made; until then the glass is drawn as it fills. */
+  imageUrl: string | null;
+  servings: number;
+  onServings: (servings: number) => void;
+  measure: Measure;
+  onClose: () => void;
+  dict: Pick<Dictionary, "guided" | "recipe" | "bar" | "pour">;
+}) {
+  const t = dict.guided;
+  const dialog = useRef<HTMLDialogElement>(null);
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  const [at, setAt] = useState(0);
+  const [listing, setListing] = useState(false);
+  const [sound, setSound] = useState(true);
+  const [timerSignal, setTimerSignal] = useState(0);
+  const [logged, setLogged] = useState(false);
+  useWakeLock(true);
+
+  useEffect(() => {
+    dialog.current?.showModal();
+    dialog.current?.focus({ preventScroll: true });
+  }, []);
+
+  const names = useMemo(() => recipe.ingredients.map((item) => item.name), [recipe]);
+  const pours = useMemo(() => poursByStep(recipe.steps.map((step) => step.description), names), [recipe, names]);
+  const total = recipe.steps.length;
+  const finished = at >= total;
+  const step = recipe.steps[at];
+  const seconds = step ? extractSeconds(step.description) : null;
+  const inGlass = pours.slice(0, at + 1).flat().map((index) => recipe.ingredients[index]);
+  const measured = (index: number) => {
+    const { name, amount, unit } = recipe.ingredients[index];
+    return { name, ...formatMeasure(amount, unit, measure, servings) };
+  };
+
+  const go = (next: number) => {
+    setListing(false);
+    setAt(Math.max(0, Math.min(next, total)));
+  };
+
+  function onKeyDown(event: React.KeyboardEvent) {
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    const target = event.target as HTMLElement;
+    if (target.closest("input")) return;
+    if (event.key === "ArrowRight") go(at + 1);
+    else if (event.key === "ArrowLeft") go(at - 1);
+    else if (event.key === " " && seconds !== null && !listing && !target.closest("button")) setTimerSignal((n) => n + 1);
+    else return;
+    event.preventDefault();
+  }
+
+  return (
+    <dialog
+      ref={dialog}
+      tabIndex={-1}
+      data-mood={mood}
+      aria-label={`${t.start} ${recipe.name}`}
+      onClose={onClose}
+      onKeyDown={onKeyDown}
+      onTouchStart={(event) => {
+        touch.current = { x: event.touches[0].clientX, y: event.touches[0].clientY };
+      }}
+      onTouchEnd={(event) => {
+        const from = touch.current;
+        touch.current = null;
+        if (!from || listing) return;
+        const dx = event.changedTouches[0].clientX - from.x;
+        const dy = event.changedTouches[0].clientY - from.y;
+        if (Math.abs(dx) >= SWIPE && Math.abs(dx) > Math.abs(dy) * 1.5) go(at + (dx < 0 ? 1 : -1));
+      }}
+      className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none bg-field p-0 text-ink outline-none"
+    >
+      <div className="grid h-full grid-cols-[minmax(0,4fr)_minmax(0,8fr)] grid-rows-[auto_minmax(0,1fr)_auto] gap-x-[clamp(20px,5vw,80px)] px-(--pad) pt-4 pb-[max(20px,env(safe-area-inset-bottom))] max-[760px]:grid-cols-1 max-[760px]:grid-rows-[auto_24svh_minmax(0,1fr)_auto]">
+        <div className="col-span-full flex min-w-0 items-center justify-between gap-3">
+          <p className="min-w-0 truncate font-semibold">
+            {recipe.name}
+            {!finished && <span className="num font-normal">{`  ${format(t.stepOf, { n: at + 1, total })}`}</span>}
+          </p>
+          <div className="-me-3 flex shrink-0 items-center">
+            <Button variant="ghost" size="icon" aria-pressed={sound} aria-label={sound ? t.soundOn : t.soundOff} onClick={() => setSound(!sound)}>
+              {sound ? <Volume2 aria-hidden /> : <VolumeX aria-hidden />}
+            </Button>
+            <Button variant="ghost" size="sm" className="px-3" onClick={() => dialog.current?.close()}>
+              {t.exit}
+            </Button>
+          </div>
+        </div>
+
+        <div className="min-h-0 py-3">
+          {finished && imageUrl ? (
+            <Glass src={imageUrl} alt={recipe.name} sizes="(min-width: 761px) 32vw, 60vw" className="drop-in" />
+          ) : (
+            <GlassDiagram glass={recipe.servingGlass} items={inGlass} labels={false} t={dict.pour} />
+          )}
+        </div>
+
+        <div className="flex min-h-0 min-w-0 flex-col overflow-x-clip overflow-y-auto max-[760px]:pt-3" aria-live="polite">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={listing ? "list" : at}
+              initial={{ opacity: 0, x: 24 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, transition: { duration: DUR.exit, ease: EASE_IN } }}
+              transition={{ duration: DUR.print, ease: EASE_OUT }}
+              className="my-auto max-[760px]:mt-0"
+            >
+              {listing ? (
+                <div className="max-w-2xl">
+                  <Segment
+                    label={dict.recipe.servings}
+                    value={servings}
+                    onChange={onServings}
+                    options={SERVING_OPTIONS.map((n) => ({ value: n, label: format(dict.recipe.servingOption, { n }) }))}
+                  />
+                  <ul className="amounts mt-2">
+                    {names.map((name, index) => {
+                      const item = measured(index);
+                      return <AmountRow key={index} name={name} amount={item.amount} unit={item.unit} />;
+                    })}
+                  </ul>
+                </div>
+              ) : finished ? (
+                <>
+                  <h2 className="text-[clamp(56px,9vw,120px)]">{t.cheersTitle}</h2>
+                  <div className="mt-8 flex flex-wrap gap-3">
+                    <Button
+                      variant="quiet"
+                      disabled={logged}
+                      onClick={() => {
+                        recordDrinkMade(drinkKey);
+                        setLogged(true);
+                      }}
+                    >
+                      {logged ? dict.bar.loggedMade : dict.bar.madeIt}
+                    </Button>
+                    <Button variant="quiet" onClick={() => go(0)}>{t.restart}</Button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  {pours[at].length > 0 && (
+                    <ul className="mb-7 flex flex-wrap gap-x-10 gap-y-3 max-[760px]:mb-4 max-[760px]:gap-x-7">
+                      {pours[at].map((index) => {
+                        const item = measured(index);
+                        const long = item.amount.length > 5;
+                        return (
+                          <li key={index}>
+                            <span className={`display num block leading-none ${long ? "text-[clamp(34px,5vw,72px)]" : "text-[clamp(54px,8.4vw,124px)]"}`}>
+                              {item.amount}
+                              {item.unit && <small className="ms-2 font-sans text-[22px] font-semibold">{item.unit}</small>}
+                            </span>
+                            <span className="mt-1 block text-lg font-semibold">{shortName(item.name)}</span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                  <h2 className="max-w-[22em] [word-break:normal] text-[clamp(26px,3.6vw,52px)] leading-[1.34]">
+                    <StepText text={step.description} names={names} />
+                  </h2>
+                  {step.tips && <p className="mt-4 max-w-[34em] text-lg">{step.tips}</p>}
+                  {seconds !== null && (
+                    <div className="mt-6">
+                      <StepTimer key={at} seconds={seconds} t={dict.recipe} sound={sound} size="default" toggleSignal={timerSignal} />
+                    </div>
+                  )}
+                </>
+              )}
+            </motion.div>
+          </AnimatePresence>
+        </div>
+
+        <div className="col-span-full flex items-center gap-3 pt-3">
+          {!finished && (
+            <>
+              <Button variant="quiet" className="max-[380px]:px-3 max-[380px]:text-[15px]" disabled={at === 0} onClick={() => go(at - 1)}>{t.prev}</Button>
+              <Button variant="ghost" className="max-[760px]:px-2 max-[760px]:text-[15px] max-[380px]:px-1" aria-expanded={listing} onClick={() => setListing(!listing)}>
+                {listing ? t.allSteps : t.allIngredients}
+              </Button>
+            </>
+          )}
+          <p className="ms-auto text-[15px] max-[1000px]:hidden">{!finished && t.keyboardHint}</p>
+          <Button
+            className="max-[1000px]:ms-auto max-[760px]:flex-1 max-[380px]:px-3 max-[380px]:whitespace-nowrap"
+            onClick={() => (finished ? dialog.current?.close() : go(at + 1))}
+          >
+            {finished ? t.back : at === total - 1 ? t.finish : t.next}
+          </Button>
+        </div>
+      </div>
+    </dialog>
+  );
+}

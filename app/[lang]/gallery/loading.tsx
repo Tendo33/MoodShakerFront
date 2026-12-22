@@ -1,35 +1,16 @@
+/** The empty bar, before the glasses are on it. */
 export default function GalleryLoading() {
   return (
-    <div className="frame py-10 sm:py-14" aria-busy="true">
-      <div className="border-b border-ink/[0.08] pb-8">
-        <div className="h-3.5 w-24 rounded-full bg-surface motion-safe:animate-pulse" />
-        <div className="mt-4 h-10 w-64 max-w-full rounded-md bg-surface motion-safe:animate-pulse" />
-        <div className="mt-3 h-4 w-96 max-w-full rounded-md bg-surface/80 motion-safe:animate-pulse" />
-      </div>
-
-      <div className="mt-6 flex flex-wrap items-center gap-2 border-b border-ink/[0.08] pb-5">
-        {Array.from({ length: 7 }).map((_, i) => (
-          <div
-            key={i}
-            className="h-9 w-20 rounded-full bg-surface motion-safe:animate-pulse"
-          />
+    <div className="px-(--pad) pt-24 pb-20 max-[760px]:pt-18" aria-busy="true">
+      <div className="h-[clamp(53px,7.2vw,106px)]" />
+      <div className="mt-[180px] h-px bg-rule max-[760px]:mt-[196px]" />
+      <ul className="shelf mt-16" aria-hidden>
+        {Array.from({ length: 6 }, (_, index) => (
+          <li key={index} className="pt-8 pb-24">
+            <span className="shelf-stand" />
+          </li>
         ))}
-      </div>
-
-      <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {Array.from({ length: 6 }).map((_, i) => (
-          <div
-            key={i}
-            className="overflow-hidden rounded-2xl border border-ink/[0.075] bg-white p-3"
-          >
-            <div className="aspect-[4/5] w-full rounded-xl bg-surface motion-safe:animate-pulse" />
-            <div className="mt-4 space-y-2.5 px-1 pb-2">
-              <div className="h-5 w-2/3 rounded bg-surface motion-safe:animate-pulse" />
-              <div className="h-3.5 w-1/2 rounded bg-surface/80 motion-safe:animate-pulse" />
-            </div>
-          </div>
-        ))}
-      </div>
+      </ul>
     </div>
   );
 }

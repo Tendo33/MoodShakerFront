@@ -1,38 +1,27 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
 import { Download, Upload } from "lucide-react";
-import { notice, swap } from "@/lib/motion";
-import { Button } from "@/components/action-button";
+import { Button } from "@/components/ui/button";
 import { exportDrinks, importDrinks } from "@/lib/client";
-import type { Dictionary } from "@/lib/dictionaries";
+import { format, type Dictionary } from "@/lib/dictionaries";
+import { cn } from "@/lib/utils";
 
 /** A backup file is a few KB; anything much larger is not one, and is not read. */
 const MAX_FILE_BYTES = 1_000_000;
 
-type Message = { text: string; error: boolean };
-
 /**
- * Carries the private drinks of this browser to another one. Everything happens
- * in the browser; edit tokens never leave the device in a URL.
+ * Carries this browser's bar to another one. Everything happens in the browser;
+ * edit tokens never leave the device in a URL.
  */
-export function BackupPanel({
-  labels,
-  mode = "full",
-}: {
-  labels: Dictionary["backup"];
-  mode?: "full" | "import";
-}) {
+export function BackupPanel({ labels: t, mode = "full" }: { labels: Dictionary["backup"]; mode?: "full" | "import" }) {
   const input = useRef<HTMLInputElement>(null);
-  const [message, setMessage] = useState<Message | null>(null);
+  const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
+  const say = (text: string, error = false) => setMessage({ text, error });
 
   function exportFile() {
     const text = exportDrinks();
-    if (!text) {
-      setMessage({ text: labels.empty, error: true });
-      return;
-    }
+    if (!text) return say(t.empty, true);
     const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
     const link = document.createElement("a");
     link.href = url;
@@ -41,87 +30,44 @@ export function BackupPanel({
     link.click();
     link.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    setMessage({ text: labels.exported, error: false });
+    say(t.exported);
   }
 
   async function importFile(file: File | undefined) {
     if (!file) return;
-    if (file.size > MAX_FILE_BYTES) {
-      setMessage({ text: labels.invalid, error: true });
-      return;
-    }
-    let text: string;
-    try {
-      text = await file.text();
-    } catch {
-      setMessage({ text: labels.invalid, error: true });
-      return;
-    }
-    const result = importDrinks(text);
-    if (!result.ok) {
-      setMessage({ text: result.reason === "storage" ? labels.storage : labels.invalid, error: true });
-    } else if (result.added > 0) {
-      const formatted =
-        result.added === 1 && labels.imported === "Added {n} drinks"
-          ? "Added 1 drink"
-          : labels.imported.replace("{n}", String(result.added));
-      setMessage({ text: formatted, error: false });
-    } else if (result.barAdded > 0) {
-      setMessage({
-        text: labels.exported === "Backup saved" ? "Bar data restored" : "已恢复收藏与酒柜记录",
-        error: false,
-      });
-    } else {
-      setMessage({ text: labels.importedNone, error: false });
-    }
+    const text = file.size > MAX_FILE_BYTES ? null : await file.text().catch(() => null);
+    const result = text === null ? null : importDrinks(text);
+    if (!result) say(t.invalid, true);
+    else if (!result.ok) say(result.reason === "storage" ? t.storage : t.invalid, true);
+    else if (result.added > 0) say(format(t.imported, { n: result.added }));
+    else say(result.barAdded > 0 ? t.importedBar : t.importedNone);
   }
 
   return (
-    <div
-      className={
-        mode === "import"
-          ? "flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
-          : "flex flex-col gap-3"
-      }
-    >
-      <div className="space-y-1">
-        {mode === "full" && <h3 className="label text-[0.9375rem] text-ink">{labels.title}</h3>}
-        <p className="measure text-small text-note">{mode === "full" ? labels.note : labels.importHint}</p>
-        {mode === "import" && (
-          <div className="min-h-5 pt-1">
-            <AnimatePresence initial={false} mode="wait">
-              {message && (
-                <motion.p
-                  key={message.text}
-                  role={message.error ? "alert" : "status"}
-                  {...notice()}
-                  className={`text-small ${message.error ? "font-medium text-destructive" : "text-note"}`}
-                >
-                  {message.text}
-                </motion.p>
-              )}
-            </AnimatePresence>
-          </div>
-        )}
-      </div>
-      <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+    <div className={mode === "import" ? "contents" : undefined}>
+      {mode === "full" && (
+        <>
+          <h3 className="text-[22px]">{t.title}</h3>
+          <p className="mt-1.5 max-w-[34em] text-note">{t.note}</p>
+        </>
+      )}
+      <div className={cn("flex flex-wrap gap-2.5", mode === "full" && "mt-3")}>
         {mode === "full" && (
-          <Button type="button" variant="secondary" size="lg" onClick={exportFile}>
-            <Download className="size-4 text-note" strokeWidth={1.5} aria-hidden />
-            {labels.export}
+          <Button variant="quiet" size="sm" onClick={exportFile}>
+            <Download aria-hidden />
+            {t.export}
           </Button>
         )}
         <Button
-          type="button"
-          variant="secondary"
-          size="lg"
+          variant="quiet"
+          size={mode === "full" ? "sm" : "default"}
           onClick={() => {
             setMessage(null);
             input.current?.click();
           }}
         >
-          <Upload className="size-4 text-note" strokeWidth={1.5} aria-hidden />
-          {labels.import}
+          <Upload aria-hidden />
+          {t.import}
         </Button>
         <input
           ref={input}
@@ -135,19 +81,9 @@ export function BackupPanel({
           }}
         />
       </div>
-      {mode === "full" && (
-        <p role={message?.error ? "alert" : "status"} className="min-h-6 text-small">
-          <AnimatePresence initial={false} mode="wait">
-            <motion.span
-              key={message?.text ?? "quiet"}
-              {...swap()}
-              className={`inline-block ${message?.error ? "font-medium text-destructive" : "text-note"}`}
-            >
-              {message?.text}
-            </motion.span>
-          </AnimatePresence>
-        </p>
-      )}
+      <p role={message?.error ? "alert" : "status"} className={cn("mt-2 min-h-7 w-full", mode === "import" && "empty:hidden", message?.error && "font-semibold")}>
+        {message?.text}
+      </p>
     </div>
   );
 }

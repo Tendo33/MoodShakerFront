@@ -12,6 +12,7 @@ import {
 import { getBarBackupPayload, mergeBarBackupPayload } from "@/lib/bar-store";
 import type { DrinkView } from "@/lib/db/drinks";
 import { orderSchema, type Order } from "@/lib/domain/order";
+import type { RecipePartial } from "@/lib/domain/partial";
 
 /**
  * In-memory cross-route handoff cache for newly poured drinks.
@@ -278,6 +279,8 @@ export async function streamPourDrink(
   options?: {
     onAccepted?: (pour: AcceptedPour) => void;
     onStage?: (stage: StreamPourStage, attempt?: number) => void;
+    /** A piece of the recipe as it is written. Provisional until the drink itself arrives. */
+    onPartial?: (partial: RecipePartial) => void;
     signal?: AbortSignal;
   },
 ): Promise<StreamPourResult> {
@@ -352,6 +355,8 @@ export async function streamPourDrink(
             parsed.stage as StreamPourStage,
             typeof parsed.attempt === "number" ? parsed.attempt : undefined,
           );
+        } else if (eventName === "partial" && typeof parsed.field === "string") {
+          options?.onPartial?.(parsed as RecipePartial);
         } else if (eventName === "complete" && parsed.drink && (accepted || typeof parsed.editToken === "string")) {
           const editToken = accepted?.editToken ?? (parsed.editToken as string);
           finalResult = { ok: true, data: { drink: parsed.drink as DrinkView, editToken } };

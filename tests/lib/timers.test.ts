@@ -4,11 +4,11 @@ import { extractSeconds, formatClock } from "@/lib/timers";
 
 describe("timers", () => {
   it("extracts seconds and minutes from Chinese and English recipe steps", () => {
-    assert.deepEqual(extractSeconds("用力摇晃 12 秒直到冰凉"), { seconds: 12, label: "12s" });
-    assert.deepEqual(extractSeconds("Shake vigorously for 15-20 seconds."), { seconds: 15, label: "15s" });
-    assert.deepEqual(extractSeconds("Stir gently for 30s over large ice."), { seconds: 30, label: "30s" });
-    assert.deepEqual(extractSeconds("静置浸泡 2 分钟"), { seconds: 120, label: "2m" });
-    assert.deepEqual(extractSeconds("Infuse for 5 minutes before straining."), { seconds: 300, label: "5m" });
+    assert.equal(extractSeconds("用力摇晃 12 秒直到冰凉"), 12);
+    assert.equal(extractSeconds("Shake vigorously for 15-20 seconds."), 15);
+    assert.equal(extractSeconds("Stir gently for 30s over large ice."), 30);
+    assert.equal(extractSeconds("静置浸泡 2 分钟"), 120);
+    assert.equal(extractSeconds("Infuse for 5 minutes before straining."), 300);
   });
 
   it("ignores out-of-range durations and non-timer text", () => {

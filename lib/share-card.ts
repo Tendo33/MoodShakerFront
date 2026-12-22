@@ -1,24 +1,24 @@
 "use client";
 
+import { cutoutUrl } from "@/lib/cutout";
 import type { Dictionary } from "@/lib/dictionaries";
 import type { RecipeView } from "@/lib/domain/recipe";
 import type { Mood } from "@/lib/domain/vocabulary";
-import { spiritAndStrengthLabels } from "@/lib/measures";
-import { moodColor, moodDot } from "@/lib/moods";
+import { DEFAULT_MOOD, ROOMS } from "@/lib/moods";
 
 /**
- * COSMOS BAR Optical Share Card (1080×1350): pure daylight white (#ffffff),
- * luminous rounded optical paper specimen bay framing the multiply-blended
- * cocktail, geometric neo-grotesque typography, and tabular recipe specs.
+ * The drink on one card (1080×1350): its glass standing in its mood's colour,
+ * the recipe on paper below. The same two surfaces as the page it came from.
  */
-
 const WIDTH = 1080;
 const HEIGHT = 1350;
 const PAD = 64;
-const PAPER = "#fcfbf9";
-const INK = "#121210";
-const NOTE = "#62605b";
-const RULE = "rgba(18, 18, 16, 0.085)";
+const ROOM_HEIGHT = 690;
+const PAPER = "#fffdf6";
+const INK = "#17130f";
+const NOTE = "#5d564d";
+const RULE = "rgba(23, 19, 15, 0.16)";
+const MAX_ROWS = 6;
 const HAS_CJK = /[\u3000-\u9fff\uf900-\ufaff]/;
 
 function cssFamily(variable: string, fallback: string): string {
@@ -70,7 +70,8 @@ function loadImage(src: string): Promise<HTMLImageElement | null> {
     const image = new Image();
     image.onload = () => resolve(image);
     image.onerror = () => resolve(null);
-    image.src = `/_next/image?url=${encodeURIComponent(src)}&w=1080&q=75`;
+    // Through the optimizer, so it is same-origin and the canvas can be exported.
+    image.src = `/_next/image?url=${encodeURIComponent(src)}&w=1080&q=90`;
   });
 }
 
@@ -78,216 +79,100 @@ export async function renderShareCard(
   recipe: RecipeView,
   imageUrl: string | null,
   mood: Mood | null,
-  dict: Pick<Dictionary, "vocab"> & { detail?: Pick<Dictionary["detail"], "stamp">; gallery?: Pick<Dictionary["gallery"], "stamp"> },
+  dict: Pick<Dictionary, "vocab">,
   publicUrl?: string | null,
 ): Promise<Blob> {
-  const serif = `${cssFamily("--font-cormorant", "Cormorant Garamond")}, ${cssFamily("--font-noto-serif-sc", "Noto Serif SC")}, "Songti SC", Georgia, serif`;
-  const sans = `${cssFamily("--font-inter", "Inter")}, "PingFang SC", ${cssFamily("--font-noto-sans-sc", "Noto Sans SC")}, sans-serif`;
-  const mono = `${cssFamily("--font-ticket", "JetBrains Mono")}, ui-monospace, monospace`;
+  const display = `${cssFamily("--font-gloock", "Gloock")}, ${cssFamily("--font-noto-serif-sc", "Noto Serif SC")}, "Songti SC", serif`;
+  const sans = `${cssFamily("--font-bricolage", "Bricolage Grotesque")}, "PingFang SC", ${cssFamily("--font-noto-sans-sc", "Noto Sans SC")}, sans-serif`;
+  const room = ROOMS[mood ?? DEFAULT_MOOD];
+  const cjk = HAS_CJK.test(recipe.name);
+  const comma = HAS_CJK.test(dict.vocab.alcohol.none) ? "，" : ", ";
 
-  const ingredients = recipe.ingredients.slice(0, 6);
-  const address = publicUrl?.trim() || null;
-  const spiritSpec =
-    recipe.baseSpirit === "other"
-      ? [recipe.ingredients[0]?.name ?? "", dict.vocab.alcohol[recipe.alcoholLevel]].filter(Boolean)
-      : spiritAndStrengthLabels(recipe.baseSpirit, recipe.alcoholLevel, dict.vocab.spirits, dict.vocab.alcohol);
-  const specLine = Array.from(new Set([...spiritSpec, recipe.timeRequired].filter(Boolean))).join(" · ");
-  const flavorLine = recipe.flavorProfiles
-    .slice(0, 3)
-    .map((flavor) => dict.vocab.flavors[flavor])
+  const rows = recipe.ingredients.map((item) => ({ name: item.name, amount: [item.amount, item.unit].filter(Boolean).join(" ") }));
+  const shown = rows.length > MAX_ROWS ? rows.slice(0, MAX_ROWS - 1) : rows;
+  const rest = rows.slice(shown.length).map((row) => row.name).join(comma);
+  const line = [dict.vocab.alcohol[recipe.alcoholLevel], ...recipe.flavorProfiles.slice(0, 3).map((flavor) => dict.vocab.flavors[flavor]), recipe.servingGlass]
     .filter(Boolean)
-    .join(" · ");
-  const glassLabel = recipe.servingGlass || "";
-  const moodHex = moodColor(mood);
+    .join(comma);
+  const address = publicUrl?.trim() || window.location.host;
 
-  const allText = [
-    "MOODSHAKER",
-    recipe.name,
-    recipe.altName,
-    recipe.description,
-    specLine,
-    flavorLine,
-    glassLabel,
-    address ?? "",
-    ...ingredients.map((item) => `${item.amount}${item.unit ?? ""}${item.name}`),
-  ].join("");
-
-  const fonts = [
-    `500 58px ${serif}`,
-    `600 22px ${sans}`,
-    `500 24px ${sans}`,
-    `400 22px ${sans}`,
-    `400 22px ${mono}`,
-  ];
-  await Promise.all(fonts.map((font) => document.fonts.load(font, allText).catch(() => [])));
-  const image = imageUrl ? await loadImage(imageUrl) : null;
+  const text = ["MoodShaker", recipe.name, recipe.altName, line, address, rest, ...rows.flatMap((row) => [row.name, row.amount])].join("");
+  await Promise.all([`900 88px ${display}`, `400 30px ${display}`, `400 26px ${sans}`, `600 26px ${sans}`].map((font) => document.fonts.load(font, text).catch(() => [])));
+  const cut = imageUrl ? await loadImage(cutoutUrl(imageUrl)) : null;
+  const image = cut ?? (imageUrl ? await loadImage(imageUrl) : null);
 
   const canvas = document.createElement("canvas");
   canvas.width = WIDTH;
   canvas.height = HEIGHT;
   const ctx = canvas.getContext("2d")!;
-
-  // 1. COSMOS BAR Pure White Canvas
+  const right = WIDTH - PAD;
+  const inner = right - PAD;
   ctx.fillStyle = PAPER;
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
-  // Top Header — 6px chromatic mood dot
-  ctx.textBaseline = "middle";
-  ctx.fillStyle = moodDot(mood);
-  ctx.beginPath();
-  ctx.arc(PAD + 8, 56, 7, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.textAlign = "left";
-  ctx.fillStyle = INK;
-  ctx.font = `600 21px ${sans}`;
-  ctx.fillText("MOODSHAKER", PAD + 30, 57);
-
-  ctx.textAlign = "right";
-  ctx.fillStyle = NOTE;
-  ctx.font = `400 20px ${sans}`;
-  ctx.fillText(wrap(ctx, specLine, 540, 1)[0] ?? "", WIDTH - PAD, 57);
-
-  // 2. Sharp Mineral Pigment Bay
-  const bayX = PAD;
-  const bayY = 98;
-  const bayW = WIDTH - PAD * 2;
-  const bayH = image ? 548 : 80;
-
+  const roomHeight = image ? ROOM_HEIGHT : 150;
+  ctx.fillStyle = room.field;
+  ctx.fillRect(0, 0, WIDTH, roomHeight);
   if (image) {
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(bayX, bayY, bayW, bayH);
-    ctx.clip();
-
-    ctx.fillStyle = moodHex;
-    ctx.fillRect(bayX, bayY, bayW, bayH);
-
-    const glow = ctx.createRadialGradient(
-      WIDTH / 2,
-      bayY + bayH * 0.45,
-      20,
-      WIDTH / 2,
-      bayY + bayH * 0.45,
-      bayW * 0.5,
-    );
-    glow.addColorStop(0, "rgba(255, 255, 255, 0.22)");
-    glow.addColorStop(1, "rgba(255, 255, 255, 0)");
-    ctx.fillStyle = glow;
-    ctx.fillRect(bayX, bayY, bayW, bayH);
-
-    const padInner = 48;
-    const boxW = bayW - padInner * 2;
-    const boxH = bayH - padInner * 2;
-    const scale = Math.min(boxW / image.width, boxH / image.height);
-    const w = image.width * scale;
-    const h = image.height * scale;
-    ctx.globalCompositeOperation = "multiply";
-    ctx.drawImage(image, (WIDTH - w) / 2, bayY + (bayH - h) / 2, w, h);
+    const scale = Math.min((WIDTH - PAD * 4) / image.width, (roomHeight - 64) / image.height);
+    const width = image.width * scale;
+    const height = image.height * scale;
+    // Photographs from before the cut-outs are on white; multiplying lets the colour through.
+    if (!cut) ctx.globalCompositeOperation = "multiply";
+    ctx.drawImage(image, (WIDTH - width) / 2, roomHeight - height, width, height);
     ctx.globalCompositeOperation = "source-over";
-    ctx.restore();
   }
-
-  // 3. Editorial Serif Title & Hairline Ingredient Ledger
-  const innerLeft = PAD;
-  const innerRight = WIDTH - PAD;
-  const innerW = innerRight - innerLeft;
-
-  let y = image ? bayY + bayH + 74 : 210;
-  ctx.textBaseline = "alphabetic";
-  ctx.textAlign = "left";
+  // The bar the glass stands on.
   ctx.fillStyle = INK;
-  ctx.font = `500 58px ${serif}`;
-  const titleLines = wrap(ctx, recipe.name, innerW, 2);
-  for (const line of titleLines) {
-    ctx.fillText(line, innerLeft, y);
-    y += 68;
-  }
+  ctx.fillRect(0, roomHeight, WIDTH, 8);
+  ctx.fillStyle = room.ink;
+  ctx.font = `400 38px ${display}`;
+  ctx.fillText("MoodShaker", PAD, 88);
 
-  if (recipe.altName && recipe.altName !== recipe.name) {
-    ctx.fillStyle = NOTE;
-    ctx.font = `400 23px ${sans}`;
-    ctx.fillText(wrap(ctx, recipe.altName, innerW, 1)[0] ?? "", innerLeft, y - 14);
-    y += 18;
-  }
-
-  if (flavorLine) {
-    ctx.fillStyle = NOTE;
-    ctx.font = `400 20px ${sans}`;
-    ctx.fillText(wrap(ctx, flavorLine, innerW, 1)[0] ?? "", innerLeft, y + 8);
-    y += 34;
-  }
-
-  ctx.strokeStyle = RULE;
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(innerLeft, y);
-  ctx.lineTo(innerRight, y);
-  ctx.stroke();
-  y += 46;
-
-  const formattedAmounts = ingredients.map((item) => [item.amount, item.unit].filter(Boolean).join(" "));
-  for (let i = 0; i < ingredients.length; i += 1) {
-    const item = ingredients[i];
-    const amount = formattedAmounts[i];
-
-    ctx.textAlign = "right";
-    ctx.fillStyle = NOTE;
-    ctx.font = `400 22px ${mono}`;
-    const amtW = Math.min(260, ctx.measureText(amount).width);
-    ctx.fillText(amount, innerRight, y);
-
-    ctx.textAlign = "left";
-    ctx.fillStyle = INK;
-    ctx.font = `500 24px ${sans}`;
-    const nameText = wrap(ctx, item.name, innerW - amtW - 36, 1)[0] ?? "";
-    ctx.fillText(nameText, innerLeft, y);
-
-    if (i < ingredients.length - 1) {
-      ctx.strokeStyle = RULE;
-      ctx.lineWidth = 1.25;
-      ctx.beginPath();
-      ctx.moveTo(innerLeft, y + 17);
-      ctx.lineTo(innerRight, y + 17);
-      ctx.stroke();
-    }
-
-    y += 48;
-  }
-
-  const footY = HEIGHT - PAD;
-  if (recipe.description && footY - 82 - y >= 48) {
-    ctx.textAlign = "left";
-    ctx.fillStyle = NOTE;
-    ctx.font = `400 22px ${sans}`;
-    const descLines = wrap(ctx, recipe.description, innerW, 2);
-    const blockH = descLines.length * 32;
-    let descY = Math.min(y + 28, footY - 58 - blockH);
-    for (const line of descLines) {
-      ctx.fillText(line, innerLeft, descY);
-      descY += 32;
-    }
-  }
-
-  // Footer colophon
-  ctx.strokeStyle = RULE;
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(innerLeft, footY - 36);
-  ctx.lineTo(innerRight, footY - 36);
-  ctx.stroke();
-
-  ctx.textAlign = "right";
+  // The name takes the largest size at which it stays on one line, or two lines at the smallest.
   ctx.fillStyle = INK;
-  ctx.font = `500 21px ${sans}`;
-  if (glassLabel) {
-    ctx.fillText(wrap(ctx, glassLabel, innerW * 0.45, 1)[0] ?? "", innerRight, footY);
+  let size = cjk ? 92 : 84;
+  const nameFont = () => `900 ${size}px ${display}`;
+  ctx.font = nameFont();
+  while (size > 56 && ctx.measureText(recipe.name).width > inner) {
+    size -= 4;
+    ctx.font = nameFont();
   }
-
-  ctx.textAlign = "left";
+  let y = roomHeight + 44 + size;
+  for (const part of wrap(ctx, recipe.name, inner, 2)) {
+    ctx.fillText(part, PAD, y);
+    y += size * 1.14;
+  }
   ctx.fillStyle = NOTE;
-  ctx.font = `400 20px ${mono}`;
-  ctx.fillText(wrap(ctx, address ?? "moodshaker.de", innerW * 0.52, 1)[0] ?? "", innerLeft, footY);
+  ctx.font = `400 26px ${sans}`;
+  y -= size * 1.14 - 50;
+  ctx.fillText(wrap(ctx, line, inner, 1)[0] ?? "", PAD, y);
+
+  const bottom = HEIGHT - 96;
+  const lines = shown.length + (rest ? 1 : 0);
+  const step = Math.min(62, (bottom - y - 12) / Math.max(1, lines));
+  for (const row of shown) {
+    y += step;
+    ctx.textAlign = "right";
+    ctx.fillStyle = INK;
+    ctx.font = `400 34px ${display}`;
+    const amountWidth = ctx.measureText(row.amount).width;
+    ctx.fillText(row.amount, right, y);
+    ctx.textAlign = "left";
+    ctx.font = `400 27px ${sans}`;
+    ctx.fillText(wrap(ctx, row.name, inner - amountWidth - 40, 1)[0] ?? "", PAD, y);
+    ctx.fillStyle = RULE;
+    ctx.fillRect(PAD, y + step * 0.27, inner, 1.5);
+  }
+  if (rest) {
+    ctx.fillStyle = NOTE;
+    ctx.font = `400 25px ${sans}`;
+    ctx.fillText(wrap(ctx, `+ ${rest}`, inner, 1)[0] ?? "", PAD, y + step);
+  }
+
+  ctx.fillStyle = NOTE;
+  ctx.font = `400 24px ${sans}`;
+  ctx.fillText(wrap(ctx, address, inner, 1)[0] ?? "", PAD, HEIGHT - 44);
 
   return new Promise((resolve, reject) =>
     canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("Canvas export failed"))), "image/png"),

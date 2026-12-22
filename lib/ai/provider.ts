@@ -49,6 +49,11 @@ export interface ChatRequest {
   messages: ChatMessage[];
   jsonSchema?: { name: string; schema: Record<string, unknown> };
   signal?: AbortSignal;
+  /**
+   * Called with each piece of text as the model writes it. Asks the endpoint to
+   * stream; the resolved value is the whole text either way.
+   */
+  onDelta?: (text: string) => void;
 }
 
 /** The seam the generator depends on, so tests can drive it without a network. */
@@ -151,13 +156,73 @@ async function readJson(response: Response, what: string): Promise<unknown> {
 }
 
 /**
+ * Collects a streamed completion. A stream that stops without a finish reason or
+ * `[DONE]` was cut off, and is a provider failure rather than a recipe to repair.
+ */
+async function readChatStream(response: Response, onDelta: (text: string) => void): Promise<string> {
+  if (!response.body) throw new ProviderError("Chat completion returned no stream.");
+  const decoder = new TextDecoder();
+  const reader = response.body.getReader();
+  let pending = "";
+  let content = "";
+  let finished = false;
+
+  const readLine = (raw: string) => {
+    const line = raw.trim();
+    if (!line.startsWith("data:")) return;
+    const data = line.slice(5).trim();
+    if (data === "[DONE]") {
+      finished = true;
+      return;
+    }
+    let frame: {
+      error?: { message?: string } | string;
+      choices?: { delta?: { content?: string | null }; finish_reason?: string | null }[];
+    };
+    try {
+      frame = JSON.parse(data);
+    } catch {
+      throw new ProviderError("Chat completion streamed a malformed frame.");
+    }
+    if (frame.error) {
+      const detail = typeof frame.error === "string" ? frame.error : frame.error.message;
+      throw new ProviderError(`Chat completion failed mid-stream: ${(detail ?? "unknown").slice(0, 400)}`);
+    }
+    const choice = frame.choices?.[0];
+    if (choice?.delta?.content) {
+      content += choice.delta.content;
+      onDelta(choice.delta.content);
+    }
+    if (choice?.finish_reason) finished = true;
+  };
+
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      pending += decoder.decode(value, { stream: !done });
+      const lines = pending.split("\n");
+      pending = done ? "" : (lines.pop() ?? "");
+      lines.forEach(readLine);
+      if (done) break;
+    }
+  } catch (error) {
+    void reader.cancel().catch(() => undefined);
+    if (error instanceof ProviderError) throw error;
+    if (error instanceof Error && (error.name === "AbortError" || error.name === "TimeoutError")) throw error;
+    throw new ProviderError(`Chat stream broke off: ${error instanceof Error ? error.message : "unknown"}`);
+  }
+  if (!finished) throw new ProviderError("Chat stream ended early.");
+  return content;
+}
+
+/**
  * Chat completion. Endpoints that enforce `json_schema` are opted in with
  * OPENAI_SUPPORTS_JSON_SCHEMA=true; everything else gets `json_object`, and the
  * caller validates either way. OPENAI_DISABLE_THINKING=true sends
  * `enable_thinking: false` for hybrid models (Qwen3 on SiliconFlow) that would
  * otherwise reason for a minute before answering; other endpoints may reject it.
  */
-export const chat: ChatFn = async ({ messages, jsonSchema, signal }) => {
+export const chat: ChatFn = async ({ messages, jsonSchema, signal, onDelta }) => {
   const baseUrl = env("OPENAI_BASE_URL").replace(/\/+$/, "");
   const strict = process.env.OPENAI_SUPPORTS_JSON_SCHEMA === "true";
 
@@ -169,6 +234,7 @@ export const chat: ChatFn = async ({ messages, jsonSchema, signal }) => {
       messages,
       temperature: 0.8,
       max_tokens: 4000,
+      ...(onDelta && { stream: true }),
       ...(process.env.OPENAI_DISABLE_THINKING === "true" && { enable_thinking: false }),
       ...(jsonSchema && {
         response_format: strict
@@ -181,10 +247,17 @@ export const chat: ChatFn = async ({ messages, jsonSchema, signal }) => {
     signal,
   );
 
-  const data = (await readJson(response, "Chat completion")) as {
-    choices?: { message?: { content?: string } }[];
-  };
-  const content = data.choices?.[0]?.message?.content;
+  let content: string | undefined;
+  if (onDelta && response.ok && response.headers.get("content-type")?.includes("text/event-stream")) {
+    content = await readChatStream(response, onDelta);
+  } else {
+    // Some gateways ignore `stream` and answer in one piece.
+    const data = (await readJson(response, "Chat completion")) as {
+      choices?: { message?: { content?: string } }[];
+    };
+    content = data.choices?.[0]?.message?.content;
+    if (content) onDelta?.(content);
+  }
   if (!content?.trim()) throw new ProviderError("Chat completion returned no content.");
   return content;
 };

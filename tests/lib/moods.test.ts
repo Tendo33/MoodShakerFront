@@ -1,34 +1,35 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { MOOD_COLORS, MOOD_OKLCH } from "@/lib/moods";
+import { MOODS } from "@/lib/domain/vocabulary";
+import { ROOMS } from "@/lib/moods";
 
 const css = readFileSync(new URL("../../app/globals.css", import.meta.url), "utf8");
+const declared = (name: string) => new RegExp(`--${name}:\\s*(#[0-9a-f]{6});`).exec(css)?.[1];
 
-/** The `--color-<mood>` value declared in the stylesheet's @theme block. */
-function declared(mood: string): string | undefined {
-  return new RegExp(`--color-${mood}:\\s*([^;]+);`).exec(css)?.[1].trim();
+const channels = (hex: string) => [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16) / 255);
+function luminance(hex: string): number {
+  const [r, g, b] = channels(hex).map((value) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+function contrast(a: string, b: string): number {
+  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (light + 0.05) / (dark + 0.05);
 }
 
-describe("the mood palette", () => {
-  it("is mirrored by app/globals.css, so the CSS and the canvas card agree", () => {
-    for (const [mood, hex] of Object.entries(MOOD_COLORS)) {
-      assert.equal(declared(mood), hex, `${mood} drifted between lib/moods.ts and globals.css`);
+describe("the mood rooms", () => {
+  it("are the same in the stylesheet and on the share card", () => {
+    for (const mood of MOODS) {
+      assert.equal(declared(mood), ROOMS[mood].field, `${mood} drifted between lib/moods.ts and globals.css`);
+      assert.equal(declared(`${mood}-ink`), ROOMS[mood].ink, `${mood} ink drifted between lib/moods.ts and globals.css`);
     }
   });
 
-  it("gives every mood a field and a readable oklch twin", () => {
-    assert.equal(Object.keys(MOOD_COLORS).length, 6);
-    for (const mood of Object.keys(MOOD_COLORS)) {
-      assert.match(MOOD_COLORS[mood as keyof typeof MOOD_COLORS], /^#[0-9a-f]{6}$/);
-      assert.match(MOOD_OKLCH[mood as keyof typeof MOOD_OKLCH], /^oklch\(0\.\d+ 0\.\d+ \d+\)$/);
+  it("keep their ink readable on their colour, and paper readable on their ink", () => {
+    for (const mood of MOODS) {
+      // 7:1 rather than AA's 4.5: notes and rules are mixed from the same pair and need the room.
+      assert.ok(contrast(ROOMS[mood].field, ROOMS[mood].ink) >= 7, `${mood} text is too faint on its field`);
+      assert.ok(contrast(ROOMS[mood].ink, declared("paper")!) >= 7, `${mood} button label is too faint`);
     }
-  });
-
-  it("keeps the six on one lightness plane, which is what makes them one ink set", () => {
-    const lightness = Object.values(MOOD_OKLCH).map((value) => Number(/oklch\((0\.\d+)/.exec(value)![1]));
-    assert.ok(Math.max(...lightness) - Math.min(...lightness) < 0.08, `spread too wide: ${lightness.join(", ")}`);
-    const chroma = Object.values(MOOD_OKLCH).map((value) => Number(/oklch\(0\.\d+ (0\.\d+)/.exec(value)![1]));
-    assert.ok(Math.max(...chroma) <= 0.12, "a field is more saturated than a printable spot ink");
   });
 });

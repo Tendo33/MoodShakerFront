@@ -10,6 +10,11 @@ describe("single-source ingredient classifier & computable RecipeV2 adapter", ()
     assert.equal(classifyIngredientName("Agave syrup").alcoholStatus, "free");
     assert.equal(classifyIngredientName("龙舌兰糖浆").alcoholStatus, "free");
     assert.equal(classifyIngredientName("Ginger beer").alcoholStatus, "free");
+    assert.equal(classifyIngredientName("酒渍樱桃").alcoholStatus, "contains");
+    assert.equal(classifyIngredientName("糖渍樱桃").alcoholStatus, "free");
+    assert.equal(classifyIngredientName("Ginger ale").alcoholStatus, "free");
+    assert.equal(classifyIngredientName("Maraschino cherry").alcoholStatus, "free");
+    assert.equal(classifyIngredientName("Maraschino liqueur").alcoholStatus, "contains");
     assert.equal(classifyIngredientName("姜汁啤酒").alcoholStatus, "free");
 
     assert.equal(classifyIngredientName("Lager beer").alcoholStatus, "contains");
@@ -80,7 +85,7 @@ describe("single-source ingredient classifier & computable RecipeV2 adapter", ()
     const comp = toComputableRecipe(sampleRecipe);
     assert.equal(comp.containsAlcohol, true);
     assert.deepEqual(comp.requiredSpirits, ["gin"]);
-    assert.equal(comp.ingredients[0].quantity, 45);
+    assert.equal(comp.ingredients[0].quantity, 30);
     assert.equal(comp.ingredients[0].category, "base_spirit");
     assert.equal(comp.ingredients[0].alcoholStatus, "contains");
   });

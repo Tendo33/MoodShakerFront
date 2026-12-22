@@ -1,0 +1,229 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Search, X } from "lucide-react";
+import { FavoriteButton } from "@/components/FavoriteButton";
+import { Segment } from "@/components/Segment";
+import { ShelfGlass } from "@/components/ShelfGlass";
+import { SurpriseMe } from "@/components/SurpriseMe";
+import { Button } from "@/components/ui/button";
+import { assessRecipePantry, canMakeWithPantry, openMyBarDrawer, usePantry } from "@/lib/bar-store";
+import { fetchCatalog, matchesQuery, type CatalogPage } from "@/lib/catalog-client";
+import { format, type Dictionary } from "@/lib/dictionaries";
+import { ALCOHOL_LEVELS } from "@/lib/domain/vocabulary";
+import { drinkLine } from "@/lib/drink-line";
+import { localizePath, type Locale } from "@/lib/i18n";
+import type { DrinkSummary } from "@/lib/summaries";
+import { cn } from "@/lib/utils";
+
+const SORTS = ["default", "light", "strong"] as const;
+type Sort = (typeof SORTS)[number];
+const PAGE_SIZE = "60";
+
+/**
+ * The bar itself. The page arrives with its drinks from the server; searching,
+ * sorting and "I can make" ask the whole menu, and fall back to what is on the
+ * page when that fails.
+ */
+export function Menu({
+  locale,
+  page,
+  filters,
+  nextHref,
+  startWithMyBar,
+  dict,
+}: {
+  locale: Locale;
+  page: CatalogPage;
+  /** The filters in the address, as the catalogue takes them. */
+  filters: Record<string, string>;
+  /** The next page's address, for browsers and crawlers that follow links. */
+  nextHref: string | null;
+  startWithMyBar: boolean;
+  dict: Pick<Dictionary, "gallery" | "options" | "vocab" | "bar" | "surprise">;
+}) {
+  const t = dict.gallery;
+  const pantry = usePantry();
+  const input = useRef<HTMLInputElement>(null);
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<Sort>("default");
+  const [myBarOn, setMyBarOn] = useState(startWithMyBar);
+  const [asked, setAsked] = useState<{ key: string; page: CatalogPage | null } | null>(null);
+  const [more, setMore] = useState<{ key: string; drinks: DrinkSummary[]; nextCursor: string | null } | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const q = query.trim();
+  const myBar = myBarOn && pantry.length > 0;
+
+  const params = useMemo(
+    () => ({
+      lang: locale,
+      ...filters,
+      ...(q && { q }),
+      ...(sort !== "default" && { sort }),
+      ...(myBar && { spirits: pantry.join(",") }),
+    }),
+    [locale, filters, q, sort, myBar, pantry],
+  );
+  const key = new URLSearchParams(params).toString();
+  const asServed = !q && sort === "default" && !myBar;
+
+  useEffect(() => {
+    if (asServed) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      const found = await fetchCatalog({ ...params, limit: PAGE_SIZE }, controller.signal);
+      if (!controller.signal.aborted) setAsked({ key, page: found });
+    }, q ? 180 : 0);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [asServed, key, params, q]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return;
+      if ((event.target as HTMLElement).closest("input, textarea, select, [contenteditable], [role=dialog]")) return;
+      event.preventDefault();
+      input.current?.focus();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  const answer = asked?.key === key ? asked : null;
+  const loading = !asServed && !answer;
+  const failed = !asServed && answer?.page === null;
+
+  const { drinks, nextCursor, total } = useMemo((): CatalogPage => {
+    let base = asServed ? page : answer?.page;
+    if (!base) {
+      // Until the whole menu answers, and if it never does: the same question put to this page.
+      const rank = (drink: DrinkSummary) => ALCOHOL_LEVELS.indexOf(drink.alcoholLevel) * (sort === "strong" ? -1 : 1);
+      const here = page.drinks.filter((drink) => (!q || matchesQuery(drink, q, dict)) && (!myBar || canMakeWithPantry(drink.baseSpirit, pantry)));
+      if (sort !== "default") here.sort((a, b) => rank(a) - rank(b));
+      base = { drinks: here, nextCursor: null, total: here.length };
+    }
+    const extra = more?.key === key ? more : null;
+    let drinks = extra ? [...base.drinks, ...extra.drinks] : base.drinks;
+    if (myBar && sort === "default") {
+      // What needs nothing else comes first.
+      const missing = (drink: DrinkSummary) =>
+        assessRecipePantry(drink.baseSpirit, drink.ingredients.map((item) => item.name), pantry).status === "ready" ? 0 : 1;
+      drinks = [...drinks].sort((a, b) => missing(a) - missing(b));
+    }
+    return { drinks, nextCursor: extra ? extra.nextCursor : base.nextCursor, total: base.total };
+  }, [asServed, page, answer, more, key, q, sort, myBar, pantry, dict]);
+
+  async function loadMore() {
+    if (!nextCursor || loadingMore) return;
+    setLoadingMore(true);
+    const next = await fetchCatalog({ ...params, cursor: nextCursor, limit: PAGE_SIZE });
+    setLoadingMore(false);
+    if (!next) {
+      // The address of the next page still works on its own.
+      if (asServed && nextHref) window.location.assign(nextHref);
+      return;
+    }
+    setMore((before) => ({
+      key,
+      drinks: [...(before?.key === key ? before.drinks : []), ...next.drinks],
+      nextCursor: next.nextCursor,
+    }));
+  }
+
+  const count = drinks.length < total ? format(t.shown, { n: drinks.length, total }) : total === 1 && locale === "en" ? "1 drink" : format(t.resultCount, { n: total });
+
+  return (
+    <>
+      <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 border-y border-rule py-3">
+        <div className="flex min-h-11 min-w-0 flex-1 basis-64 items-center gap-2.5">
+          <Search className="size-5 shrink-0" aria-hidden />
+          <input
+            ref={input}
+            type="search"
+            aria-label={t.searchLabel}
+            placeholder={t.searchPlaceholder}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") setQuery("");
+            }}
+            className="min-h-11 w-full min-w-0 rounded-sm px-1 text-base placeholder:text-note focus-visible:outline-offset-0 [&::-webkit-search-cancel-button]:hidden"
+          />
+          {query && (
+            <Button size="icon" variant="ghost" aria-label={t.clearSearch} onClick={() => { setQuery(""); input.current?.focus(); }}>
+              <X aria-hidden />
+            </Button>
+          )}
+        </div>
+        <Button
+          size="sm"
+          variant={myBar ? "default" : "quiet"}
+          aria-pressed={pantry.length > 0 ? myBar : undefined}
+          onClick={() => (pantry.length > 0 ? setMyBarOn(!myBarOn) : openMyBarDrawer("pantry"))}
+          className="max-w-full"
+        >
+          {pantry.length > 0 ? t.myBar : t.stockPantry}
+        </Button>
+        <Segment label={t.sortLabel} value={sort} onChange={setSort} options={SORTS.map((value) => ({ value, label: t.sorts[value] }))} />
+      </div>
+
+      <div className="mt-3 flex min-h-11 flex-wrap items-center justify-between gap-x-6">
+        <p role="status" className="num text-note">{loading ? t.loading : failed ? t.searchFailed : count}</p>
+        {drinks.length > 1 && <SurpriseMe locale={locale} drinks={drinks} dict={dict} />}
+      </div>
+
+      {drinks.length > 0 ? (
+        <ul className={cn("shelf mt-2 transition-opacity duration-(--dur-feedback)", loading && "opacity-60")} aria-busy={loading}>
+          {drinks.map((drink, index) => (
+            <ShelfGlass
+              key={drink.slug}
+              href={localizePath(`/cocktail/${drink.slug}`, locale)}
+              name={drink.name}
+              line={drinkLine(drink, dict, locale)}
+              glass={drink.servingGlass}
+              imageUrl={drink.imageUrl}
+              mood={drink.mood}
+              priority={index < 4}
+              corner={<FavoriteButton compact t={dict.bar} drink={{ slug: drink.slug, name: drink.name, altName: drink.altName, mood: drink.mood, baseSpirit: drink.baseSpirit, alcoholLevel: drink.alcoholLevel, imageUrl: drink.thumbnailUrl }} />}
+            />
+          ))}
+        </ul>
+      ) : (
+        !loading && (
+          <div className="py-16">
+            <p className="display max-w-[20em] text-[28px] leading-snug">{q ? format(t.noSearchMatch, { q }) : myBar ? t.myBarEmpty : t.empty}</p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              {q && <Button size="sm" onClick={() => setQuery("")}>{t.clearSearch}</Button>}
+              {myBar && <Button size="sm" variant="quiet" onClick={() => setMyBarOn(false)}>{t.reset}</Button>}
+              {!q && !myBar && <Button size="sm" render={<Link href={localizePath("/gallery", locale)} />}>{t.reset}</Button>}
+            </div>
+          </div>
+        )
+      )}
+
+      {nextCursor && (
+        <div className="mt-4">
+          {asServed && nextHref ? (
+            <Button
+              variant="quiet"
+              aria-disabled={loadingMore}
+              render={<Link href={nextHref} prefetch={false} />}
+              onClick={(event) => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+                event.preventDefault();
+                void loadMore();
+              }}
+            >
+              {loadingMore ? t.loading : t.loadMore}
+            </Button>
+          ) : (
+            <Button variant="quiet" loading={loadingMore} onClick={() => void loadMore()}>{t.loadMore}</Button>
+          )}
+        </div>
+      )}
+    </>
+  );
+}

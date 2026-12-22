@@ -115,8 +115,8 @@ const CLASSICS: Classic[] = [
 
   { en: "Americano", cn: "美国人", base: "other", level: "low", serve: "highball, full of ice", spec: "30 Campari, 30 sweet vermouth, soda water to top; orange slice" },
 
-  { en: "Shirley Temple", cn: "秀兰·邓波儿", base: "none", level: "none", serve: "highball, full of ice", spec: "15 grenadine, 150 ginger ale; maraschino cherry" },
-  { en: "Roy Rogers", cn: "罗伊·罗杰斯", base: "none", level: "none", serve: "highball, full of ice", spec: "15 grenadine, 150 cola; maraschino cherry" },
+  { en: "Shirley Temple", cn: "秀兰·邓波儿", base: "none", level: "none", serve: "highball, full of ice", spec: "15 grenadine, 150 ginger ale; maraschino cherry (糖渍樱桃, never 酒渍)" },
+  { en: "Roy Rogers", cn: "罗伊·罗杰斯", base: "none", level: "none", serve: "highball, full of ice", spec: "15 grenadine, 150 cola; maraschino cherry (糖渍樱桃, never 酒渍)" },
   { en: "Virgin Mojito", cn: "无酒精莫吉托", base: "none", level: "none", serve: "highball, crushed ice", spec: "25 lime juice, 15 simple syrup, 8 mint leaves, soda water to top; mint sprig" },
   { en: "Lime Rickey", cn: "青柠瑞奇", base: "none", level: "none", serve: "highball, full of ice", spec: "30 lime juice, 15 simple syrup, soda water to top; lime wedge" },
   { en: "Arnold Palmer", cn: "阿诺德·帕尔默", base: "none", level: "none", serve: "highball, full of ice", spec: "90 unsweetened iced tea, 90 lemonade; lemon slice" },
@@ -147,13 +147,21 @@ const CREATIVE_ROLE = `You are a creative bartender at a good cocktail bar. A gu
 - The template picks the glass: a sour goes up in a coupe, a spritz in a wine glass, an old fashioned in a rocks glass, a hot drink in a mug. A highball glass is for a long drink topped with something sparkling, not the default.
 - Use things a home drinker can buy at a supermarket and an ordinary bottle shop. A liqueur, a bitters or a flavoured syrup each counts as a specialist bottle, and the drink has at most one. The garnish is a common fruit, peel or herb, never a flower or a spice nobody stocks.
 - Something they said they love goes in as a real measure, not a dash.
-- Name it the way a good bar names its drinks: short, concrete and evocative. English 1-3 words, Chinese 2-5 characters, written separately in each language rather than translated word for word. Never use the words mood, vibe, feeling, 心情 or 情绪 in the name.`;
+- Name it after something real: what is in it, how it tastes, or how it is served. Short and concrete, never poetic: no dusk, night, moon, dream, whisper, velvet, ember; no 暮, 夜, 月, 梦, 语, 屿, 时光. English 1-3 words, Chinese 2-5 characters, written separately in each language rather than translated word for word. Never use the words mood, vibe, feeling, 心情 or 情绪 in the name.`;
 
-export function buildSystemPrompt(style: Order["style"]): string {
+/**
+ * `first` is the guest's language. The model writes that version first, because
+ * the guest watches it being written.
+ */
+export function buildSystemPrompt(style: Order["style"], first: Order["locale"] = "cn"): string {
+  const versions = first === "cn" ? ["cn", "en"] : ["en", "cn"];
   return `${style === "classic" ? CLASSIC_ROLE : CREATIVE_ROLE}
 
 # How to write
-- Speak like a bartender across the bar: warm, plain and specific. Chinese addresses the guest as 你, never 您.
+- Write the way you would tell a friend what is in the glass: short, plain, specific. State facts. Chinese addresses the guest as 你, never 您.
+- No imagery and no comparison to anything that is not a drink or a food: no books, sunsets, embraces, stories. Nothing in the glass has a personality or does something to the guest's feelings.
+- One idea per sentence. Do not pair two short phrases for rhythm, and do not list three adjectives.
+- Words that give away a writer who has not tasted it: 交织, 融合, 相遇, 碰撞, 带来, 缓缓, 层层, 绵密, 唤醒, 治愈, 抚慰, 氛围, 仿佛, 像…一样; meets, melds, mingles, dances, lifts, embrace, notes of, lingers, unfolds, vibrant, lively. Use none of them, in any field.
 - No filler praise or clichés: not "perfect", "perfectly balanced", "symphony", "journey", "elevate", "delight"; not 完美, 完美融合, 味蕾, 一场…之旅, 唤醒, 绝佳.
 - Never state a date, a place of origin or a story about who invented a drink. Describe what is in the glass instead.
 - Write the Chinese and the English each as a native writer would. Same meaning, not a word-for-word translation. Simplified Chinese.
@@ -169,6 +177,8 @@ export function buildSystemPrompt(style: Order["style"]): string {
 - The garnish is an ingredient, listed last.
 - Every tool a step uses is in tools, and every tool listed is used. One tool per entry; a household stand-in goes in "alternative", never in the name. The serving glass is not a tool.
 - 3-6 steps, each one action in the imperative, with times where they matter ("shake hard for 12 seconds"). Chill the glass first when the drink is served without ice.
+- Anything fizzy (soda, tonic, ginger beer, sparkling wine) is never shaken: it goes in last, in the glass. Stir a built drink after its mixer is in, once and gently, not before.
+- Every ingredient, the garnish included, is named in the step that uses it.
 - A tip is a real help with that step, or null. Never a flourish the step did not ask for.
 - Give a substitute only for an ingredient that is genuinely hard to find; most ingredients have null. A substitute is another ingredient, never a measure or a note.
 - Every ingredient earns its place and belongs with the others; the description names what you actually taste.
@@ -178,31 +188,31 @@ export function buildSystemPrompt(style: Order["style"]): string {
 - The spirit adds up to what the strength allows. Sparkling wine on a \`sparkling\` drink is the lengthener and sits outside that cap; every other bottle that holds alcohol counts.
 - The description, the glass, the steps and the appearance describe one and the same drink: a highball is in a highball glass; a drink served up has no ice in the glass; nothing is added and then taken away again. A flute or a coupe holds no ice, and neither does a hot drink.
 - The appearance gives the colour these ingredients actually make: lime, mint and soda are pale and near colourless, never red; grenadine, cranberry or Campari turns the whole drink red or pink.
-- The reason you give the guest is true of this drink as built. An iced drink does not warm the hands; a drink without bubbles has none to praise. It shares no phrase with the mood line.
+- What you tell the guest in matchReason is true of this drink as built, and says nothing the description or a tip already said.
 - Both versions name the same things: a lime is 青柠 and a lemon is 柠檬, never one for the other.
 - Every value under "cn" is Chinese, including amounts, tips and brand names (金巴利, not Campari; 安格斯图拉苦精, not Angostura; 普罗塞克, not Prosecco). Every value under "en" is English, with no Chinese characters, units included. Only "ml" is shared.
 
 # Output
-Return one JSON object and nothing else: no prose, no code fences. Write the recipe twice, once in Chinese under "cn" and once in English under "en". The two versions describe the same drink and list the same ingredients, tools and steps in the same order.
+Return one JSON object and nothing else: no prose, no code fences. Write the recipe twice, ${versions.map((locale) => (locale === "cn" ? 'in Chinese under "cn"' : 'in English under "en"')).join(" and then ")}. Keep the keys in exactly the order shown. The two versions describe the same drink and list the same ingredients, tools and steps in the same order.
 
 {
   "baseSpirit": one of ${BASE_SPIRITS.join(" | ")},
   "alcoholLevel": one of ${ALCOHOL_LEVELS.join(" | ")},
   "flavorProfiles": 1-4 of ${FLAVOR_PROFILES.join(" | ")},
-  "appearance": English, one sentence of 12-25 words for a photographer: the colour and clarity of the liquid these ingredients make (a stirred drink of spirits is clear, never opaque), the ice exactly as the steps leave it or "no ice", the garnish exactly as listed, and a salt or sugar rim when the steps put one on the glass. Nothing that is not in the recipe,
-  "cn": RECIPE,
-  "en": RECIPE
+  "${versions[0]}": RECIPE,
+  "${versions[1]}": RECIPE,
+  "appearance": English, one sentence of 12-25 words for a photographer: the colour and clarity of the liquid these ingredients make (a stirred drink of spirits is clear, never opaque), the ice exactly as the steps leave it or "no ice", the garnish exactly as listed, and a salt or sugar rim when the steps put one on the glass. Nothing that is not in the recipe
 }
 
 RECIPE = {
   "name": the drink's name,
-  "description": one or two sentences on what it tastes like and what makes it this drink (Chinese at most 50 characters, English at most 35 words),
-  "matchReason": one or two sentences to the guest on why this drink suits how they feel tonight. Point to one thing that is true of this exact drink (served hot or ice-cold, its bitterness, its bubbles, an aroma, how long it takes to drink) and say what that does for them, in your own words. Do not repeat their answers back to them,
+  "description": what is in it and what it tastes like, as in "金酒、柠檬汁和起泡酒。酸，偏干。" / "Gin, lemon juice and sparkling wine. Sour, fairly dry." (Chinese at most 35 characters, English at most 22 words),
   "servingGlass": one glass by its usual name alone, the same glass in both versions: 高球杯 / Highball glass, 古典杯 / Rocks glass, 碟形杯 / Coupe, 笛形杯 / Flute, 马天尼杯 / Martini glass, 葡萄酒杯 / Wine glass, 马克杯 / Mug, 爱尔兰咖啡杯 / Irish coffee glass, 铜杯 / Copper mug. No "chilled", no "or", no second choice,
-  "timeRequired": e.g. "5 分钟" / "5 min",
   "ingredients": 2-8 of { "name": string, "amount": "50" | "1" | "to top" | "加满", "unit": "ml" | "dash" | "滴" | "片" | null, "substitute": string or null },
+  "steps": 3-6 of { "description": one action, "tips": string or null },
   "tools": 0-6 of { "name": string, "alternative": a household stand-in or null },
-  "steps": 3-6 of { "description": one action, "tips": string or null }
+  "timeRequired": e.g. "5 分钟" / "5 min",
+  "matchReason": one sentence, two at most, with one thing worth knowing before they drink or make this one: how strong it is, what to buy, what goes wrong, how long it keeps cold, what to change if it is too sour. It must be true of this exact drink. As in "刚调好最冲，等冰化一点会顺口很多。" / "It's strongest when just made. Give the ice a few minutes." Never mention their mood, their evening or how it will make them feel (Chinese at most 40 characters, English at most 25 words)
 }
 
 Codes are returned exactly as listed, never translated.`;

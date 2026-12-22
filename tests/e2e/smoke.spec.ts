@@ -3,24 +3,26 @@ import { expect, test } from "@playwright/test";
 import postgres from "postgres";
 import { sampleRecipe } from "../fixtures/recipe";
 
-test("redirects to a locale and carries the mood into the questionnaire", async ({ page }) => {
+test("redirects to a locale and carries the mood into the order", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveURL(/\/(cn|en)$/);
 
   await page.goto("/en");
-  await expect(page.getByRole("heading", { level: 1, name: /Tell us the mood/ })).toBeVisible();
-  await page.getByRole("button", { name: "Quiet night" }).click();
-  await page.getByRole("link", { name: /Shake one for Quiet night/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "What's the mood tonight?" })).toBeAttached();
+  await page.getByRole("button", { name: "Quiet", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Quiet", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await page.locator("#main").getByRole("link", { name: "Make a drink" }).click();
 
   await expect(page).toHaveURL(/\/en\/questions\?mood=reflect/);
-  await expect(page.getByRole("heading", { name: "How strong?" })).toBeVisible();
-  await page.getByRole("button", { name: /Back/ }).click();
-  await expect(page.getByRole("radio", { name: /Quiet night/ })).toBeChecked();
+  await expect(page.getByRole("radio", { name: "Quiet", exact: true })).toBeChecked();
+  // The usual answers are picked already, so the order can go as it is.
+  await expect(page.getByRole("radio", { name: "Light", exact: true })).toBeChecked();
+  await expect(page.getByRole("button", { name: "Order", exact: true })).toBeEnabled();
 });
 
 test("menu lists the seeded drinks and opens a detail page", async ({ page }) => {
   await page.goto("/en/gallery");
-  await expect(page.getByRole("heading", { level: 1, name: "The Menu" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "The menu" })).toBeVisible();
   await page.getByRole("link", { name: /Boulevardier/ }).first().click();
   await expect(page).toHaveURL(/\/en\/cocktail\/boulevardier$/);
   await expect(page.getByRole("heading", { level: 1, name: "Boulevardier" })).toBeVisible();
@@ -32,17 +34,16 @@ test("a private drink without its token explains itself", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "We can't find this drink" })).toBeVisible();
 });
 
-test("a refresh part-way through the questionnaire keeps the answers", async ({ page }) => {
+test("a refresh part-way through the order keeps the answers", async ({ page }) => {
   await page.goto("/en/questions?mood=reflect");
-  await expect(page.getByRole("button", { name: "Next", exact: true })).toBeDisabled();
-  await page.getByText("Strong", { exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Your home bar" })).toBeVisible();
-  await expect(page.getByText("Pick your skill to continue.")).toBeVisible();
+  await page.getByRole("radio", { name: "Strong", exact: true }).check();
+  await page.getByRole("radio", { name: "Celebrate", exact: true }).check();
+  await page.locator("#notes").fill("no mint");
 
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Your home bar" })).toBeVisible();
-  await page.getByRole("button", { name: /Back/ }).click();
-  await expect(page.getByRole("radio", { name: /Strong/ })).toBeChecked();
+  await expect(page.getByRole("radio", { name: "Strong", exact: true })).toBeChecked();
+  await expect(page.getByRole("radio", { name: "Celebrate", exact: true })).toBeChecked();
+  await expect(page.locator("#notes")).toHaveValue("no mint");
 });
 
 test("a private drink goes on the menu once photographed, and comes off again", async ({ page }) => {
@@ -73,14 +74,14 @@ test("a private drink goes on the menu once photographed, and comes off again", 
     await expect(page.getByRole("heading", { level: 1, name: "Boulevardier" })).toBeVisible();
     await expect(page.getByText("The photo didn't come out.")).toBeVisible();
     await expect(page.getByRole("button", { name: "Add to the public menu" })).toBeDisabled();
-    await expect(page.getByText("A drink goes on the menu once it has its photograph.")).toBeVisible();
+    await expect(page.getByText("It can go on the public menu once it has a photo.")).toBeVisible();
 
     await sql`
       update drinks set image_url = seed.image_url, thumbnail_url = seed.thumbnail_url
       from drinks seed where seed.id = 'seed-boulevardier' and drinks.id = ${id}`;
     await page.reload();
     await page.getByRole("button", { name: "Add to the public menu" }).click();
-    await expect(page.getByText("On the public menu.")).toBeVisible();
+    await expect(page.getByText("This drink is on the public menu.")).toBeVisible();
 
     // The seed already owns /cocktail/boulevardier, so this copy gets a suffixed address.
     const publicPath = await page.getByRole("link", { name: "View public page" }).getAttribute("href");
@@ -90,8 +91,8 @@ test("a private drink goes on the menu once photographed, and comes off again", 
     await page.getByRole("button", { name: "Take it off the menu" }).click();
     const withdraw = page.getByRole("dialog");
     await expect(withdraw.getByText("The public link stops working.")).toBeVisible();
-    await withdraw.getByRole("button", { name: "Keep it listed" }).click();
-    await expect(page.getByText("On the public menu.")).toBeVisible();
+    await withdraw.getByRole("button", { name: "Keep it there" }).click();
+    await expect(page.getByText("This drink is on the public menu.")).toBeVisible();
 
     await page.getByRole("button", { name: "Take it off the menu" }).click();
     await page.getByRole("button", { name: "Take it off", exact: true }).click();
@@ -165,6 +166,8 @@ test("exporting a backup downloads the drinks this browser holds", async ({ page
   await page.addInitScript((item) => localStorage.setItem("moodshaker:drinks", JSON.stringify([item])), saved);
 
   await page.goto("/en");
+  await page.getByRole("button", { name: /^My Bar/ }).click();
+  await page.getByRole("tab", { name: /Poured/ }).click();
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export backup" }).click();
   const file = await download;
@@ -185,7 +188,7 @@ test("menu filters combine, and each link keeps the others", async ({ page }) =>
   const total = await tiles.count();
   expect(total).toBeGreaterThan(0);
 
-  await page.getByRole("button", { name: "Refine" }).click();
+  await page.getByText("More filters").click();
   await page.getByRole("navigation", { name: "Strength" }).getByRole("link", { name: "Light", exact: true }).click();
   await expect(page).toHaveURL(/alcohol=low/);
   await expect.poll(() => tiles.count()).toBeLessThan(total);
@@ -194,7 +197,7 @@ test("menu filters combine, and each link keeps the others", async ({ page }) =>
   await expect(page).toHaveURL(/alcohol=low/);
   await expect(page).toHaveURL(/flavor=bitter/);
 
-  await page.getByRole("navigation", { name: "Mood" }).getByRole("link", { name: "Quiet night", exact: true }).click();
+  await page.getByRole("navigation", { name: "By mood" }).getByRole("link", { name: "Quiet", exact: true }).click();
   await expect(page).toHaveURL(/mood=reflect/);
   await expect(page).toHaveURL(/alcohol=low/);
   await expect(page).toHaveURL(/flavor=bitter/);
@@ -206,19 +209,17 @@ test("menu filters combine, and each link keeps the others", async ({ page }) =>
   await expect(page).toHaveURL(/flavor=bitter/);
 });
 
-test("shake another brings the last order back whole, on its final question", async ({ page }) => {
+test("shake another brings the last order back whole", async ({ page }) => {
   const last = { mood: "reflect", strength: "strong", spirits: ["whiskey"], skill: "beginner", style: "creative", notes: "no mint" };
   await page.addInitScript((order) => localStorage.setItem("moodshaker:last-order", JSON.stringify(order)), last);
 
   await page.goto("/en/questions?again=1");
-  await expect(page.getByRole("heading", { name: "Last one: classic or new?" })).toBeVisible();
-  await expect(page.getByRole("radio", { name: /Creative/ })).toBeChecked();
+  await expect(page.getByText("Filled in from your last order.")).toBeVisible();
+  for (const name of ["Quiet", "Strong", "Beginner", "New"]) {
+    await expect(page.getByRole("radio", { name, exact: true })).toBeChecked();
+  }
+  await expect(page.getByRole("checkbox", { name: "Whiskey" })).toBeChecked();
   await expect(page.locator("#notes")).toHaveValue("no mint");
-
-  // The earlier answers sit above the controls, and each leads back to its question.
-  await page.getByRole("button", { name: "Quiet night" }).click();
-  await expect(page.getByRole("heading", { name: "How's tonight?" })).toBeVisible();
-  await expect(page.getByRole("radio", { name: /Quiet night/ })).toBeChecked();
 });
 
 test("a public drink page copies its own address", async ({ page, context }) => {
@@ -227,12 +228,9 @@ test("a public drink page copies its own address", async ({ page, context }) => 
   await expect(page.getByRole("heading", { level: 1, name: "Boulevardier" })).toBeVisible();
 
   await page.getByRole("button", { name: "Copy link" }).click();
-  await expect(page.getByRole("button", { name: "Link copied" })).toBeVisible();
+  await expect(page.getByText("Link copied", { exact: true }).first()).toBeVisible();
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   expect(new URL(copied).pathname).toBe("/en/cocktail/boulevardier");
-
-  // The confirmation lets go and the button returns to its label.
-  await expect(page.getByRole("button", { name: "Copy link" })).toBeVisible();
 });
 
 test("ingredients can be ticked off while pouring, and the ticks stay in the page", async ({ page }) => {
@@ -272,14 +270,9 @@ test("a sent order is kept as answers only, never with a key", async ({ page }) 
   );
 
   await page.goto("/en/questions?mood=reflect");
-  await page.getByText("Strong", { exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Your home bar" })).toBeVisible();
-  await page.getByText("Beginner", { exact: true }).click();
-  await page.getByRole("button", { name: "Next", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Last one: classic or new?" })).toBeVisible();
-  await page.getByText("Classic", { exact: true }).click();
+  await page.getByRole("radio", { name: "Strong", exact: true }).check();
   await page.locator("#notes").fill("no mint");
-  await page.getByRole("button", { name: /Ask the bartender/ }).click();
+  await page.getByRole("button", { name: "Order", exact: true }).click();
   await page.waitForURL(/\/en\/drink\//);
 
   const stored = await page.evaluate(() => localStorage.getItem("moodshaker:last-order"));
@@ -304,7 +297,8 @@ test("a pour whose stream drops is picked up on its page once it lands", async (
       headers: { "Content-Type": "text/event-stream; charset=utf-8" },
       body:
         `event: accepted\ndata: ${JSON.stringify({ id, editToken })}\n\n` +
-        `event: stage\ndata: ${JSON.stringify({ stage: "drafting", attempt: 1, elapsedMs: 5 })}\n\n`,
+        `event: stage\ndata: ${JSON.stringify({ stage: "drafting", attempt: 1, elapsedMs: 5 })}\n\n` +
+        `event: partial\ndata: ${JSON.stringify({ field: "name", value: "Dusk Gin & Tonic" })}\n\n`,
     }),
   );
   // The first reads (the claim, then a poll) find it still being made; then the drink is in.
@@ -334,17 +328,14 @@ test("a pour whose stream drops is picked up on its page once it lands", async (
   );
 
   await page.goto("/en/questions?mood=reflect");
-  await page.getByText("Strong", { exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Your home bar" })).toBeVisible();
-  await page.getByText("Beginner", { exact: true }).click();
-  await page.getByRole("button", { name: "Next", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Last one: classic or new?" })).toBeVisible();
-  await page.getByText("Classic", { exact: true }).click();
-  await page.getByRole("button", { name: /Ask the bartender/ }).click();
+  await page.getByRole("radio", { name: "Strong", exact: true }).check();
+  await page.getByRole("button", { name: "Order", exact: true }).click();
 
   await page.waitForURL(new RegExp(`/en/drink/${id}$`));
-  await expect(page.getByText(/^Still shaking\./)).toBeVisible();
-  await expect(page.getByRole("heading", { level: 1, name: "Dusk Gin & Tonic" })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("Still being made").first()).toBeVisible();
+  // The name written before the drop stays up while the page waits for the rest.
+  await expect(page.getByRole("heading", { level: 1, name: "Dusk Gin & Tonic" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Step by step" })).toBeVisible({ timeout: 15_000 });
   expect(reads).toBeGreaterThanOrEqual(3);
   expect(page.url()).not.toContain(editToken);
 
@@ -352,14 +343,12 @@ test("a pour whose stream drops is picked up on its page once it lands", async (
   expect(saved[0]).toMatchObject({ id, editToken, name: { en: "Dusk Gin & Tonic" } });
 });
 
-test("riff on this carries a published cocktail into the questionnaire", async ({ page }) => {
+test("a published drink can be the inspiration for a new one", async ({ page }) => {
   await page.goto("/en/cocktail/boulevardier");
-  await expect(page.getByRole("heading", { level: 1, name: "Boulevardier" })).toBeVisible();
-
-  await page.getByRole("link", { name: "Riff on this drink" }).click();
+  await page.getByRole("link", { name: "Make one to my taste" }).click();
   await expect(page).toHaveURL(/\/en\/questions\?remix=boulevardier$/);
-  await expect(page.getByText("Riffing on Boulevardier")).toBeVisible();
-  await expect(page.getByRole("radio", { name: /Creative/ })).toBeChecked();
+  await expect(page.getByText("A new drink inspired by Boulevardier.")).toBeVisible();
+  await expect(page.getByRole("radio", { name: "New", exact: true })).toBeChecked();
   await expect(page.locator("#notes")).toHaveValue(/Inspired by Boulevardier/);
 });
 
@@ -378,28 +367,64 @@ test("gallery and catalog API support ingredient search and pantry insights", as
   expect(JSON.stringify(body)).not.toMatch(/editToken/i);
 });
 
-test("detail sheet pantry status, volume scaling, star rating, and single-portal My Bar drawer", async ({ page }) => {
+test("shelf status, servings, rating and My Bar work together on a recipe", async ({ page }) => {
   await page.goto("/en/cocktail/boulevardier");
-  await expect(page.getByText(/Calls for Whiskey/)).toBeVisible();
-  await page.getByRole("button", { name: "I have this" }).click();
-  await expect(page.getByText(/Whiskey is in your pantry/)).toBeVisible();
+  await expect(page.getByText("You need a bottle of whiskey.")).toBeVisible();
+  await page.getByRole("button", { name: "I have one" }).click();
+  await expect(page.getByText(/You have the whiskey/)).toBeVisible();
 
-  // Star rating persists in local tasting log.
-  await page.getByRole("button", { name: "Personal rating: 5/5" }).click();
-  await expect(page.getByRole("button", { name: "Personal rating: 5/5" })).toHaveAttribute("aria-pressed", "true");
+  const five = page.getByRole("button", { name: "5 out of 5" });
+  await five.click();
+  await expect(five).toHaveAttribute("aria-pressed", "true");
 
-  // Volume scales when switching to 2x.
-  const oneServe = page.getByText(/~\d+ ml/);
-  await expect(oneServe).toBeVisible();
-  const initialVol = await oneServe.textContent();
-  await page.getByRole("tab", { name: "2×" }).click();
-  await expect(oneServe).not.toHaveText(initialVol!);
+  const volume = page.getByText(/^About \d+ ml/);
+  const one = await volume.textContent();
+  await page.getByText("×2", { exact: true }).click();
+  await expect(volume).not.toHaveText(one!);
 
-  // Opening My Bar opens exactly one sheet portal (no duplicate sheet portals).
-  await page.getByRole("button", { name: "My Bar" }).first().click();
-  await expect(page.getByRole("dialog", { name: "Your Private Bar" })).toHaveCount(1);
-  await page.getByRole("tab", { name: /Home Pantry/ }).click();
-  await expect(page.getByText("NEXT BOTTLE TO STOCK")).toBeVisible();
+  await page.getByRole("button", { name: /^My Bar/ }).click();
+  const bar = page.getByRole("dialog", { name: "My Bar" });
+  await expect(bar).toHaveCount(1);
+  await bar.getByRole("tab", { name: /Shelf/ }).click();
+  await expect(bar.getByRole("checkbox", { name: "Whiskey" })).toBeChecked();
+  await expect(bar.getByRole("button", { name: "Add to shelf" })).toBeVisible();
+});
+
+test("guided mixing puts the amounts beside the step and moves with the keyboard", async ({ page }) => {
+  await page.goto("/en/cocktail/boulevardier");
+  await page.getByRole("button", { name: "Step by step" }).click();
+  const guide = page.getByRole("dialog");
+  await expect(guide.getByText("Step 1 of 4")).toBeVisible();
+  // Step one of this drink pours all three bottles.
+  await expect(guide.getByRole("listitem").filter({ hasText: "Campari" })).toBeVisible();
+  await page.keyboard.press("ArrowRight");
+  await expect(guide.getByText("Step 2 of 4")).toBeVisible();
+  await page.keyboard.press("ArrowLeft");
+  await expect(guide.getByText("Step 1 of 4")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(guide).toHaveCount(0);
+});
+
+test("a failed pour keeps the answers and can be sent again", async ({ page }) => {
+  await page.route("**/api/drinks", (route) =>
+    route.fulfill({ status: 429, json: { ok: false, error: { code: "RATE_LIMITED" } } }),
+  );
+  await page.goto("/en/questions?mood=spark");
+  await page.locator("#notes").fill("no mint");
+  await page.getByRole("button", { name: "Order", exact: true }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Too many orders" })).toBeVisible();
+  await expect(page.locator("#notes")).toHaveValue("no mint");
+  await expect(page.getByRole("button", { name: "Order", exact: true })).toBeEnabled();
+});
+
+test("no page scrolls sideways on a small phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  for (const path of ["", "/questions", "/gallery", "/cocktail/hot-toddy", "/drink/doesnotexist"]) {
+    for (const locale of ["cn", "en"]) {
+      await page.goto(`/${locale}${path}`);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), `${locale}${path}`).toBeLessThanOrEqual(320);
+    }
+  }
 });
 
 test("deleting a private drink from My Bar removes it from Postgres and keeps token out of URLs", async ({ page }) => {
@@ -423,11 +448,13 @@ test("deleting a private drink from My Bar removes it from Postgres and keeps to
     );
 
     await page.goto("/en");
-    await page.getByRole("button", { name: "My Bar" }).first().click();
-    await expect(page.getByRole("link", { name: /Delete Test Drink/ })).toBeVisible();
-    await page.getByRole("button", { name: "Delete private drink" }).click();
-    await page.getByRole("button", { name: "Delete", exact: true }).click();
-    await expect(page.getByRole("link", { name: /Delete Test Drink/ })).toHaveCount(0);
+    await page.getByRole("button", { name: /^My Bar/ }).click();
+    const bar = page.getByRole("dialog", { name: "My Bar" });
+    await bar.getByRole("tab", { name: /Poured/ }).click();
+    await expect(bar.getByRole("link", { name: /Delete Test Drink/ })).toBeVisible();
+    await bar.getByRole("button", { name: "Delete Delete Test Drink" }).click();
+    await bar.getByRole("button", { name: "Delete", exact: true }).click();
+    await expect(bar.getByRole("link", { name: /Delete Test Drink/ })).toHaveCount(0);
 
     const remaining = await sql`select id from drinks where id = ${id}`;
     expect(remaining).toHaveLength(0);

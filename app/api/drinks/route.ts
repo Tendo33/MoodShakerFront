@@ -8,33 +8,13 @@ import {
   fail,
   getClientIp,
   isSameOrigin,
-  ok,
   rateLimitHeaders,
   readJson,
 } from "@/lib/http";
 import { logger } from "@/lib/log";
-import { startPour, type PourErrorCode, type PourEvent } from "@/lib/pour-job";
+import { answerPour, streamPour } from "@/lib/pour-response";
 
 export const dynamic = "force-dynamic";
-
-const HEARTBEAT_MS = 10_000;
-/**
- * After a streaming client disconnects, how long its first read-back has to
- * arrive. The browser claims the pour as soon as `accepted` lands; a pour still
- * unclaimed after this never reached anyone and is cancelled.
- */
-const CLAIM_GRACE_MS = 5_000;
-const encoder = new TextEncoder();
-
-function formatSseEvent(event: string, data: unknown): Uint8Array {
-  return encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
-}
-
-const FAILURE_STATUS: Record<PourErrorCode, number> = {
-  PROVIDER_FAILED: 502,
-  RECIPE_INVALID: 502,
-  INTERNAL: 500,
-};
 
 async function resolveRemix(
   order: Order,
@@ -77,8 +57,9 @@ async function resolveRemix(
  * `POST /api/drinks/[id]`. The edit token is returned once, here, and never
  * again: in the `accepted` frame when streaming, in the JSON body otherwise.
  *
- * `Accept: text/event-stream` gets POST-SSE with live stage telemetry and
- * keepalive heartbeats; anything else waits for the outcome as JSON.
+ * `Accept: text/event-stream` gets POST-SSE with live stage telemetry, the
+ * recipe piece by piece as it is written (`partial`, provisional) and keepalive
+ * heartbeats; anything else waits for the outcome as JSON.
  *
  * A pour whose key never reached a browser is cancelled instead of being made
  * for nobody: on a JSON request that disconnects (the key would only have come
@@ -112,113 +93,13 @@ export async function POST(request: Request) {
 
   const wantsStream = (request.headers.get("accept") ?? "").includes("text/event-stream");
 
-  if (!wantsStream) {
-    const run = startPour(job);
-    after(() => run.settled);
-    const onAbort = () => {
-      void cancelUnclaimedPour(id).then((cancelledRow) => cancelledRow && run.cancel(), () => undefined);
-    };
-    if (request.signal.aborted) onAbort();
-    else request.signal.addEventListener("abort", onAbort, { once: true });
-    const outcome = await run.done;
-    request.signal.removeEventListener("abort", onAbort);
-    if (!outcome.ok) {
-      if (outcome.code === "CANCELLED") return new Response(null, { status: 499 });
-      return fail(outcome.code, FAILURE_STATUS[outcome.code], requestId, headers);
-    }
-    return ok({ drink: outcome.drink, editToken }, { headers, requestId });
-  }
-
-  let controller!: ReadableStreamDefaultController<Uint8Array>;
-  let closed = false;
-  let finished = false;
-  let heartbeat: ReturnType<typeof setInterval> | null = null;
-  let run: ReturnType<typeof startPour> | null = null;
-
-  /** The client went away mid-pour. Keep the pour only if the browser has claimed it. */
-  let disconnectHandled = false;
-  const onDisconnect = () => {
-    if (finished || disconnectHandled) return;
-    disconnectHandled = true;
-    setTimeout(() => {
-      if (finished) return;
-      void cancelUnclaimedPour(id).then(
-        (cancelledRow) => {
-          if (cancelledRow) run?.cancel();
-        },
-        (error: unknown) => log.warn("Could not check the pour's claim", { error }),
-      );
-    }, CLAIM_GRACE_MS);
+  const delivery = {
+    requestId,
+    editToken,
+    headers,
+    signal: request.signal,
+    cancelUnclaimed: () => cancelUnclaimedPour(id),
+    defer: (settled: Promise<void>) => after(() => settled),
   };
-
-  const close = () => {
-    if (heartbeat) clearInterval(heartbeat);
-    heartbeat = null;
-    if (closed) return;
-    closed = true;
-    try {
-      controller.close();
-    } catch {
-      // Already closed by the client.
-    }
-  };
-  const write = (chunk: Uint8Array) => {
-    if (closed) return;
-    try {
-      controller.enqueue(chunk);
-    } catch {
-      // The client left. A claimed pour carries on; only the telemetry stops.
-      closed = true;
-      if (heartbeat) clearInterval(heartbeat);
-      heartbeat = null;
-      onDisconnect();
-    }
-  };
-  const push = (event: string, data: unknown) => write(formatSseEvent(event, data));
-
-  const stream = new ReadableStream<Uint8Array>({
-    start(c) {
-      controller = c;
-    },
-    cancel() {
-      closed = true;
-      if (heartbeat) clearInterval(heartbeat);
-      heartbeat = null;
-      onDisconnect();
-    },
-  });
-  // The client may already be gone by now (aborted while the pour was being created); the listener would never fire.
-  if (request.signal.aborted) onDisconnect();
-  else request.signal.addEventListener("abort", onDisconnect, { once: true });
-
-  push("accepted", { id, editToken });
-  push("stage", { stage: "preparing", elapsedMs: 0 });
-  heartbeat = setInterval(() => write(encoder.encode(": ping\n\n")), HEARTBEAT_MS);
-
-  run = startPour(job, (event: PourEvent) => {
-    if (event.type === "stage") push("stage", { stage: event.stage, attempt: event.attempt, elapsedMs: event.elapsedMs });
-    // The token rides along again so clients from before `accepted` existed can still finish;
-    // it is the same single response that already carried it.
-    else if (event.type === "complete") push("complete", { drink: event.drink, editToken, durationMs: event.durationMs });
-    else push("error", { code: event.code });
-  });
-  const started = run;
-  after(() => started.settled);
-  void started.done.finally(() => {
-    finished = true;
-    request.signal.removeEventListener("abort", onDisconnect);
-    close();
-  });
-
-  return new Response(stream, {
-    status: 200,
-    headers: {
-      ...headers,
-      "Content-Type": "text/event-stream; charset=utf-8",
-      "Cache-Control": "no-cache, no-transform",
-      Connection: "keep-alive",
-      "X-Accel-Buffering": "no",
-      "X-Request-Id": requestId,
-    },
-  });
+  return wantsStream ? streamPour(job, delivery) : answerPour(job, delivery);
 }

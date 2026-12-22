@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { headers } from "next/headers";
-import { EmptyState } from "@/components/EmptyState";
+import { Notice } from "@/components/Notice";
 import { menuSuggestions } from "@/lib/summaries";
 import { SiteFooter, SiteHeader } from "@/components/SiteChrome";
 import { getDictionary } from "@/lib/dictionaries";
 import { DEFAULT_LOCALE, isLocale, localizePath } from "@/lib/i18n";
-import { Button } from "@/components/action-button";
+import { Button } from "@/components/ui/button";
 
 /**
  * Rendered for any unmatched URL. It sits outside `[lang]`, so it draws its own
@@ -20,7 +20,7 @@ export default async function NotFound() {
     <>
       <SiteHeader locale={locale} dict={dict} />
       <main id="main">
-        <EmptyState
+        <Notice
           title={dict.notFound.title}
           body={dict.notFound.body}
           suggestionsTitle={dict.drink.fromMenu}
@@ -29,7 +29,7 @@ export default async function NotFound() {
           <Button render={<Link href={localizePath("/", locale)} />}>
             {dict.notFound.home}
           </Button>
-        </EmptyState>
+        </Notice>
       </main>
       <SiteFooter locale={locale} dict={dict} />
     </>
