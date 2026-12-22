@@ -169,7 +169,8 @@
 
   /* A choice drawn as a block of the room's own colour, and inked when taken. */
   .choice { position: relative; display: block; }
-  .choice input { position: absolute; inset: 0; margin: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+  /* On top even while the label is pressed: its scale would otherwise lift it over the input mid-click. */
+  .choice input { position: absolute; inset: 0; z-index: 1; margin: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
   .choice span {
     display: flex;
     align-items: center;
