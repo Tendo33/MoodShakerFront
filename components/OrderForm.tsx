@@ -322,14 +322,17 @@ function Choices<T extends string>({
 }) {
   return (
     <Row label={label}>
-      <div className="flex flex-wrap items-center gap-2">
-        {codes.map((code) => (
-          <label key={code} className="choice">
-            <input type="radio" name={name} value={code} checked={value === code} onChange={() => onChange(code)} />
-            <span>{options[code].label}</span>
-          </label>
-        ))}
-        {options[value].note && <p className="max-[760px]:w-full lg:ms-2">{options[value].note}</p>}
+      {/* Each part brings its own room on the left and the line takes it back, so a note that wraps starts at the edge. */}
+      <div className="-ms-4 flex flex-wrap items-center gap-y-2">
+        <div className="ms-4 flex flex-wrap gap-2">
+          {codes.map((code) => (
+            <label key={code} className="choice">
+              <input type="radio" name={name} value={code} checked={value === code} onChange={() => onChange(code)} />
+              <span>{options[code].label}</span>
+            </label>
+          ))}
+        </div>
+        {options[value].note && <p className="ms-4">{options[value].note}</p>}
       </div>
     </Row>
   );

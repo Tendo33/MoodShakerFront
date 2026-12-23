@@ -223,8 +223,10 @@
   .side {
     /* Where it already stands: any other value and it would slide a little, then stop. */
     position: sticky;
-    top: 96px;
-    /* The photographs are no taller than this; beyond it they only blur. */
+    --drop: max(0px, (100svh - 1040px) / 2);
+    top: calc(96px + var(--drop));
+    margin-top: var(--drop);
+    /* The photographs are no taller than this; beyond it they only blur. A taller window centres them. */
     height: min(100svh - 140px, 900px);
     min-width: 0;
   }
@@ -279,7 +281,7 @@
     user-select: none;
   }
   .stage-word span { translate: 0 -3%; }
-  .stage-glass { position: relative; height: min(70svh, 62vw); max-height: 100%; width: min(40vw, 560px); }
+  .stage-glass { position: relative; height: min(70svh, 62vw); max-height: min(100%, 900px); width: min(40vw, 560px); }
   /* English keeps its word whole, as wide as the screen. The glass stands in front and covers only
      the feet of the letters: a word is still read from its upper half. 0.56 is Gloock's average letter. */
   .stage:lang(en) { --word: min(calc((100vw - 2 * var(--pad)) / var(--letters) / 0.56), 66svh); }
@@ -529,7 +531,7 @@
     body { --mood-pad: 6px; }
     body:lang(en) { --mood-pad: 10px; }
     .split { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 72px 18px 40px; }
-    .side { position: relative; top: 0; height: 34svh; }
+    .side { position: relative; top: 0; margin-top: 0; height: 34svh; }
     .ticket { margin-inline: -8px; padding: 24px 20px; }
     .choice span { padding-inline: 12px; }
     .mood-word { font-size: var(--text-lg); }
