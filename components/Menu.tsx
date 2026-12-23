@@ -8,6 +8,7 @@ import { Segment } from "@/components/Segment";
 import { ShelfGlass } from "@/components/ShelfGlass";
 import { SurpriseMe } from "@/components/SurpriseMe";
 import { Button } from "@/components/ui/button";
+import { menuSearch } from "@/components/ui/field";
 import { assessRecipePantry, canMakeWithPantry, openMyBarDrawer, usePantry } from "@/lib/bar-store";
 import { fetchCatalog, matchesQuery, type CatalogPage } from "@/lib/catalog-client";
 import { format, type Dictionary } from "@/lib/dictionaries";
@@ -150,7 +151,7 @@ export function Menu({
             onKeyDown={(event) => {
               if (event.key === "Escape") setQuery("");
             }}
-            className="min-h-11 w-full min-w-0 rounded-sm px-1 text-base placeholder:text-note focus-visible:outline-offset-0 [&::-webkit-search-cancel-button]:hidden"
+            className={menuSearch}
           />
           {query && (
             <Button size="icon" variant="ghost" aria-label={t.clearSearch} onClick={() => { setQuery(""); input.current?.focus(); }}>

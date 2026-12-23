@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { ChevronDown } from "lucide-react";
 import { Menu } from "@/components/Menu";
+import { MoreFilters } from "@/components/MoreFilters";
+import { FilterLink } from "@/components/ui/filter-link";
 import { listPublishedDrinks } from "@/lib/db/drinks";
 import { getDictionary } from "@/lib/dictionaries";
 import {
@@ -77,30 +78,18 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
         ))}
       </nav>
 
-      <details className="group mt-3" open={finerChosen.length > 0}>
-        <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 font-semibold [&::-webkit-details-marker]:hidden">
-          <ChevronDown className="-ms-1 size-5 transition-transform duration-(--dur-feedback) group-open:rotate-180" aria-hidden />
-          {t.more}
-          {finerChosen.length > 0 && (locale === "cn" ? `：${finerChosen.join("、")}` : `: ${finerChosen.join(", ")}`)}
-        </summary>
+      <MoreFilters label={t.more} chosen={finerChosen.length > 0 ? (locale === "cn" ? `：${finerChosen.join("、")}` : `: ${finerChosen.join(", ")}`) : ""}>
         {finer.map((axis) => (
           <nav key={axis.label} aria-label={axis.label} className="grid grid-cols-[6em_minmax(0,1fr)] items-start border-t border-rule py-1.5 max-[760px]:grid-cols-1">
             <span aria-hidden className="pt-2.5 font-semibold">{axis.label}</span>
             <div className="-mx-3 flex flex-wrap">
               {axis.items.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  aria-current={item.current || undefined}
-                  className="inline-flex min-h-11 items-center rounded-md px-3 transition-colors duration-(--dur-feedback) hover:bg-ink/10 aria-[current=true]:bg-ink aria-[current=true]:text-paper"
-                >
-                  {item.label}
-                </Link>
+                <FilterLink key={item.href} href={item.href} current={item.current}>{item.label}</FilterLink>
               ))}
             </div>
           </nav>
         ))}
-      </details>
+      </MoreFilters>
       {finerChosen.length > 0 && (
         <Link href={localizePath("/gallery", locale)} className="underlined inline-flex min-h-11 items-center">{t.reset}</Link>
       )}

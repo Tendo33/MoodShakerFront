@@ -3,8 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Search } from "lucide-react";
-import { SmallGlass } from "@/components/SmallGlass";
+import { SearchOption } from "@/components/rows";
 import { Dialog, DialogPopup, DialogTitle } from "@/components/ui/dialog";
+import { paletteSearch } from "@/components/ui/field";
 import { format, type Dictionary } from "@/lib/dictionaries";
 import { ALCOHOL_LEVELS, MOODS, STOCKABLE_SPIRITS, type Mood } from "@/lib/domain/vocabulary";
 import { localizePath, type Locale } from "@/lib/i18n";
@@ -119,22 +120,16 @@ export function SearchPalette({
   }
 
   const option = (entry: Entry, index: number) => (
-    <li
+    <SearchOption
       key={entry.id}
       id={`${listId}-${entry.id}`}
-      role="option"
-      aria-selected={index === current}
+      name={entry.label}
+      line={entry.line}
+      drink={entry.drink}
+      active={index === current}
       onPointerMove={() => setActive(index)}
       onClick={() => go(entry)}
-      className={cn("flex min-h-12 cursor-pointer items-center gap-4 rounded-md px-3 py-1.5", index === current && "bg-ink/10")}
-    >
-      {entry.drink && <SmallGlass src={entry.drink.imageUrl} mood={entry.drink.mood} />}
-      {/* A drink takes two lines beside its glass; a way to filter the menu takes one. */}
-      <span className={entry.drink ? "min-w-0" : "flex min-w-0 flex-1 items-baseline justify-between gap-4"}>
-        <span className="display block text-[19px] leading-snug">{entry.label}</span>
-        <span className="block truncate text-[15px] text-note">{entry.line}</span>
-      </span>
-    </li>
+    />
   );
 
   return (
@@ -171,7 +166,7 @@ export function SearchPalette({
                 move(event.key === "ArrowDown" ? 1 : -1);
               }
             }}
-            className="min-h-11 w-full min-w-0 text-base outline-none placeholder:text-note"
+            className={paletteSearch}
           />
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-3 pt-2 pb-4 sm:max-h-[56svh]">

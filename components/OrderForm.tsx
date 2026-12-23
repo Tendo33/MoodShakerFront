@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, ViewTransition } from "react";
 import { Glass } from "@/components/Glass";
 import { Button } from "@/components/ui/button";
+import { orderNotes } from "@/components/ui/field";
 import { toastManager } from "@/components/ui/toast";
 import { setPantrySpirits, usePantry } from "@/lib/bar-store";
 import { parseLastOrder, readLastOrderRaw, type LastOrder } from "@/lib/client";
@@ -201,19 +202,11 @@ export function OrderForm({
             value={order.notes}
             onChange={(event) => change({ notes: event.target.value })}
             placeholder={t.notesPlaceholder}
-            className="block field-sizing-content min-h-13 w-full resize-none rounded-md border border-ink/60 bg-[color-mix(in_oklab,var(--field),var(--paper)_62%)] px-4 py-3 placeholder:text-ink/75"
+            className={orderNotes}
           />
           <div role="group" aria-label={t.quickNotesLabel} className="flex flex-wrap items-center gap-x-5 text-[15px]">
             {quickNotes.map((note) => (
-              <button
-                key={note}
-                type="button"
-                aria-pressed={order.notes.includes(note)}
-                onClick={() => change({ notes: toggleNote(order.notes, note, separator) })}
-                className="underlined inline-flex min-h-11 items-center aria-pressed:font-semibold aria-pressed:no-underline"
-              >
-                {note}
-              </button>
+              <QuickNote key={note} note={note} taken={order.notes.includes(note)} onClick={() => change({ notes: toggleNote(order.notes, note, separator) })} />
             ))}
             {order.notes.length > MAX_NOTES_LENGTH * 0.8 && (
               <span className="num">{format(t.notesCount, { n: order.notes.length, max: MAX_NOTES_LENGTH })}</span>
@@ -243,6 +236,15 @@ export function OrderForm({
         </div>
       </form>
     </section>
+  );
+}
+
+/** A ready-made note, put into the box or taken out again. */
+export function QuickNote({ note, taken, onClick }: { note: string; taken: boolean; onClick?: () => void }) {
+  return (
+    <button type="button" aria-pressed={taken} onClick={onClick} className="underlined inline-flex min-h-11 items-center aria-pressed:font-semibold aria-pressed:no-underline">
+      {note}
+    </button>
   );
 }
 

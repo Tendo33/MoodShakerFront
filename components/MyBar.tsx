@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Copy, Star, Trash2 } from "lucide-react";
 import { BackupPanel } from "@/components/BackupPanel";
-import { SmallGlass } from "@/components/SmallGlass";
+import { FavoriteRow, PouredRow } from "@/components/rows";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTitle, SheetPopup } from "@/components/ui/dialog";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs";
@@ -28,7 +28,6 @@ import { computePantryInsight } from "@/lib/domain/similarity";
 import { STOCKABLE_SPIRITS } from "@/lib/domain/vocabulary";
 import { drinkLine } from "@/lib/drink-line";
 import { localizePath, type Locale } from "@/lib/i18n";
-import { DEFAULT_MOOD } from "@/lib/moods";
 import type { DrinkSummary } from "@/lib/summaries";
 
 type Labels = Pick<Dictionary, "bar" | "vocab" | "backup" | "nav" | "home">;
@@ -93,7 +92,7 @@ export function MyBar({ locale, dict, catalog }: { locale: Locale; dict: Labels;
 }
 
 /** What the guest logged about a drink, in one line. */
-function Logged({ entry, t }: { entry: TastingEntry | undefined; t: Dictionary["bar"] }) {
+export function Logged({ entry, t }: { entry: TastingEntry | undefined; t: Dictionary["bar"] }) {
   if (!entry) return null;
   return (
     <>
@@ -154,27 +153,30 @@ function Favorites({ favorites, locale, dict, close }: { favorites: FavoriteDrin
         {favorites.map((drink) => {
           const name = nameIn(drink, locale);
           return (
-            <li key={drink.slug} className="flex items-center gap-2 border-b border-rule py-3">
-              <Link href={localizePath(`/cocktail/${drink.slug}`, locale)} onClick={close} className="flex min-w-0 flex-1 items-center gap-4">
-                <SmallGlass src={drink.imageUrl} mood={drink.mood} />
-                <span className="min-w-0">
-                  <span className="display block text-[19px] leading-snug">{name}</span>
-                  <span className="block text-[15px] text-note">{drinkLine(drink, dict, locale)}</span>
-                  <Logged entry={log[drink.slug]} t={t} />
-                </span>
-              </Link>
-              <Button
-                size="icon"
-                variant="ghost"
-                aria-label={format(t.removeSaved, { name })}
-                onClick={() => {
-                  removeFavorite(drink.slug);
-                  toastManager.add({ title: t.removedSaved, type: "info" });
-                }}
-              >
-                <Trash2 aria-hidden />
-              </Button>
-            </li>
+            <FavoriteRow
+              key={drink.slug}
+              href={localizePath(`/cocktail/${drink.slug}`, locale)}
+              name={name}
+              line={drinkLine(drink, dict, locale)}
+              image={drink.imageUrl}
+              mood={drink.mood}
+              onClick={close}
+              action={
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  aria-label={format(t.removeSaved, { name })}
+                  onClick={() => {
+                    removeFavorite(drink.slug);
+                    toastManager.add({ title: t.removedSaved, type: "info" });
+                  }}
+                >
+                  <Trash2 aria-hidden />
+                </Button>
+              }
+            >
+              <Logged entry={log[drink.slug]} t={t} />
+            </FavoriteRow>
           );
         })}
       </ul>
@@ -217,29 +219,31 @@ function Poured({ poured, locale, dict, close }: { poured: NonNullable<ReturnTyp
           {poured.map((drink) => {
             const name = drink.name?.[locale] || dict.home.pending;
             return (
-              <li key={drink.id} className="border-b border-rule py-1.5">
-                <div className="flex items-center gap-2">
-                  <Link href={localizePath(`/drink/${drink.id}`, locale)} onClick={close} className="flex min-w-0 flex-1 items-center gap-4 py-2">
-                    <span aria-hidden data-mood={drink.mood ?? DEFAULT_MOOD} className="h-9 w-1.5 shrink-0 bg-field" />
-                    <span className="min-w-0">
-                      <span className="display block text-[19px] leading-snug">{name}</span>
-                      <Logged entry={log[drink.id]} t={t} />
-                    </span>
-                  </Link>
+              <PouredRow
+                key={drink.id}
+                href={localizePath(`/drink/${drink.id}`, locale)}
+                name={name}
+                mood={drink.mood ?? null}
+                onClick={close}
+                action={
                   <Button size="icon" variant="ghost" aria-expanded={asking === drink.id} aria-label={format(t.deletePoured, { name })} onClick={() => setAsking(asking === drink.id ? null : drink.id)}>
                     <Trash2 aria-hidden />
                   </Button>
-                </div>
-                {asking === drink.id && (
-                  <div className="print-in pb-3">
-                    <p role="alert">{format(t.deleteConfirm, { name })}</p>
-                    <div className="mt-3 flex gap-2.5">
-                      <Button size="sm" variant="quiet" disabled={deleting} onClick={() => setAsking(null)}>{t.deleteKeep}</Button>
-                      <Button size="sm" variant="destructive" loading={deleting} onClick={() => void remove(drink, name)}>{t.deleteDo}</Button>
+                }
+                below={
+                  asking === drink.id && (
+                    <div className="print-in pb-3">
+                      <p role="alert">{format(t.deleteConfirm, { name })}</p>
+                      <div className="mt-3 flex gap-2.5">
+                        <Button size="sm" variant="quiet" disabled={deleting} onClick={() => setAsking(null)}>{t.deleteKeep}</Button>
+                        <Button size="sm" variant="destructive" loading={deleting} onClick={() => void remove(drink, name)}>{t.deleteDo}</Button>
+                      </div>
                     </div>
-                  </div>
-                )}
-              </li>
+                  )
+                }
+              >
+                <Logged entry={log[drink.id]} t={t} />
+              </PouredRow>
             );
           })}
         </ul>
@@ -292,7 +296,7 @@ function Shelf({ catalog, locale, dict, close }: { catalog: DrinkSummary[]; loca
   );
 }
 
-function Empty({ text, children }: { text: string; children: React.ReactNode }) {
+export function Empty({ text, children }: { text: string; children: React.ReactNode }) {
   return (
     <div className="py-4">
       <p className="mb-5 max-w-[26em] text-lg">{text}</p>

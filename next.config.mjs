@@ -15,6 +15,8 @@ const objectStorageHost = (() => {
 const nextConfig = {
   output: "standalone",
   poweredByHeader: false,
+  // `page.dev.tsx` is a page only while developing: the specimen wall never reaches a build.
+  pageExtensions: process.env.NODE_ENV === "production" ? ["tsx", "ts"] : ["dev.tsx", "tsx", "ts"],
   allowedDevOrigins: ["127.0.0.1", "localhost"],
   images: {
     qualities: [75, 85, 90, 92, 95],

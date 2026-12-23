@@ -8,8 +8,15 @@ import { openMyBarDrawer, useFavorites } from "@/lib/bar-store";
 import { useSavedDrinks } from "@/lib/client";
 import type { Dictionary } from "@/lib/dictionaries";
 import { HTML_LANG, LOCALE_COOKIE, localizePath, type Locale } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 
-const ITEM = "inline-flex min-h-11 items-center justify-center rounded-md px-3 whitespace-nowrap transition-colors duration-(--dur-feedback) hover:bg-ink/10 max-[760px]:min-w-10 max-[760px]:px-1.5";
+export const ITEM = "inline-flex min-h-11 items-center justify-center rounded-md px-3 whitespace-nowrap transition-colors duration-(--dur-feedback) hover:bg-ink/10 max-[760px]:min-w-10 max-[760px]:px-1.5";
+
+export function OrderLink({ href, className, children }: { href: string; className?: string; children: React.ReactNode }) {
+  return (
+    <Link href={href} className={cn("inline-flex min-h-11 items-center rounded-md bg-ink px-5 font-semibold whitespace-nowrap text-paper transition-[scale] duration-(--dur-press) active:scale-[0.97]", className)}>{children}</Link>
+  );
+}
 
 /** The header's own links. Everything fits on one line down to 320px. */
 export function SiteNav({ locale, dict }: { locale: Locale; dict: Pick<Dictionary, "nav" | "bar"> }) {
@@ -55,7 +62,7 @@ export function SiteNav({ locale, dict }: { locale: Locale; dict: Pick<Dictionar
         <span aria-hidden className="min-[761px]:hidden">{other === "en" ? "EN" : "中"}</span>
       </a>
       {orderElsewhere && (
-        <Link href={order} className="me-3 ms-3 inline-flex min-h-11 items-center rounded-md bg-ink px-5 font-semibold whitespace-nowrap text-paper transition-[scale] duration-(--dur-press) active:scale-[0.97] max-[760px]:hidden">{dict.nav.shake}</Link>
+        <OrderLink href={order} className="me-3 ms-3 max-[760px]:hidden">{dict.nav.shake}</OrderLink>
       )}
     </nav>
   );
