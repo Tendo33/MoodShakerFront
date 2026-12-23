@@ -1,16 +1,18 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, ViewTransition } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore, ViewTransition } from "react";
 import { Glass } from "@/components/Glass";
 import { Button } from "@/components/ui/button";
+import { toastManager } from "@/components/ui/toast";
 import { setPantrySpirits, usePantry } from "@/lib/bar-store";
 import { parseLastOrder, readLastOrderRaw, type LastOrder } from "@/lib/client";
 import { format, type Dictionary } from "@/lib/dictionaries";
 import { MAX_NOTES_LENGTH } from "@/lib/domain/order";
 import { MOODS, SKILL_LEVELS, STOCKABLE_SPIRITS, STRENGTHS, STYLES, type Mood, type StockableSpirit } from "@/lib/domain/vocabulary";
+import { keepFocusIn } from "@/lib/focus";
 import { localizePath, type Locale } from "@/lib/i18n";
-import { startLivePour } from "@/lib/live-pour";
+import { orderOnItsWay, startLivePour } from "@/lib/live-pour";
 import { DRAFT_KEY, startingOrder, toggleNote, USUAL, type Remix } from "@/lib/order-draft";
 
 const noSubscription = () => () => {};
@@ -56,13 +58,8 @@ export function OrderForm({
   /** The answers a reset took away, until the next change. */
   const [before, setBefore] = useState<typeof USUAL | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const shelf = useRef<HTMLDivElement>(null);
   const here = useRef(true);
-  useEffect(() => {
-    here.current = true;
-    return () => {
-      here.current = false;
-    };
-  }, []);
   const alert = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     if (error) alert.current?.focus();
@@ -84,31 +81,50 @@ export function OrderForm({
     }
   }
 
-  async function submit(event: React.FormEvent) {
-    event.preventDefault();
-    if (sending) return;
+  /** Waits for the server to take an order, sent just now or before the guest looked elsewhere and came back. */
+  async function follow(sent: NonNullable<ReturnType<typeof orderOnItsWay>>) {
     setSending(true);
     setError(null);
+    const result = await sent;
+    const failure = result.ok
+      ? null
+      : result.code === "RATE_LIMITED"
+        ? t.errors.rateLimited
+        : result.code === "PROVIDER_FAILED" || result.code === "SERVICE_UNAVAILABLE"
+          ? t.errors.unavailable
+          : t.errors.generic;
+    if (!here.current) {
+      // Gone to another page: nobody is dragged back, but nor is a failure kept from them.
+      if (failure && window.location.pathname !== localizePath("/questions", locale)) toastManager.add({ id: "order-failed", title: failure, type: "error" });
+      return;
+    }
+    if (result.ok) router.push(localizePath(`/drink/${result.id}`, locale));
+    else {
+      setSending(false);
+      setError(failure);
+    }
+  }
+  const resume = useEffectEvent(() => {
+    const sent = orderOnItsWay();
+    if (sent) void follow(sent);
+  });
+  useEffect(() => {
+    here.current = true;
+    resume();
+    return () => {
+      here.current = false;
+    };
+  }, []);
+
+  function submit(event: React.FormEvent) {
+    event.preventDefault();
+    if (sending) return;
     const request: LastOrder = {
       ...order,
       spirits: order.strength === "none" ? [] : order.spirits,
       ...(remix ? { remixFromSlug: remix.slug } : {}),
     };
-    const result = await startLivePour(locale, request);
-    // Gone to another page meanwhile: the drink waits in My Bar, and nobody is dragged back to it.
-    if (!here.current) return;
-    if (result.ok) {
-      router.push(localizePath(`/drink/${result.id}`, locale));
-      return;
-    }
-    setSending(false);
-    setError(
-      result.code === "RATE_LIMITED"
-        ? t.errors.rateLimited
-        : result.code === "PROVIDER_FAILED" || result.code === "SERVICE_UNAVAILABLE"
-          ? t.errors.unavailable
-          : t.errors.generic,
-    );
+    void follow(startLivePour(locale, request));
   }
 
   const image = moodImages[order.mood];
@@ -170,12 +186,15 @@ export function OrderForm({
                 </label>
               ))}
             </div>
-            <div className="-mb-2.5 flex min-h-11 flex-wrap items-center gap-x-5">
+            <div ref={shelf} tabIndex={-1} className="-mb-2.5 flex min-h-11 flex-wrap items-center gap-x-5">
               <p role="status" className="empty:-me-5">
                 {order.spirits.length === 0 ? t.spiritsHint : sameAsPantry ? t.pantrySynced : ""}
               </p>
               {pantry.length > 0 && !sameAsPantry && (
-                <Button variant="link" size="inline" onClick={() => change({ spirits: [...pantry] })}>
+                <Button variant="link" size="inline" onClick={() => {
+                  change({ spirits: [...pantry] });
+                  keepFocusIn(shelf.current);
+                }}>
                   {format(t.loadPantry, { n: pantry.length })}
                 </Button>
               )}
@@ -187,13 +206,17 @@ export function OrderForm({
                     setPantrySpirits(order.spirits);
                     // Pinned, so the form does not start following the shelf it was just copied to.
                     change({ spirits: order.spirits });
+                    keepFocusIn(shelf.current);
                   }}
                 >
                   {t.savePantry}
                 </Button>
               )}
               {order.spirits.length > 0 && (
-                <Button variant="link" size="inline" onClick={() => change({ spirits: [] })}>
+                <Button variant="link" size="inline" onClick={() => {
+                  change({ spirits: [] });
+                  keepFocusIn(shelf.current);
+                }}>
                   {t.clearSpirits}
                 </Button>
               )}
@@ -243,7 +266,7 @@ export function OrderForm({
               disabled={sending}
               onClick={() => {
                 if (before) return change(before);
-                change({ ...USUAL, mood: order.mood, spirits: [...pantry] });
+                change({ ...USUAL, mood: mood ?? USUAL.mood, spirits: [...pantry] });
                 setBefore(order);
               }}
             >
@@ -306,7 +329,7 @@ function Choices<T extends string>({
             <span>{options[code].label}</span>
           </label>
         ))}
-        {options[value].note && <p className="ms-2 max-[760px]:ms-0 max-[760px]:w-full">{options[value].note}</p>}
+        {options[value].note && <p className="max-[760px]:w-full">{options[value].note}</p>}
       </div>
     </Row>
   );

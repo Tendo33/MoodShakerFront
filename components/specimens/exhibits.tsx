@@ -26,7 +26,7 @@ import { ShelfGlass } from "@/components/ShelfGlass";
 import { Logo, SiteFooter } from "@/components/SiteFooter";
 import { ITEM, OrderLink } from "@/components/SiteNav";
 import { SmallGlass } from "@/components/SmallGlass";
-import { StepTimer } from "@/components/StepTimer";
+import { StepTimer as TimerButton } from "@/components/StepTimer";
 import { SurpriseMe } from "@/components/SurpriseMe";
 import { Button, type ButtonProps } from "@/components/ui/button";
 import { Dialog, DialogDescription, DialogFooter, DialogPopup, DialogTitle } from "@/components/ui/dialog";
@@ -38,6 +38,7 @@ import { openMyBarDrawer } from "@/lib/bar-store";
 import { EMPTY_PARTIAL } from "@/lib/domain/partial";
 import { MOODS } from "@/lib/domain/vocabulary";
 import { drinkLine } from "@/lib/drink-line";
+import { useCountdowns, type Clocks } from "@/lib/timers";
 import type { Exhibit, Specimen, WallProps } from "@/components/specimens/Wall";
 
 const LONG_CN = "一杯名字特别长的酒：烟熏菠萝与正山小种 Old Fashioned";
@@ -126,7 +127,7 @@ export function exhibits({ locale, dict, drinks, recipe }: WallProps): Exhibit[]
   const timer = <StepTimer seconds={30} t={dict.recipe} />;
   const search = (value: string) => <SearchField type="search" value={value} onChange={nothing} placeholder={dict.gallery.searchPlaceholder} clear={dict.gallery.clearSearch} className="-ms-2.5 ps-2.5 has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-ink" />;
   const ingredient = (name: string, substitute: string | null) => ({ ...recipe.ingredients[0], name, substitute });
-  const ingredients = (items: RecipeItems) => <Ingredients recipe={{ ...recipe, ingredients: items }} servings={1} onServings={nothing} measure="as-written" onMeasure={nothing} t={dict.recipe} />;
+  const ingredients = (items: RecipeItems) => <Ingredients drinkKey="specimen" recipe={{ ...recipe, ingredients: items }} servings={1} onServings={nothing} measure="as-written" onMeasure={nothing} t={dict.recipe} />;
 
   return [
     {
@@ -291,8 +292,8 @@ export function exhibits({ locale, dict, drinks, recipe }: WallProps): Exhibit[]
       { state: "long", node: ingredients([ingredient(LONG, LONG), ...recipe.ingredients.slice(1)]) },
     ] },
     { id: "method", name: "做法", width: "l", specimens: [
-      { state: "default", node: <Method recipe={recipe} t={dict.recipe} /> },
-      { state: "short", node: <Method recipe={{ ...recipe, steps: [{ stepNumber: 1, description: cn ? "加冰，搅匀。" : "Add ice. Stir.", tips: null }] }} t={dict.recipe} /> },
+      { state: "default", node: <Steps recipe={recipe} t={dict.recipe} /> },
+      { state: "short", node: <Steps recipe={{ ...recipe, steps: [{ stepNumber: 1, description: cn ? "加冰，搅匀。" : "Add ice. Stir.", tips: null }] }} t={dict.recipe} /> },
     ] },
     { id: "glass", name: "杯子照片", mood: "reflect", specimens: [
       { state: "default", node: <div className="h-64 w-full"><Glass src={drink.imageUrl!} alt="" sizes="200px" /></div> },
@@ -326,7 +327,7 @@ export function exhibits({ locale, dict, drinks, recipe }: WallProps): Exhibit[]
       { state: "default", node: <PantryStatus recipe={recipe} locale={locale} dict={dict} /> },
       { state: "empty", node: <PantryStatus recipe={{ ...recipe, baseSpirit: "none" }} locale={locale} dict={dict} /> },
     ] },
-    { id: "timer-done", name: "计时结束", width: "m", specimens: [{ state: "done", node: <StepTimer seconds={1} t={dict.recipe} sound={false} />, press: "button" }] },
+    { id: "timer-done", name: "计时结束", width: "m", specimens: [{ state: "done", node: <StepTimer seconds={1} t={dict.recipe} />, press: "button" }] },
     { id: "notice", name: "没有东西可看的页", width: "xl", specimens: [
       { state: "missing", node: <Notice title={dict.notFound.title} body={dict.notFound.body}><Button>{dict.notFound.home}</Button></Notice> },
       { state: "error", node: <Notice title={dict.pour.failedTitle} body={dict.pour.failedBody}><Button>{dict.pour.retry}</Button><Button variant="quiet">{dict.pour.edit}</Button><p className="w-full font-semibold">{dict.questions.errors.rateLimited}</p></Notice> },
@@ -335,9 +336,20 @@ export function exhibits({ locale, dict, drinks, recipe }: WallProps): Exhibit[]
   ];
 }
 
+function Steps({ recipe, t }: { recipe: WallProps["recipe"]; t: WallProps["dict"]["recipe"] }) {
+  return <Method recipe={recipe} clocks={useCountdowns(useState<Clocks>({}))} t={t} />;
+}
+
+/** A timer with a clock of its own. */
+function StepTimer({ seconds, t }: { seconds: number; t: WallProps["dict"]["recipe"] }) {
+  const { countdown } = useCountdowns(useState<Clocks>({}));
+  return <TimerButton seconds={seconds} timer={countdown(0, seconds)} t={t} />;
+}
+
 /** What floats cannot hang on a wall: each button opens the real thing in one state. */
 function Overlays({ locale, dict, drinks, recipe }: WallProps) {
   const [open, setOpen] = useState<"confirm" | "guided" | null>(null);
+  const clocks = useCountdowns(useState<Clocks>({}));
   const toast = (id: string, options: Parameters<typeof toastManager.add>[0]) => (
     <Button key={id} size="sm" variant="quiet" data-open={id} onClick={() => toastManager.add({ timeout: 0, ...options })}>{id}</Button>
   );
@@ -364,7 +376,7 @@ function Overlays({ locale, dict, drinks, recipe }: WallProps) {
           </DialogFooter>
         </DialogPopup>
       </Dialog>
-      {open === "guided" && <GuidedMix open drinkKey="specimen" recipe={recipe} mood="reflect" imageUrl={null} servings={1} onServings={nothing} measure="as-written" onClose={() => setOpen(null)} dict={dict} />}
+      {open === "guided" && <GuidedMix open clocks={clocks} sound onSound={nothing} drinkKey="specimen" recipe={recipe} mood="reflect" imageUrl={null} servings={1} onServings={nothing} measure="as-written" onClose={() => setOpen(null)} dict={dict} />}
     </div>
   );
 }

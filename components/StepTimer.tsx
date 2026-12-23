@@ -5,7 +5,7 @@ import { RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { format, type Dictionary } from "@/lib/dictionaries";
 import { cn } from "@/lib/utils";
-import { formatClock, playTimerChime, useCountdowns, type Countdown } from "@/lib/timers";
+import { formatClock, type Countdown } from "@/lib/timers";
 
 type Labels = Dictionary["recipe"];
 
@@ -13,7 +13,7 @@ const spoken = (seconds: number, t: Labels) =>
   seconds % 60 === 0 ? format(t.minutes, { n: seconds / 60 }) : format(t.seconds, { n: seconds });
 
 /** A step's countdown. The button says what pressing it does, and shows the time while it runs. */
-export function TimerButton({ seconds, timer, t, size = "sm" }: { seconds: number; timer: Countdown; t: Labels; size?: "default" | "sm" }) {
+export function StepTimer({ seconds, timer, t, size = "sm" }: { seconds: number; timer: Countdown; t: Labels; size?: "default" | "sm" }) {
   const main = useRef<HTMLButtonElement>(null);
   const clock = format(t.timerLeft, { time: formatClock(timer.remaining) });
   return (
@@ -40,10 +40,4 @@ export function TimerButton({ seconds, timer, t, size = "sm" }: { seconds: numbe
       </span>
     </div>
   );
-}
-
-/** The same, keeping its own time, beside a step in the recipe. */
-export function StepTimer({ seconds, t, sound = true }: { seconds: number; t: Labels; sound?: boolean }) {
-  const { countdown } = useCountdowns(() => sound && playTimerChime());
-  return <TimerButton seconds={seconds} timer={countdown(0, seconds)} t={t} />;
 }

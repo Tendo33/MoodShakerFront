@@ -8,7 +8,7 @@ import { Glass } from "@/components/Glass";
 import { GlassDiagram } from "@/components/GlassDiagram";
 import { StepText } from "@/components/Method";
 import { Segment } from "@/components/Segment";
-import { TimerButton } from "@/components/StepTimer";
+import { StepTimer } from "@/components/StepTimer";
 import { Button } from "@/components/ui/button";
 import { recordDrinkMade, undoDrinkMade } from "@/lib/bar-store";
 import { format, type Dictionary } from "@/lib/dictionaries";
@@ -18,7 +18,7 @@ import type { Mood } from "@/lib/domain/vocabulary";
 import { shortName } from "@/lib/glass";
 import { formatMeasure, SERVING_OPTIONS, type Measure } from "@/lib/measures";
 import { DUR, EASE_IN, EASE_OUT } from "@/lib/motion";
-import { extractSeconds, formatClock, playTimerChime, useCountdowns } from "@/lib/timers";
+import { extractSeconds, formatClock, type Countdowns } from "@/lib/timers";
 import { cn } from "@/lib/utils";
 import { useWakeLock } from "@/lib/wake-lock";
 
@@ -33,6 +33,9 @@ export function GuidedMix({
   servings,
   onServings,
   measure,
+  clocks,
+  sound,
+  onSound,
   open,
   onClose,
   dict,
@@ -45,6 +48,10 @@ export function GuidedMix({
   servings: number;
   onServings: (servings: number) => void;
   measure: Measure;
+  /** Shared with the recipe behind it. */
+  clocks: Countdowns;
+  sound: boolean;
+  onSound: (sound: boolean) => void;
   /** Closed, it keeps its place and its clocks. */
   open: boolean;
   onClose: () => void;
@@ -55,10 +62,10 @@ export function GuidedMix({
   const touch = useRef<{ x: number; y: number } | null>(null);
   const [at, setAt] = useState(0);
   const [listing, setListing] = useState(false);
-  const [sound, setSound] = useState(true);
   const [logged, setLogged] = useState(false);
-  // Kept here, so turning the page does not stop the clock.
-  const { countdown, running } = useCountdowns(() => sound && playTimerChime());
+  const { countdown, calling } = clocks;
+  /** When the last page came up: a second press of "done" must not leave it before it is seen. */
+  const arrived = useRef(0);
   useWakeLock(open);
 
   useEffect(() => {
@@ -80,7 +87,8 @@ export function GuidedMix({
   };
 
   const secondsOf = (index: number) => extractSeconds(recipe.steps[index].description) ?? 0;
-  const elsewhere = running.filter((index) => listing || index !== at)[0];
+  const elsewhere = calling.filter((index) => listing || index !== at)[0];
+  const away = elsewhere === undefined ? null : countdown(elsewhere, secondsOf(elsewhere));
 
   /** A button that went with its page takes the focus along; without it the keys would stop working. */
   const keepFocus = () => {
@@ -91,6 +99,9 @@ export function GuidedMix({
     if (event.detail > 0) dialog.current?.focus({ preventScroll: true });
   };
   const go = (next: number) => {
+    // A clock that ran out has been seen once its step is left.
+    if (!listing && seconds !== null && next !== at && countdown(at, seconds).finished) countdown(at, seconds).reset();
+    if (next >= total && !finished) arrived.current = performance.now();
     setListing(false);
     setAt(Math.max(0, Math.min(next, total)));
   };
@@ -148,12 +159,15 @@ export function GuidedMix({
             {!finished && <span className="num font-normal">{`  ${format(t.stepOf, { n: at + 1, total })}`}</span>}
           </p>
           <div className="-me-3 flex shrink-0 items-center">
+            <span role="status" className="sr-only">
+              {away?.finished && format(t.timerAt, { n: elsewhere + 1, time: dict.recipe.timerDone })}
+            </span>
             {elsewhere !== undefined && (
-              <Button variant="quiet" size="sm" className="num me-1 px-3" onClick={() => go(elsewhere)}>
-                {format(t.timerAt, { n: elsewhere + 1, time: formatClock(countdown(elsewhere, secondsOf(elsewhere)).remaining) })}
+              <Button variant={away?.finished ? "default" : "quiet"} size="sm" className="num me-1 px-3" onClick={() => go(elsewhere)}>
+                {format(t.timerAt, { n: elsewhere + 1, time: away?.finished ? dict.recipe.timerDone : formatClock(away?.remaining ?? 0) })}
               </Button>
             )}
-            <Button variant="ghost" size="icon" aria-pressed={sound} aria-label={sound ? t.soundOn : t.soundOff} onClick={() => setSound(!sound)}>
+            <Button variant="ghost" size="icon" aria-pressed={sound} aria-label={sound ? t.soundOn : t.soundOff} onClick={() => onSound(!sound)}>
               {sound ? <Volume2 aria-hidden /> : <VolumeX aria-hidden />}
             </Button>
             <Button variant="ghost" size="sm" className="px-3" onClick={() => dialog.current?.close()}>
@@ -237,7 +251,7 @@ export function GuidedMix({
                   {step.tips && <p className="mt-4 max-w-[34em] text-lg">{step.tips}</p>}
                   {seconds !== null && (
                     <div className="mt-6">
-                      <TimerButton seconds={seconds} timer={countdown(at, seconds)} t={dict.recipe} size="default" />
+                      <StepTimer seconds={seconds} timer={countdown(at, seconds)} t={dict.recipe} size="default" />
                     </div>
                   )}
                 </>
@@ -265,7 +279,10 @@ export function GuidedMix({
           <Button
             className="max-[1000px]:ms-auto max-[760px]:flex-1 max-[380px]:px-3 max-[380px]:whitespace-nowrap"
             onClick={(event) => {
-              if (finished) return dialog.current?.close();
+              if (finished) {
+                if (performance.now() - arrived.current > 600) dialog.current?.close();
+                return;
+              }
               go(at + 1);
               letGo(event);
             }}

@@ -54,16 +54,16 @@ export function GlassDiagram({
         </defs>
         <g clipPath={`url(#${id}bowl)`}>
           <AnimatePresence initial={false}>
-            {layers.map((layer) => (
+            {layers.map((layer, index) => (
               <motion.g key={layer.key} exit={{ opacity: 0, transition: { duration: DUR.exit } }}>
-                {/* One unit of overlap, so no seam shows between two layers. */}
+                {/* A unit of overlap, so no seam shows between two layers; the lowest goes under the line of the glass. */}
                 <motion.rect
                   x={0}
                   width={ACROSS}
                   fill={layer.tint}
                   fillOpacity={layer.ml === null ? 0.35 : 1}
                   initial={{ attrY: layer.y + layer.height, height: 0 }}
-                  animate={{ attrY: layer.y, height: layer.height + 1 }}
+                  animate={{ attrY: layer.y, height: layer.height + (index === 0 ? 4 : 1) }}
                   transition={pour}
                 />
                 {layer.ml === null && (

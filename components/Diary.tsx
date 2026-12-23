@@ -33,6 +33,11 @@ export function Diary({ drinkKey, t }: { drinkKey: string; t: Dictionary["bar"] 
         >
           {t.madeIt}
         </Button>
+        <Stars
+          rating={rating}
+          t={t}
+          onRate={(stars) => saveTastingRating(drinkKey, rating === stars ? undefined : stars)}
+        />
         {made > 0 && <span className="num" role="status">{format(t.madeCount, { n: made })}</span>}
         {justMade > 0 && made > 0 && (
           <Button
@@ -48,11 +53,6 @@ export function Diary({ drinkKey, t }: { drinkKey: string; t: Dictionary["bar"] 
             {t.undo}
           </Button>
         )}
-        <Stars
-          rating={rating}
-          t={t}
-          onRate={(stars) => saveTastingRating(drinkKey, rating === stars ? undefined : stars)}
-        />
       </div>
       <textarea
         rows={2}

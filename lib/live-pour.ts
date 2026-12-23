@@ -47,12 +47,25 @@ export function useLivePour(id: string): LivePour | null {
   return useSyncExternalStore(subscribe, () => pours.get(id) ?? null, () => null);
 }
 
+type Accepted = { ok: true; id: string } | { ok: false; code: string };
+let onItsWay: Promise<Accepted> | null = null;
+/** The order the server has not answered yet, if there is one. */
+export const orderOnItsWay = () => onItsWay;
+
 /**
  * Sends an order. Resolves as soon as the server has accepted it, with the
  * drink's id, or with the reason it did not. Everything after that is read
  * through `useLivePour`.
  */
-export function startLivePour(locale: Locale, order: LastOrder): Promise<{ ok: true; id: string } | { ok: false; code: string }> {
+export function startLivePour(locale: Locale, order: LastOrder): Promise<Accepted> {
+  // One at a time: whoever sends again while the first is on its way gets the first one's answer.
+  onItsWay ??= send(locale, order).finally(() => {
+    onItsWay = null;
+  });
+  return onItsWay;
+}
+
+function send(locale: Locale, order: LastOrder): Promise<Accepted> {
   return new Promise((resolve) => {
     let id: string | null = null;
     void streamPourDrink(

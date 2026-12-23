@@ -29,6 +29,7 @@ import { format, type Dictionary } from "@/lib/dictionaries";
 import { computePantryInsight } from "@/lib/domain/similarity";
 import { STOCKABLE_SPIRITS, type StockableSpirit } from "@/lib/domain/vocabulary";
 import { drinkLine } from "@/lib/drink-line";
+import { keepFocusIn } from "@/lib/focus";
 import { localizePath, type Locale } from "@/lib/i18n";
 import type { DrinkSummary } from "@/lib/summaries";
 
@@ -116,7 +117,7 @@ export function Logged({ entry, t }: { entry: TastingEntry | undefined; t: Dicti
           {entry.madeCount > 0 && format(t.madeCount, { n: entry.madeCount })}
         </span>
       )}
-      {entry.note && <span className="block text-sm text-note">{entry.note}</span>}
+      {entry.note && <span className="block text-sm wrap-anywhere text-note">{entry.note}</span>}
     </>
   );
 }
@@ -289,7 +290,10 @@ function Shelf({ catalog, locale, dict, close }: { catalog: DrinkSummary[]; loca
           <Button
             variant="link"
             size="inline"
-            onClick={() => togglePantrySpirit(next.spirit)}
+            onClick={(event) => {
+              togglePantrySpirit(next.spirit);
+              keepFocusIn(event.currentTarget.closest("[role=tabpanel]"));
+            }}
           >
             {t.nextBottleAdd}
           </Button>

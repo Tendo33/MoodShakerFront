@@ -9,10 +9,14 @@ import { Button } from "@/components/ui/button";
 import { format, type Dictionary } from "@/lib/dictionaries";
 import type { RecipeView } from "@/lib/domain/recipe";
 import { estimatePourVolume, formatMeasure, MEASURE_KEYS, parseNumericAmount, SERVING_OPTIONS, type Measure } from "@/lib/measures";
+import { useVisitState } from "@/lib/visit-state";
 import { useWakeLock, useWakeLockSupported } from "@/lib/wake-lock";
+
+const NONE: ReadonlySet<number> = new Set();
 
 /** What to put out, scaled to how many glasses, in the units of the kitchen it is made in. */
 export function Ingredients({
+  drinkKey,
   recipe,
   servings,
   onServings,
@@ -20,6 +24,7 @@ export function Ingredients({
   onMeasure,
   t,
 }: {
+  drinkKey: string;
   recipe: RecipeView;
   servings: number;
   onServings: (servings: number) => void;
@@ -28,7 +33,7 @@ export function Ingredients({
   t: Dictionary["recipe"];
 }) {
   const items = recipe.ingredients;
-  const [ready, setReady] = useState<ReadonlySet<number>>(new Set());
+  const [ready, setReady] = useVisitState<ReadonlySet<number>>(`${drinkKey}:ready`, NONE);
   const [awake, setAwake] = useState(false);
   const canStayAwake = useWakeLockSupported();
   useWakeLock(awake, useCallback(() => setAwake(false), []));

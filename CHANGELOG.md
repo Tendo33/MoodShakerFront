@@ -16,9 +16,12 @@ All notable changes to MoodShaker are documented in this file.
 - The menu's filters show at once, add up when pressed in a row, and keep the page, the search and the order where they were.
 - The menu keeps its search, order and "I can make" in the address: coming back from a drink finds them again, and so does "Back to the menu".
 - In guided mixing a timer keeps running while another step is shown and after leaving, the step is remembered, Escape closes the ingredients before the mixing, and the page behind stays still.
-- Leaving the order page while it is being sent no longer pulls you back to it.
+- Leaving the order page while it is being sent no longer pulls you back to it. Coming back finds the same order still on its way, and it is never sent twice.
+- Servings, units, ticks and timers on a recipe stay for the visit, and the recipe and the guided mix share one set of timers. Reloading clears them, as before.
+- "Back to the menu" and the browser's own Back return to the drink you left by, with the keyboard focus on it.
 - On very wide screens recipes and orders stop growing before the lines get too long to read across.
 - A tasting note is saved as it is typed.
+- The gin and tonic cut-out no longer has a notch in its base.
 - The search stays where it is while results come and go. A half ounce is written ½, not 1/2.
 
 ## [3.9.1] - 2026-12-23

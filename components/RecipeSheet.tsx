@@ -16,6 +16,8 @@ import type { RecipeView } from "@/lib/domain/recipe";
 import type { Mood } from "@/lib/domain/vocabulary";
 import { localizePath, type Locale } from "@/lib/i18n";
 import { DEFAULT_MOOD } from "@/lib/moods";
+import { playTimerChime, useCountdowns, type Clocks } from "@/lib/timers";
+import { useVisitState } from "@/lib/visit-state";
 import type { Measure } from "@/lib/measures";
 
 const GuidedMix = dynamic(() => import("@/components/GuidedMix").then((mod) => mod.GuidedMix));
@@ -56,10 +58,12 @@ export function RecipeSheet({
   manage?: React.ReactNode;
   before?: React.ReactNode;
 }) {
-  const [servings, setServings] = useState<number>(1);
-  const [measure, setMeasure] = useState<Measure>("as-written");
+  const [servings, setServings] = useVisitState<number>(`${drinkKey}:servings`, 1);
+  const [measure, setMeasure] = useVisitState<Measure>(`${drinkKey}:measure`, "as-written");
   /** Null until it is first opened; after that it stays, with its step and its clocks. */
   const [guided, setGuided] = useState<boolean | null>(null);
+  const [sound, setSound] = useState(true);
+  const clocks = useCountdowns(useVisitState<Clocks>(`${drinkKey}:clocks`, {}), () => sound && playTimerChime());
   const [zoomed, setZoomed] = useState(false);
   // A photograph that will not load gives way to the drawing.
   const [lost, setLost] = useState<string | null>(null);
@@ -121,7 +125,7 @@ export function RecipeSheet({
         </div>
         <PantryStatus recipe={recipe} locale={locale} dict={dict} />
 
-        <Ingredients recipe={recipe} servings={servings} onServings={setServings} measure={measure} onMeasure={setMeasure} t={t} />
+        <Ingredients drinkKey={drinkKey} recipe={recipe} servings={servings} onServings={setServings} measure={measure} onMeasure={setMeasure} t={t} />
         {recipe.tools.length > 0 && (
           <section aria-labelledby="tools-heading" className="mt-11">
             <h2 id="tools-heading" className="text-section">{t.tools}</h2>
@@ -135,7 +139,7 @@ export function RecipeSheet({
             </ul>
           </section>
         )}
-        <Method recipe={recipe} t={t} />
+        <Method recipe={recipe} clocks={clocks} t={t} />
         <Diary drinkKey={drinkKey} t={dict.bar} />
         {manage}
       </div>
@@ -149,6 +153,9 @@ export function RecipeSheet({
           servings={servings}
           onServings={setServings}
           measure={measure}
+          clocks={clocks}
+          sound={sound}
+          onSound={setSound}
           open={guided}
           onClose={() => setGuided(false)}
           dict={dict}

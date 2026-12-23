@@ -8,7 +8,7 @@ export function MoreFilters({ label, chosen, children }: { label: string; chosen
   const [open, setOpen] = useState(chosen !== "");
   return (
     <details className="group mt-3" open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary className="-ms-1.5 inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 ps-1.5 pe-3 font-semibold transition-colors duration-(--dur-feedback) hover:bg-hover active:bg-press [&::-webkit-details-marker]:hidden">
+      <summary className="-ms-2.5 inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 ps-1.5 pe-3 font-semibold transition-colors duration-(--dur-feedback) hover:bg-hover active:bg-press [&::-webkit-details-marker]:hidden">
         <ChevronDown className="size-5 transition-transform duration-(--dur-feedback) group-open:rotate-180" aria-hidden />
         {label}
         {chosen}

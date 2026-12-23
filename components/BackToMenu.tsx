@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { localizePath, type Locale } from "@/lib/i18n";
-import { lastMenu } from "@/lib/menu-href";
+import { cameFrom, lastMenu } from "@/lib/menu-href";
 
 /** Back to the menu, with the filters and the search it was left with. */
 export function BackToMenu({ locale, children }: { locale: Locale; children: React.ReactNode }) {
@@ -22,7 +22,9 @@ export function BackToMenu({ locale, children }: { locale: Locale; children: Rea
             const last = lastMenu(locale);
             if (!last) return;
             event.preventDefault();
-            router.push(last);
+            // Straight from there: one step back, to the same place on the page.
+            if (cameFrom(last)) router.back();
+            else router.push(last);
           }}
         />
       }

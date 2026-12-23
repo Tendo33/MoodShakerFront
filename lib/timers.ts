@@ -61,40 +61,32 @@ export function playTimerChime(): void {
   }
 }
 
-interface Clock {
+export interface Clock {
   left: number;
   /** Wall-clock time it runs out, while it runs. */
   endAt: number | null;
 }
+export type Clocks = Record<number, Clock>;
 
 /**
- * Drift-free countdowns, one per key, anchored to the wall clock, so a backgrounded tab or a dimmed screen never
- * slows one down. They belong to whoever calls this, not to the buttons that show them.
+ * Drift-free countdowns, one per key, anchored to the wall clock, so neither a dimmed screen nor another page slows
+ * one down. The clocks belong to whoever calls this, not to the buttons that show them.
  */
-export function useCountdowns(onFinish?: () => void) {
-  const [clocks, setClocks] = useState<Record<number, Clock>>({});
+export function useCountdowns([clocks, setClocks]: readonly [Clocks, (next: Clocks) => void], onFinish?: () => void) {
+  const [now, setNow] = useState(() => Date.now());
   const finish = useRef(onFinish);
   useEffect(() => {
     finish.current = onFinish;
   }, [onFinish]);
 
-  const ticking = Object.values(clocks).some((clock) => clock.endAt !== null);
   useEffect(() => {
-    if (!ticking) return;
+    const due = Object.entries(clocks).filter(([, clock]) => clock.endAt !== null);
+    if (due.length === 0) return;
     const tick = () => {
-      const next = { ...clocks };
-      let changed = false;
-      let ended = false;
-      for (const [key, clock] of Object.entries(clocks)) {
-        if (clock.endAt === null) continue;
-        const left = Math.max(0, Math.ceil((clock.endAt - Date.now()) / 1000));
-        if (left === clock.left) continue;
-        changed = true;
-        ended ||= left === 0;
-        next[Number(key)] = { left, endAt: left === 0 ? null : clock.endAt };
-      }
-      if (changed) setClocks(next);
-      if (ended) finish.current?.();
+      const ended = due.filter(([, clock]) => clock.endAt! <= Date.now());
+      if (ended.length === 0) return setNow(Date.now());
+      setClocks({ ...clocks, ...Object.fromEntries(ended.map(([key]) => [key, { left: 0, endAt: null }])) });
+      finish.current?.();
     };
     const id = window.setInterval(tick, 250);
     document.addEventListener("visibilitychange", tick);
@@ -102,31 +94,36 @@ export function useCountdowns(onFinish?: () => void) {
       window.clearInterval(id);
       document.removeEventListener("visibilitychange", tick);
     };
-  }, [ticking, clocks]);
+  }, [clocks, setClocks]);
 
-  /** The countdown of one key: as long as it is asked for until it is first started. */
+  /** The countdown of one key. It asks for its length until it is first started. */
   function countdown(key: number, seconds: number) {
     const clock = clocks[key] ?? { left: seconds, endAt: null };
-    const put = (next: Clock) => setClocks((all) => ({ ...all, [key]: next }));
     const running = clock.endAt !== null;
+    const remaining = clock.endAt === null ? clock.left : Math.max(0, Math.min(clock.left, Math.ceil((clock.endAt - now) / 1000)));
+    const put = (next: Clock) => {
+      setNow(Date.now());
+      setClocks({ ...clocks, [key]: next });
+    };
     return {
-      remaining: clock.left,
+      remaining,
       running,
-      finished: clock.left === 0,
-      active: running || clock.left < seconds,
+      finished: remaining === 0,
+      active: running || remaining < seconds,
       toggle: () => {
-        const left = clock.left || seconds;
+        const left = remaining || seconds;
         put(running ? { left, endAt: null } : { left, endAt: Date.now() + left * 1000 });
       },
       reset: () => put({ left: seconds, endAt: null }),
     };
   }
-  /** The keys still counting, soonest first. */
-  const running = Object.entries(clocks)
-    .filter(([, clock]) => clock.endAt !== null)
-    .sort(([, a], [, b]) => a.endAt! - b.endAt!)
+  /** The keys whose clock runs or has just run out, the most urgent first. */
+  const calling = Object.entries(clocks)
+    .filter(([, clock]) => clock.endAt !== null || clock.left === 0)
+    .sort(([, a], [, b]) => (a.endAt ?? 0) - (b.endAt ?? 0))
     .map(([key]) => Number(key));
-  return { countdown, running };
+  return { countdown, calling };
 }
 
-export type Countdown = ReturnType<ReturnType<typeof useCountdowns>["countdown"]>;
+export type Countdowns = ReturnType<typeof useCountdowns>;
+export type Countdown = ReturnType<Countdowns["countdown"]>;

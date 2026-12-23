@@ -224,7 +224,8 @@
     /* Where it already stands: any other value and it would slide a little, then stop. */
     position: sticky;
     top: 96px;
-    height: calc(100svh - 140px);
+    /* The photographs are no taller than this; beyond it they only blur. */
+    height: min(100svh - 140px, 900px);
     min-width: 0;
   }
   .ticket { border-radius: var(--radius); padding: clamp(24px, 3.4vw, 48px); min-width: 0; }

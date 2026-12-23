@@ -29,7 +29,7 @@ export function AmountRow({
       )}
     >
       <span className="min-w-0 pe-5">{name}</span>
-      <span className="display num text-end text-section leading-tight [--number-flow-mask-height:0.1em]">{number ? <NumberFlow value={Number(amount)} format={{ maximumFractionDigits: 2 }} /> : asFigures(amount)}</span>
+      <span className={cn("display num text-end text-section leading-tight [--number-flow-mask-height:0.1em]", !unit && !number && "col-span-2")}>{number ? <NumberFlow value={Number(amount)} format={{ maximumFractionDigits: 2 }} /> : asFigures(amount)}</span>
       {unit && <span className="ps-1.5 text-sm">{unit}</span>}
     </li>
   );

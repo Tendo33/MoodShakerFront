@@ -41,3 +41,10 @@ export function lastMenu(locale: Locale): string | null {
     return null;
   }
 }
+
+/** Whether the page before this one, in this tab, was at that address. */
+export function cameFrom(path: string): boolean {
+  const { navigation } = window as unknown as { navigation?: { currentEntry: { index: number } | null; entries: () => { url: string | null }[] } };
+  const before = navigation?.entries()[(navigation.currentEntry?.index ?? 0) - 1]?.url;
+  return Boolean(before) && new URL(before!).pathname + new URL(before!).search === path;
+}
