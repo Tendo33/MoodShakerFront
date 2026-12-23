@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { MotionRoot } from "@/components/MotionRoot";
 import { ToastProvider } from "@/components/ui/toast";
 import { DEFAULT_LOCALE, HTML_LANG, isLocale } from "@/lib/i18n";
+import { PAPER } from "@/lib/moods";
 import { SITE_URL } from "@/lib/seo";
 import "./globals.css";
 
@@ -37,7 +38,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#fffdf6",
+  themeColor: PAPER,
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

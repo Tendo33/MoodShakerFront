@@ -81,7 +81,7 @@ function Toasts({
             <Toast.Root
               key={toast.id}
               className={cn(
-                "paper absolute z-[calc(9999-var(--toast-index))] h-(--toast-calc-height) w-full select-none rounded-md shadow-[0_6px_28px_rgb(23_19_15/0.22)] [transition:transform_.3s_var(--ease-out),opacity_.16s,height_.15s]",
+                "paper absolute z-[calc(9999-var(--toast-index))] h-(--toast-calc-height) w-full select-none rounded-md shadow-float [transition:transform_.3s_var(--ease-out),opacity_.16s,height_.15s]",
                 // Base positioning using data-position
                 "data-[position*=right]:right-0 data-[position*=right]:left-auto",
                 "data-[position*=left]:right-auto data-[position*=left]:left-0",

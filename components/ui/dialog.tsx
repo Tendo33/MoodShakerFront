@@ -42,7 +42,7 @@ export function DialogPopup({
           data-mood={mood}
           className={cn(
             mood ? "bg-field text-ink" : "paper",
-            "relative row-start-2 flex max-h-full min-h-0 w-full max-w-lg flex-col overflow-y-auto overscroll-contain rounded-md p-6 outline-none transition-[opacity,translate] duration-(--dur-feedback) data-ending-style:opacity-0 data-starting-style:opacity-0 motion-safe:data-starting-style:translate-y-3 max-sm:max-w-none max-sm:rounded-b-none max-sm:pb-[max(24px,env(safe-area-inset-bottom))]",
+            "relative row-start-2 flex max-h-full min-h-0 w-full max-w-lg flex-col overflow-y-auto overscroll-contain rounded-md p-6 outline-none transition-[opacity,translate] duration-(--dur-feedback) data-ending-style:opacity-0 data-starting-style:opacity-0 motion-safe:data-starting-style:translate-y-3 max-sm:max-w-none max-sm:rounded-b-none max-sm:pb-[max(--spacing(6),env(safe-area-inset-bottom))]",
             className,
           )}
           {...props}

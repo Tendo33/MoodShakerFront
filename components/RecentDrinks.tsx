@@ -20,7 +20,7 @@ export function RecentDrinks({ locale, t }: { locale: Locale; t: Dictionary["hom
     <section aria-labelledby="yours-heading" className="paper px-(--pad) pt-20 max-[760px]:pt-14">
       <h2 id="yours-heading" className="text-shelf">{t.yoursTitle}</h2>
       <p className="mt-1.5 text-note">{t.yoursHint}</p>
-      <ul className="mt-6 grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-x-8">
+      <ul className="mt-6 grid grid-cols-[repeat(auto-fill,minmax(min(100%,--spacing(75)),1fr))] gap-x-8">
         {(all ? drinks : drinks.slice(0, SHOWN)).map((drink) => (
           <DrinkRow key={drink.id} href={localizePath(`/drink/${drink.id}`, locale)} name={drink.name?.[locale] || t.pending} mood={drink.mood ?? null} />
         ))}

@@ -45,7 +45,7 @@ export function PouringTicket({
         </div>
       </ViewTransition>
 
-      <div className="ticket paper flex min-h-[calc(100svh-210px)] flex-col max-[760px]:min-h-[50svh]" aria-busy>
+      <div className="ticket paper flex min-h-[calc(100svh-(--spacing(52.5)))] flex-col max-[760px]:min-h-[50svh]" aria-busy>
         <h1 className="min-h-[1.2em] text-title">
           {partial.name ? (
             <span className="print-in inline-block">{partial.name}</span>

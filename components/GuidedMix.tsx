@@ -110,7 +110,7 @@ export function GuidedMix({
       }}
       className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none bg-field p-0 text-ink outline-none"
     >
-      <div className="grid h-full grid-cols-[minmax(0,4fr)_minmax(0,8fr)] grid-rows-[auto_minmax(0,1fr)_auto] gap-x-[clamp(20px,5vw,80px)] px-(--pad) pt-4 pb-[max(20px,env(safe-area-inset-bottom))] max-[760px]:grid-cols-1 max-[760px]:grid-rows-[auto_24svh_minmax(0,1fr)_auto]">
+      <div className="grid h-full grid-cols-[minmax(0,4fr)_minmax(0,8fr)] grid-rows-[auto_minmax(0,1fr)_auto] gap-x-[clamp(--spacing(5),5vw,--spacing(20))] px-(--pad) pt-4 pb-[max(--spacing(5),env(safe-area-inset-bottom))] max-[760px]:grid-cols-1 max-[760px]:grid-rows-[auto_24svh_minmax(0,1fr)_auto]">
         <div className="col-span-full flex min-w-0 items-center justify-between gap-3">
           <p className="min-w-0 truncate font-semibold">
             {recipe.name}

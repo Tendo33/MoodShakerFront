@@ -40,7 +40,7 @@ export function ShelfGlass({
             </span>
           )}
         </span>
-        <span className="block pe-2 pt-3 pb-9 text-sm leading-[23px]">
+        <span className="block pe-2 pt-3 pb-9 text-sm leading-5.75">
           <span className="display block text-name leading-7 lang-en:leading-6.5">{name}</span>
           {line}
         </span>

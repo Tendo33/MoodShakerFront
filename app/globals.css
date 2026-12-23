@@ -31,8 +31,10 @@
   --spring: linear(0, .009, .035 2.1%, .141, .281 6.7%, .723 12.9%, .938 16.7%, 1.017, 1.043, 1.046 24.3%, 1.017 32.7%, 1 41%, .999 60%, 1);
   --pad: clamp(18px, 3.4vw, 52px);
   /* A mood word's side padding. Rows of them hang out by the same amount, so the first letter meets the margin. */
-  --mood-pad: 13px;
+  --mood-pad: 12px;
   --radius: 4px;
+  /* The one thick line: what the glasses stand on, and the mark of the mood you are in. */
+  --bar: 5px;
 
   /* The room colours, mirrored in lib/moods.ts (tests/lib/moods.test.ts). */
   --unwind: #8bc79e;
@@ -97,8 +99,12 @@
   --radius-2xl: var(--radius);
   --radius-full: 999px;
 
-  --font-sans: var(--font-bricolage), "PingFang SC", "Microsoft YaHei", var(--font-noto-sans-sc), sans-serif;
-  --font-display: var(--font-gloock), var(--font-noto-serif-sc), "Songti SC", serif;
+  --font-sans: var(--font-bricolage, system-ui), "PingFang SC", "Microsoft YaHei", var(--font-noto-sans-sc, sans-serif), sans-serif;
+  --font-display: var(--font-gloock, Georgia), var(--font-noto-serif-sc, "Songti SC"), "Songti SC", serif;
+
+  /* Only what floats has one. */
+  --shadow-*: initial;
+  --shadow-float: 0 6px 28px rgb(23 19 15 / 0.22);
 
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-in: cubic-bezier(0.4, 0, 1, 1);
@@ -367,14 +373,14 @@
     content: "";
     position: absolute;
     inset: auto 0 0;
-    height: 5px;
+    height: var(--bar);
     background: var(--ink);
     transform: scaleY(0);
     transform-origin: 50% 100%;
     transition: transform var(--dur-feedback) var(--ease-out);
   }
   .doors a[aria-current]::after { transform: none; }
-  .doors a:focus-visible { outline-offset: -5px; }
+  .doors a:focus-visible { outline-offset: calc(-1 * var(--bar)); }
 
   /* The bar: every glass stands on one dark line. */
   .shelf {
@@ -390,14 +396,14 @@
     display: grid;
     place-items: end center;
     height: var(--stand);
-    padding-bottom: 5px;
+    padding-bottom: var(--bar);
   }
   /* One line, not one per glass: each runs on under the rest of its row, so there is no joint to see. */
   .shelf-stand::after {
     content: "";
     position: absolute;
     inset: auto -100vw 0 0;
-    height: 5px;
+    height: var(--bar);
     background: var(--dark);
   }
   .shelf-stand::before {
@@ -427,6 +433,8 @@
 
   .shelf a:focus-visible .shelf-stand::before { transform: none; }
   .shelf a:focus-visible { outline-offset: -2px; }
+  /* The ring runs along the margin; the words step in from it. */
+  .shelf a:focus-visible > span:last-child { translate: 8px 0; }
 
   /* Ingredients: the figures share a right edge and the units a left one. */
   .amounts { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; }
@@ -434,6 +442,9 @@
 
   .tick {
     appearance: none;
+    /* Over the row's own area to press. */
+    position: relative;
+    z-index: 1;
     display: grid;
     place-content: center;
     flex-shrink: 0;

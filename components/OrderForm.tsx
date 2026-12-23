@@ -211,7 +211,7 @@ export function OrderForm({
           </div>
         </Row>
 
-        <div className="mt-3 pt-3 max-[760px]:sticky max-[760px]:bottom-0 max-[760px]:z-2 max-[760px]:-mx-2 max-[760px]:bg-field max-[760px]:px-2 max-[760px]:before:pointer-events-none max-[760px]:before:absolute max-[760px]:before:inset-x-0 max-[760px]:before:bottom-full max-[760px]:before:h-7 max-[760px]:before:bg-linear-to-t max-[760px]:before:from-field max-[760px]:before:to-transparent max-[760px]:pb-[max(20px,env(safe-area-inset-bottom))]">
+        <div className="mt-3 pt-3 max-[760px]:sticky max-[760px]:bottom-0 max-[760px]:z-2 max-[760px]:-mx-2 max-[760px]:bg-field max-[760px]:px-2 max-[760px]:before:pointer-events-none max-[760px]:before:absolute max-[760px]:before:inset-x-0 max-[760px]:before:bottom-full max-[760px]:before:h-7 max-[760px]:before:bg-linear-to-t max-[760px]:before:from-field max-[760px]:before:to-transparent max-[760px]:pb-[max(--spacing(5),env(safe-area-inset-bottom))]">
           {error && (
             <p ref={alert} role="alert" tabIndex={-1} className="mb-3 font-semibold outline-none">
               {error}

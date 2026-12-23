@@ -142,7 +142,7 @@ export function SearchPalette({
     <Dialog open={open} onOpenChange={(next) => (next ? setOpen(true) : close())}>
       {/* Hung from its top edge, so what is being typed stays where it is however much is found.
           Not autoFocus: that would take the focus before the dialog notes where to give it back. */}
-      <DialogPopup initialFocus={input} className="overflow-hidden p-0 max-sm:h-[78svh] max-sm:pb-0 sm:row-span-3 sm:row-start-1 sm:mt-[10svh] sm:max-h-[min(78svh,572px)] sm:self-start">
+      <DialogPopup initialFocus={input} className="overflow-hidden p-0 max-sm:h-[78svh] max-sm:pb-0 sm:row-span-3 sm:row-start-1 sm:mt-[10svh] sm:max-h-[min(78svh,--spacing(143))] sm:self-start">
         <DialogTitle className="sr-only">{t.label}</DialogTitle>
         <div className="flex items-center gap-2 border-b border-rule py-3 ps-6 pe-3">
           <SearchField

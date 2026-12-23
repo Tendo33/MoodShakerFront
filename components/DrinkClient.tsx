@@ -147,7 +147,7 @@ export function DrinkClient({
       return (
         <section data-room={mood ?? undefined} className="split" aria-busy>
           <div className="side" />
-          <div className="ticket paper min-h-[calc(100svh-210px)]">
+          <div className="ticket paper min-h-[calc(100svh-(--spacing(52.5)))]">
             <p role="status" className="waiting text-lg">{t.loading}</p>
           </div>
         </section>

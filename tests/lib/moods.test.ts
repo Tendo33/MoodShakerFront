@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { MOODS } from "@/lib/domain/vocabulary";
-import { ROOMS } from "@/lib/moods";
+import { DARK, PAPER, ROOMS } from "@/lib/moods";
 
 const css = readFileSync(new URL("../../app/globals.css", import.meta.url), "utf8");
 const declared = (name: string) => new RegExp(`--${name}:\\s*(#[0-9a-f]{6});`).exec(css)?.[1];
@@ -19,6 +19,8 @@ function contrast(a: string, b: string): number {
 
 describe("the mood rooms", () => {
   it("are the same in the stylesheet and on the share card", () => {
+    assert.equal(declared("paper"), PAPER);
+    assert.equal(declared("dark"), DARK);
     for (const mood of MOODS) {
       assert.equal(declared(mood), ROOMS[mood].field, `${mood} drifted between lib/moods.ts and globals.css`);
       assert.equal(declared(`${mood}-ink`), ROOMS[mood].ink, `${mood} ink drifted between lib/moods.ts and globals.css`);

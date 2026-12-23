@@ -43,7 +43,7 @@ export function SurpriseMe({
         {picked && (
           <DialogPopup closeLabel={dict.bar.close} mood={picked.mood ?? DEFAULT_MOOD}>
             <DialogTitle className="font-sans text-base leading-9 font-semibold">{t.title}</DialogTitle>
-            <div className="mx-auto mt-4 h-[min(42svh,340px)] w-full">
+            <div className="mx-auto mt-4 h-[min(42svh,--spacing(85))] w-full">
               {picked.imageUrl && <Glass key={picked.slug} src={picked.imageUrl} alt="" sizes="420px" className="drop-in" />}
             </div>
             <div aria-live="polite" className="mt-5 text-center">

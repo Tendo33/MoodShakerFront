@@ -40,7 +40,7 @@ export function SiteNav({ locale, dict }: { locale: Locale; dict: Pick<Dictionar
       >
         <Wine className="size-5 min-[761px]:hidden" aria-hidden />
         <span className="max-[760px]:hidden">{dict.bar.button}</span>
-        {kept > 0 && <span className="num ms-1.5 text-sm max-[760px]:absolute max-[760px]:start-[calc(50%+7px)] max-[760px]:top-1 max-[760px]:text-xs max-[760px]:leading-none max-[760px]:font-semibold">{kept > 99 ? "99+" : kept}</span>}
+        {kept > 0 && <span className="num ms-1.5 text-sm max-[760px]:absolute max-[760px]:start-[calc(50%+--spacing(2))] max-[760px]:top-1 max-[760px]:text-xs max-[760px]:leading-none max-[760px]:font-semibold">{kept > 99 ? "99+" : kept}</span>}
       </button>
       <button type="button" onClick={openSearch} aria-label={dict.nav.search} className={ITEM}>
         <Search className="size-5" aria-hidden />
