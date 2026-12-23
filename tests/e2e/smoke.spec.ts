@@ -228,7 +228,7 @@ test("a public drink page copies its own address", async ({ page, context }) => 
   await expect(page.getByRole("heading", { level: 1, name: "Boulevardier" })).toBeVisible();
 
   await page.getByRole("button", { name: "Copy link" }).click();
-  await expect(page.getByText("Link copied", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Copied", { exact: true }).first()).toBeVisible();
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   expect(new URL(copied).pathname).toBe("/en/cocktail/boulevardier");
 });

@@ -129,8 +129,8 @@ function Toasts({
               swipeDirection={swipeDirection}
               toast={toast}
             >
-              <Toast.Content className="pointer-events-auto flex items-center justify-between gap-1.5 overflow-hidden px-4 py-3.5 text-sm transition-opacity duration-250 data-behind:not-data-expanded:pointer-events-none data-behind:opacity-0 data-expanded:opacity-100">
-                <div className="flex gap-2">
+              <Toast.Content className="pointer-events-auto flex items-center justify-between gap-5 overflow-hidden px-4 py-3.5 text-sm transition-opacity duration-250 data-behind:not-data-expanded:pointer-events-none data-behind:opacity-0 data-expanded:opacity-100">
+                <div className="flex min-w-0 gap-2.5">
                   {Icon && (
                     <div
                       className="[&>svg]:h-lh [&>svg]:w-4.5 [&_svg]:pointer-events-none [&_svg]:shrink-0"
@@ -140,8 +140,10 @@ function Toasts({
                     </div>
                   )}
 
-                  <div className="flex flex-col gap-0.5">
+                  <div className="flex min-w-0 flex-col gap-0.5 wrap-anywhere">
                     <Toast.Title
+                      // A sentence, not a heading: h2 would set it in the display face.
+                      render={<p />}
                       className="font-semibold"
                       data-slot="toast-title"
                     />
@@ -153,7 +155,7 @@ function Toasts({
                 </div>
                 {toast.actionProps && (
                   <Toast.Action
-                    className={buttonVariants({ size: "sm" })}
+                    className={cn(buttonVariants({ size: "inline", variant: "link" }), "-my-2.5")}
                     data-slot="toast-action"
                   >
                     {toast.actionProps.children}
@@ -170,6 +172,26 @@ function Toasts({
 
 export const toastManager: ReturnType<typeof Toast.createToastManager> =
   Toast.createToastManager();
+
+/** Says what was taken away, and gives it back for as long as it can be read twice. */
+export function toastUndo(title: string, label: string, undo: () => void): void {
+  const from = document.activeElement;
+  const id = toastManager.add({
+    title,
+    type: "info",
+    timeout: 8000,
+    actionProps: {
+      children: label,
+      onClick: () => {
+        undo();
+        toastManager.close(id);
+        // The button goes with the toast; the focus goes back to where the work was.
+        const back = from?.isConnected ? from : document.querySelector("[role=dialog]");
+        if (back instanceof HTMLElement) back.focus();
+      },
+    },
+  });
+}
 
 export type ToastPosition =
   | "top-left"

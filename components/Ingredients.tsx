@@ -78,9 +78,9 @@ export function Ingredients({
               key={`${item.name}-${index}`}
               amount={amount}
               unit={unit}
-              className="has-checked:text-note has-checked:line-through"
+              className="group relative transition-colors duration-(--dur-feedback) has-checked:text-note"
               name={
-                <label className="flex items-baseline gap-3">
+                <label className="flex items-baseline gap-3 after:absolute after:inset-0">
                   <input
                     type="checkbox"
                     checked={ready.has(index)}
@@ -89,7 +89,7 @@ export function Ingredients({
                     className="tick"
                   />
                   <span>
-                    {item.name}
+                    <span className="group-has-checked:line-through">{item.name}</span>
                     {item.substitute && (
                       <span className="block text-sm text-note">
                         {t.substitute}{/[\u3400-\u9fff]/.test(item.substitute) ? "" : " "}{item.substitute}

@@ -102,7 +102,7 @@ export function GlassDiagram({
               style={{ top: `${((layer.labelY - BOX.y) / BOX.height) * 100}%`, translate: "0 -50%" }}
             >
               <span className="h-px w-5 shrink-0 bg-ink" />
-              <span className="min-w-0 truncate">{names[index]}</span>
+              <span className="line-clamp-2 min-w-0">{names[index]}</span>
             </li>
           ))}
         </ul>

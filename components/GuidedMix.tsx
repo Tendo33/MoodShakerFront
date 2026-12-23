@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Volume2, VolumeX } from "lucide-react";
-import { AmountRow } from "@/components/AmountRow";
+import { AmountRow, asFigures } from "@/components/AmountRow";
 import { Glass } from "@/components/Glass";
 import { GlassDiagram } from "@/components/GlassDiagram";
 import { StepText } from "@/components/Method";
@@ -186,7 +186,7 @@ export function GuidedMix({
                         return (
                           <li key={index}>
                             <span className={`display num block leading-none ${long ? "text-title" : "text-pour"}`}>
-                              {item.amount}
+                              {asFigures(item.amount)}
                               {item.unit && <small className="ms-2 font-sans text-name font-semibold">{item.unit}</small>}
                             </span>
                             <span className="mt-1 block text-lg font-semibold">{shortName(item.name)}</span>

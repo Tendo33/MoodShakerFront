@@ -156,6 +156,11 @@ export function toggleFavorite(drink: Omit<FavoriteDrink, "savedAt">): boolean {
   const next = exists
     ? current.filter((item) => item.slug !== drink.slug)
     : [{ ...drink, savedAt: new Date().toISOString() }, ...current].slice(0, MAX_FAVORITES);
+  setFavorites(next);
+  return !exists;
+}
+
+export function setFavorites(next: FavoriteDrink[]): void {
   try {
     const raw = JSON.stringify(next);
     localStorage.setItem(FAVORITES_KEY, raw);
@@ -164,21 +169,6 @@ export function toggleFavorite(drink: Omit<FavoriteDrink, "savedAt">): boolean {
     emitChange();
   } catch {
     // Storage may be full or blocked.
-  }
-  return !exists;
-}
-
-export function removeFavorite(slug: string): void {
-  const current = readFavoritesSnapshot();
-  const next = current.filter((item) => item.slug !== slug);
-  try {
-    const raw = JSON.stringify(next);
-    localStorage.setItem(FAVORITES_KEY, raw);
-    cachedFavRaw = raw;
-    cachedFavList = next;
-    emitChange();
-  } catch {
-    // Safe to ignore.
   }
 }
 
@@ -197,17 +187,6 @@ export function setPantrySpirits(spirits: readonly StockableSpirit[]): void {
     localStorage.setItem(PANTRY_KEY, raw);
     cachedPantryRaw = raw;
     cachedPantryList = next;
-    emitChange();
-  } catch {
-    // Safe to ignore.
-  }
-}
-
-export function clearPantry(): void {
-  try {
-    localStorage.removeItem(PANTRY_KEY);
-    cachedPantryRaw = null;
-    cachedPantryList = EMPTY_PANTRY;
     emitChange();
   } catch {
     // Safe to ignore.

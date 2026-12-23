@@ -3,11 +3,10 @@ import { afterEach, beforeEach, describe, it } from "node:test";
 import {
   assessRecipePantry,
   canMakeWithPantry,
-  clearPantry,
   getBarBackupPayload,
   mergeBarBackupPayload,
   recordDrinkMade,
-  removeFavorite,
+  setFavorites,
   saveTastingNote,
   saveTastingRating,
   setPantrySpirits,
@@ -49,10 +48,8 @@ beforeEach(() => {
     writable: true,
   });
   // Flush module-level snapshot caches cleanly between tests
-  clearPantry();
-  for (const fav of getBarBackupPayload().favorites) {
-    removeFavorite(fav.slug);
-  }
+  setPantrySpirits([]);
+  setFavorites([]);
   for (const key of Object.keys(getBarBackupPayload().tastingLog)) {
     saveTastingNote(key, "");
     saveTastingRating(key, undefined);
@@ -127,15 +124,18 @@ describe("bar-store", () => {
       alcoholLevel: "low",
       imageUrl: "/gt.webp",
     });
-    removeFavorite("gin-tonic");
+    const saved = getBarBackupPayload().favorites;
+    setFavorites([]);
     assert.equal(getBarBackupPayload().favorites.length, 0);
+    setFavorites(saved);
+    assert.deepEqual(getBarBackupPayload().favorites, saved);
 
     togglePantrySpirit("gin");
     togglePantrySpirit("rum");
     assert.deepEqual(getBarBackupPayload().pantry, ["gin", "rum"]);
     setPantrySpirits(["whiskey"]);
     assert.deepEqual(getBarBackupPayload().pantry, ["whiskey"]);
-    clearPantry();
+    setPantrySpirits([]);
     assert.deepEqual(getBarBackupPayload().pantry, []);
   });
 

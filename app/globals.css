@@ -84,7 +84,7 @@
   --text-mark: 24px;
   --text-section: 28px;
   --text-shelf: clamp(32px, 3.6vw, 52px);
-  --text-title: clamp(38px, 5.4vw, 78px);
+  --text-title: clamp(38px, 5.2vw, 76px);
   --text-page: clamp(44px, 6vw, 88px);
   --text-step: clamp(26px, 3.6vw, 52px);
   --text-pour: clamp(54px, 8.4vw, 124px);
@@ -310,22 +310,36 @@
   .option:is([aria-pressed="true"], [aria-current="true"], :has(input:checked)) { background: var(--ink); color: var(--paper); text-decoration: none; }
   .option:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
 
+  /* A row that is one thing to press. It hangs out by its padding, so its first mark meets the margin. */
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+    min-height: 48px;
+    padding: 6px 12px;
+    border-radius: var(--radius);
+    transition: background-color var(--dur-feedback);
+  }
+  .row[aria-selected="true"] { background: var(--hover); }
+  .row:active { background: var(--press); }
+
   /* A box to type in. Mixed from the room, so on paper it is paper. */
   .field {
     display: block;
     field-sizing: content;
     width: 100%;
-    min-height: 44px;
-    padding: 9px 14px;
+    min-height: 52px;
+    padding: 12px 14px;
     border: 1px solid var(--edge);
     border-radius: var(--radius);
     background: color-mix(in oklab, var(--field), var(--paper) 62%);
-    line-height: 24px;
+    line-height: 26px;
     resize: none;
     transition: border-color var(--dur-feedback);
   }
   .field::placeholder { color: color-mix(in oklab, var(--ink), transparent 32%); }
-  .field:focus-visible { border-color: var(--ink); outline-width: 1px; outline-offset: 0; }
+  .field:active:not(:focus-visible) { border-color: var(--ink); }
 
   /* Five stars: pointing at one shows what it would give. */
   .stars button { transition: scale var(--dur-press); }
@@ -444,13 +458,23 @@
   .tick:checked::before { scale: 1; }
   @media (forced-colors: active) { .tick { appearance: auto; } .tick::before { content: none; } }
 
+  /* Where the system paints the backgrounds, what is taken still has to show. */
+  @media (forced-colors: active) {
+    :is(.mood-word, .option):is([aria-pressed="true"], [aria-current="true"], [aria-selected="true"], :has(input:checked)), .choice input:checked + span, .row[aria-selected="true"] {
+      forced-color-adjust: none;
+      background: SelectedItem;
+      color: SelectedItemText;
+    }
+  }
+
   @media (hover: hover) {
     .shelf a:hover .shelf-stand::before { transform: none; }
     .shelf a:hover .shelf-glass { translate: 0 -6px; }
     .doors a:hover::after { transform: none; }
     .choice:hover:not(:active) input:not(:checked) + span { background: var(--block-hover); }
     :is(.mood-word, .option):hover:not(:active, [aria-pressed="true"], [aria-current="true"], [aria-selected="true"], :has(input:checked)) { background: var(--hover); }
-    .field:hover:not(:focus-visible) { border-color: color-mix(in oklab, var(--ink), transparent 20%); }
+    .row:hover:not(:active) { background: var(--hover); }
+    .field:hover:not(:focus-visible, :active) { border-color: color-mix(in oklab, var(--ink), transparent 20%); }
     .stars button:is(:hover, :has(~ button:hover)) .lucide { fill: color-mix(in oklab, var(--ink), transparent 72%); }
     .stars button:is(:hover, :has(~ button:hover)) .lucide.fill-ink { fill: var(--ink); }
     label:hover:not(:active) > .tick:not(:checked), .tick:hover:not(:checked, :active) { border-color: var(--ink); background: var(--hover); }

@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, ViewTransition } from "react";
 import { Glass } from "@/components/Glass";
 import { Button } from "@/components/ui/button";
-import { toastManager } from "@/components/ui/toast";
+import { toastUndo } from "@/components/ui/toast";
 import { setPantrySpirits, usePantry } from "@/lib/bar-store";
 import { parseLastOrder, readLastOrderRaw, type LastOrder } from "@/lib/client";
 import { format, type Dictionary } from "@/lib/dictionaries";
@@ -174,7 +174,6 @@ export function OrderForm({
                     setPantrySpirits(order.spirits);
                     // Pinned, so the form does not start following the shelf it was just copied to.
                     change({ spirits: order.spirits });
-                    toastManager.add({ title: t.pantrySynced, type: "success" });
                   }}
                 >
                   {t.savePantry}
@@ -227,7 +226,11 @@ export function OrderForm({
               variant="link"
               size="inline"
               disabled={sending}
-              onClick={() => change({ ...USUAL, mood: order.mood, spirits: [...pantry] })}
+              onClick={() => {
+                const before = order;
+                change({ ...USUAL, mood: order.mood, spirits: [...pantry] });
+                toastUndo(t.resetDone, dict.bar.undo, () => change(before));
+              }}
             >
               {t.reset}
             </Button>

@@ -18,7 +18,7 @@ import { Notice } from "@/components/Notice";
 import { QuickNote } from "@/components/OrderForm";
 import { PantryStatus } from "@/components/PantryStatus";
 import { PouringTicket } from "@/components/PouringTicket";
-import { FavoriteRow, PouredRow, RecentRow, SearchOption } from "@/components/rows";
+import { DrinkRow, SearchOption } from "@/components/rows";
 import { openSearch } from "@/components/SearchPalette";
 import { Segment } from "@/components/Segment";
 import { ShareCard } from "@/components/ShareCard";
@@ -33,7 +33,7 @@ import { Dialog, DialogDescription, DialogFooter, DialogPopup, DialogTitle } fro
 import { SearchField } from "@/components/ui/field";
 import { FilterLink } from "@/components/ui/filter-link";
 import { Tabs, TabsList, TabsTab } from "@/components/ui/tabs";
-import { toastManager } from "@/components/ui/toast";
+import { toastManager, toastUndo } from "@/components/ui/toast";
 import { openMyBarDrawer } from "@/lib/bar-store";
 import { EMPTY_PARTIAL } from "@/lib/domain/partial";
 import { MOODS } from "@/lib/domain/vocabulary";
@@ -104,10 +104,10 @@ export function exhibits({ locale, dict, drinks, recipe }: WallProps): Exhibit[]
   const tick = (checked: boolean) => <input type="checkbox" className="tick" checked={checked} onChange={nothing} aria-label="tick" />;
   const remove = <Button size="icon" variant="ghost" aria-label="x"><Trash2 aria-hidden /></Button>;
   const favourite = (name: string, extra?: React.ReactNode, image = drink.imageUrl) => (
-    <ul><FavoriteRow href="#wall" name={name} line={line} image={image} mood={drink.mood} action={remove}>{extra}</FavoriteRow></ul>
+    <ul><DrinkRow href="#wall" name={name} image={image} mood={drink.mood} action={remove}><span className="block text-sm text-note">{line}</span>{extra}</DrinkRow></ul>
   );
   const poured = (name: string, extra?: React.ReactNode, below?: React.ReactNode) => (
-    <ul><PouredRow href="#wall" name={name} mood="romantic" action={remove} below={below}>{extra}</PouredRow></ul>
+    <ul><DrinkRow href="#wall" name={name} mood="romantic" action={remove} below={below}>{extra}</DrinkRow></ul>
   );
   const shelf = (name: string, image: string | null = drink.imageUrl) => (
     <ul className="shelf !grid-cols-1">
@@ -269,9 +269,9 @@ export function exhibits({ locale, dict, drinks, recipe }: WallProps): Exhibit[]
       { state: "long", node: poured(LONG) },
     ] },
     { id: "row-recent", name: "首页「你调过的」一行", width: "m", specimens: [
-      ...four(<ul><RecentRow href="#wall" name={drink.name} mood="celebrate" /></ul>),
-      { state: "empty", node: <ul><RecentRow href="#wall" name={dict.home.pending} mood="blue" /></ul> },
-      { state: "long", node: <ul><RecentRow href="#wall" name={LONG} mood="spark" /></ul> },
+      ...four(<ul><DrinkRow href="#wall" name={drink.name} mood="celebrate" /></ul>),
+      { state: "empty", node: <ul><DrinkRow href="#wall" name={dict.home.pending} mood="blue" /></ul> },
+      { state: "long", node: <ul><DrinkRow href="#wall" name={LONG} mood="spark" /></ul> },
     ] },
     { id: "search-option", name: "搜索结果", width: "m", specimens: [
       { state: "default", node: option(false) }, { state: "selected", node: option(true) }, { state: "long", node: option(false, LONG) },
@@ -346,6 +346,7 @@ function Overlays({ locale, dict, drinks, recipe }: WallProps) {
       {toast("toast-success", { title: dict.detail.copied, type: "success" })}
       {toast("toast-info", { title: dict.bar.removedSaved, type: "info" })}
       {toast("toast-error", { title: dict.drink.actionFailed, type: "error" })}
+      <Button size="sm" variant="quiet" data-open="toast-undo" onClick={() => toastUndo(dict.bar.removedSaved, dict.bar.undo, nothing)}>toast-undo</Button>
       {toast("toast-long", { title: dict.bar.deleted.replace("{name}", name), type: "info" })}
       <Button size="sm" variant="quiet" data-open="search" onClick={openSearch}>search</Button>
       <Button size="sm" variant="quiet" data-open="bar" onClick={() => openMyBarDrawer("favorites")}>bar</Button>

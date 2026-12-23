@@ -3,6 +3,7 @@ import type { Dictionary } from "@/lib/dictionaries";
 import type { RecipeView } from "@/lib/domain/recipe";
 import { mentionedIngredients } from "@/lib/domain/steps";
 import { extractSeconds } from "@/lib/timers";
+import { cn } from "@/lib/utils";
 
 /** A step's text with every ingredient it names in bold, so the hand finds the next bottle first. */
 export function StepText({ text, names }: { text: string; names: readonly string[] }) {
@@ -16,6 +17,16 @@ export function StepText({ text, names }: { text: string; names: readonly string
   return <>{parts}{text.slice(at)}</>;
 }
 
+/** One step: its number stands on the first line's baseline. */
+export function Step({ n, className, children }: { n: number; className?: string; children: React.ReactNode }) {
+  return (
+    <li className={cn("grid grid-cols-[2.4em_minmax(0,1fr)] items-baseline py-3 text-lg", className)}>
+      <span aria-hidden className="display num text-section leading-none">{n}</span>
+      <div>{children}</div>
+    </li>
+  );
+}
+
 export function Method({ recipe, t }: { recipe: RecipeView; t: Dictionary["recipe"] }) {
   const names = recipe.ingredients.map((item) => item.name);
   return (
@@ -25,14 +36,11 @@ export function Method({ recipe, t }: { recipe: RecipeView; t: Dictionary["recip
         {recipe.steps.map((step) => {
           const seconds = extractSeconds(step.description);
           return (
-            <li key={step.stepNumber} className="grid grid-cols-[2.4em_minmax(0,1fr)] py-3 text-lg">
-              <span aria-hidden className="display num text-section leading-[1.1]">{step.stepNumber}</span>
-              <div>
-                <p><StepText text={step.description} names={names} /></p>
-                {step.tips && <p className="mt-1 text-sm text-note">{step.tips}</p>}
-                {seconds !== null && <div className="mt-3"><StepTimer seconds={seconds} t={t} /></div>}
-              </div>
-            </li>
+            <Step key={step.stepNumber} n={step.stepNumber}>
+              <p><StepText text={step.description} names={names} /></p>
+              {step.tips && <p className="mt-1 text-sm text-note">{step.tips}</p>}
+              {seconds !== null && <div className="mt-3"><StepTimer seconds={seconds} t={t} /></div>}
+            </Step>
           );
         })}
       </ol>

@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { toastManager } from "@/components/ui/toast";
 import { recordDrinkMade, saveTastingNote, saveTastingRating, useTastingLog } from "@/lib/bar-store";
 import { format, type Dictionary } from "@/lib/dictionaries";
 import { cn } from "@/lib/utils";
@@ -14,12 +13,13 @@ export function Diary({ drinkKey, t }: { drinkKey: string; t: Dictionary["bar"] 
   const made = entry?.madeCount ?? 0;
   const rating = entry?.rating ?? 0;
   const [typing, setTyping] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
 
   function keepNote(note: string) {
     setTyping(null);
     if (note.trim() === (entry?.note ?? "")) return;
     saveTastingNote(drinkKey, note);
-    toastManager.add({ title: t.noteSaved, type: "success" });
+    setSaved(true);
   }
 
   return (
@@ -29,10 +29,7 @@ export function Diary({ drinkKey, t }: { drinkKey: string; t: Dictionary["bar"] 
         <Button
           size="sm"
           variant="quiet"
-          onClick={() => {
-            recordDrinkMade(drinkKey);
-            toastManager.add({ title: t.loggedMade, type: "success" });
-          }}
+          onClick={() => recordDrinkMade(drinkKey)}
         >
           {t.madeIt}
         </Button>
@@ -40,23 +37,23 @@ export function Diary({ drinkKey, t }: { drinkKey: string; t: Dictionary["bar"] 
         <Stars
           rating={rating}
           t={t}
-          onRate={(stars) => {
-            const cleared = rating === stars;
-            saveTastingRating(drinkKey, cleared ? undefined : stars);
-            toastManager.add({ title: cleared ? t.ratingCleared : format(t.ratingOf, { n: stars }), type: "info" });
-          }}
+          onRate={(stars) => saveTastingRating(drinkKey, rating === stars ? undefined : stars)}
         />
       </div>
       <textarea
         rows={2}
         maxLength={240}
         value={typing ?? entry?.note ?? ""}
-        onChange={(event) => setTyping(event.target.value)}
+        onChange={(event) => {
+          setTyping(event.target.value);
+          setSaved(false);
+        }}
         onBlur={(event) => keepNote(event.target.value)}
         aria-label={t.diary}
         placeholder={t.notePlaceholder}
         className="field mt-3 min-h-20"
       />
+      <p role="status" className="mt-1.5 -mb-6 min-h-[1lh] text-note">{saved && t.noteSaved}</p>
     </section>
   );
 }

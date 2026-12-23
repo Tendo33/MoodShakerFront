@@ -1,7 +1,6 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { toastManager } from "@/components/ui/toast";
 import { assessRecipePantry, togglePantrySpirit, usePantry } from "@/lib/bar-store";
 import { format, type Dictionary } from "@/lib/dictionaries";
 import { STOCKABLE_SPIRITS, type StockableSpirit } from "@/lib/domain/vocabulary";
@@ -21,15 +20,12 @@ export function PantryStatus({ recipe, locale, dict }: { recipe: RecipeView; loc
   const { hasBaseSpirit, missingSpirits, specialtyModifiers } = assessRecipePantry(baseSpirit, recipe.ingredients.map((item) => item.name), pantry);
   if (!hasBaseSpirit) {
     return (
-      <p data-no-print className="mt-4 flex flex-wrap items-center gap-x-4">
+      <p data-no-print role="status" className="mt-4 flex flex-wrap items-center gap-x-4">
         <span>{format(t.pantryMissing, { spirit: named(spirit) })}</span>
         <Button
           variant="link"
           size="inline"
-          onClick={() => {
-            togglePantrySpirit(spirit);
-            toastManager.add({ title: format(t.pantryMarked, { spirit: dict.vocab.spirits[spirit] }), type: "success" });
-          }}
+          onClick={() => togglePantrySpirit(spirit)}
         >
           {t.pantryMarkOwned}
         </Button>
@@ -38,7 +34,7 @@ export function PantryStatus({ recipe, locale, dict }: { recipe: RecipeView; loc
   }
   const others = [...new Set([...missingSpirits.map(named), ...specialtyModifiers])];
   return (
-    <p data-no-print className="mt-4">
+    <p data-no-print role="status" className="mt-4">
       {others.length > 0
         ? format(t.pantryAlsoNeeds, { spirit: named(spirit), items: others.join(locale === "cn" ? "、" : ", ") })
         : format(t.pantryReady, { spirit: named(spirit) })}

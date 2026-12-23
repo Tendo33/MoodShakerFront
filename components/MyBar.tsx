@@ -5,15 +5,15 @@ import { useEffect, useMemo, useState } from "react";
 import { Star, Trash2 } from "lucide-react";
 import { BackupPanel } from "@/components/BackupPanel";
 import { CopyButton } from "@/components/CopyButton";
-import { FavoriteRow, PouredRow } from "@/components/rows";
+import { DrinkRow } from "@/components/rows";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTitle, SheetPopup } from "@/components/ui/dialog";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs";
-import { toastManager } from "@/components/ui/toast";
+import { toastManager, toastUndo } from "@/components/ui/toast";
 import {
-  clearPantry,
   OPEN_BAR_EVENT,
-  removeFavorite,
+  setFavorites,
+  setPantrySpirits,
   togglePantrySpirit,
   useFavorites,
   usePantry,
@@ -32,11 +32,19 @@ import { localizePath, type Locale } from "@/lib/i18n";
 import type { DrinkSummary } from "@/lib/summaries";
 
 type Labels = Pick<Dictionary, "bar" | "vocab" | "backup" | "nav" | "home">;
+const PANEL = "min-h-0 flex-1 overflow-y-auto overscroll-contain border-t border-rule px-6 pt-4 pb-10";
 const HAS_CJK = /[\u3000-\u9fff\uf900-\ufaff]/;
 
 /** A drink saved while reading one language keeps both its names; show the one being read now. */
 function nameIn(drink: FavoriteDrink, locale: Locale): string {
   return drink.altName && HAS_CJK.test(drink.name) !== (locale === "cn") && HAS_CJK.test(drink.altName) === (locale === "cn") ? drink.altName : drink.name;
+}
+
+/** The row being taken away holds the focus: hand it to the next one, or to the tab when it was the last. */
+function passFocusOn(row: Element | null) {
+  const next = row?.nextElementSibling ?? row?.previousElementSibling;
+  const heir = next ? next.querySelector<HTMLElement>("button") : row?.closest("[role=dialog]")?.querySelector<HTMLElement>("[role=tab][aria-selected=true]");
+  heir?.focus();
 }
 
 /** Everything this browser keeps: saved drinks, poured drinks and the shelf at home. */
@@ -68,7 +76,7 @@ export function MyBar({ locale, dict, catalog }: { locale: Locale; dict: Labels;
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <SheetPopup closeLabel={t.close}>
-        <div className="px-6 pt-5">
+        <div className="px-6 pt-6">
           <DialogTitle>{t.title}</DialogTitle>
           <p className="mt-1 text-note">{t.note}</p>
         </div>
@@ -81,11 +89,10 @@ export function MyBar({ locale, dict, catalog }: { locale: Locale; dict: Labels;
               </TabsTab>
             ))}
           </TabsList>
-          <div className="min-h-0 flex-1 overflow-y-auto border-t border-rule px-6 pt-4 pb-10">
-            <TabsPanel value="favorites"><Favorites favorites={favorites} locale={locale} dict={dict} close={close} /></TabsPanel>
-            <TabsPanel value="poured"><Poured poured={poured} locale={locale} dict={dict} close={close} /></TabsPanel>
-            <TabsPanel value="pantry"><Shelf catalog={catalog} locale={locale} dict={dict} close={close} /></TabsPanel>
-          </div>
+          {/* Each scrolls by itself and stays where it was left. */}
+          <TabsPanel keepMounted value="favorites" className={PANEL}><Favorites favorites={favorites} locale={locale} dict={dict} close={close} /></TabsPanel>
+          <TabsPanel keepMounted value="poured" className={PANEL}><Poured poured={poured} locale={locale} dict={dict} close={close} /></TabsPanel>
+          <TabsPanel keepMounted value="pantry" className={PANEL}><Shelf catalog={catalog} locale={locale} dict={dict} close={close} /></TabsPanel>
         </Tabs>
       </SheetPopup>
     </Dialog>
@@ -146,11 +153,10 @@ function Favorites({ favorites, locale, dict, close }: { favorites: FavoriteDrin
         {favorites.map((drink) => {
           const name = nameIn(drink, locale);
           return (
-            <FavoriteRow
+            <DrinkRow
               key={drink.slug}
               href={localizePath(`/cocktail/${drink.slug}`, locale)}
               name={name}
-              line={drinkLine(drink, dict, locale)}
               image={drink.imageUrl}
               mood={drink.mood}
               onClick={close}
@@ -159,21 +165,23 @@ function Favorites({ favorites, locale, dict, close }: { favorites: FavoriteDrin
                   size="icon"
                   variant="ghost"
                   aria-label={format(t.removeSaved, { name })}
-                  onClick={() => {
-                    removeFavorite(drink.slug);
-                    toastManager.add({ title: t.removedSaved, type: "info" });
+                  onClick={(event) => {
+                    passFocusOn(event.currentTarget.closest("li"));
+                    setFavorites(favorites.filter((item) => item !== drink));
+                    toastUndo(t.removedSaved, t.undo, () => setFavorites(favorites));
                   }}
                 >
                   <Trash2 aria-hidden />
                 </Button>
               }
             >
+              <span className="block text-sm text-note">{drinkLine(drink, dict, locale)}</span>
               <Logged entry={log[drink.slug]} t={t} />
-            </FavoriteRow>
+            </DrinkRow>
           );
         })}
       </ul>
-      <CopyButton className="mt-5" label={t.copyShoppingList} copied={format(t.shoppingListCopied, { n: favorites.length })} failed={t.shoppingListFailed} copy={copyShoppingList} />
+      <CopyButton className="mt-5" label={t.copyShoppingList} copied={t.shoppingListCopied} failed={t.shoppingListFailed} copy={copyShoppingList} />
     </>
   );
 }
@@ -190,6 +198,7 @@ function Poured({ poured, locale, dict, close }: { poured: NonNullable<ReturnTyp
     setDeleting(false);
     // The browser's key goes only once the server has let go of the drink, or never had it.
     if (result.ok || result.code === "NOT_FOUND") {
+      passFocusOn(document.activeElement?.closest("li") ?? null);
       removeSavedDrink(drink.id);
       setAsking(null);
       toastManager.add({ title: format(t.deleted, { name }), type: "info" });
@@ -209,7 +218,7 @@ function Poured({ poured, locale, dict, close }: { poured: NonNullable<ReturnTyp
           {poured.map((drink) => {
             const name = drink.name?.[locale] || dict.home.pending;
             return (
-              <PouredRow
+              <DrinkRow
                 key={drink.id}
                 href={localizePath(`/drink/${drink.id}`, locale)}
                 name={name}
@@ -233,7 +242,7 @@ function Poured({ poured, locale, dict, close }: { poured: NonNullable<ReturnTyp
                 }
               >
                 <Logged entry={log[drink.id]} t={t} />
-              </PouredRow>
+              </DrinkRow>
             );
           })}
         </ul>
@@ -267,10 +276,7 @@ function Shelf({ catalog, locale, dict, close }: { catalog: DrinkSummary[]; loca
           <Button
             variant="link"
             size="inline"
-            onClick={() => {
-              togglePantrySpirit(next.spirit);
-              toastManager.add({ title: format(t.pantryMarked, { spirit: dict.vocab.spirits[next.spirit] }), type: "success" });
-            }}
+            onClick={() => togglePantrySpirit(next.spirit)}
           >
             {t.nextBottleAdd}
           </Button>
@@ -279,7 +285,10 @@ function Shelf({ catalog, locale, dict, close }: { catalog: DrinkSummary[]; loca
       {pantry.length > 0 && (
         <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2">
           <Button size="sm" render={<Link href={`${localizePath("/gallery", locale)}?mybar=1`} onClick={close} />}>{t.pantryExplore}</Button>
-          <Button variant="link" size="inline" onClick={clearPantry}>{t.pantryClear}</Button>
+          <Button variant="link" size="inline" onClick={() => {
+            setPantrySpirits([]);
+            toastUndo(t.pantryCleared, t.undo, () => setPantrySpirits(pantry));
+          }}>{t.pantryClear}</Button>
         </div>
       )}
     </>

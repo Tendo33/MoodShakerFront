@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { RecentRow } from "@/components/rows";
+import { DrinkRow } from "@/components/rows";
 import { Button } from "@/components/ui/button";
 import { useSavedDrinks } from "@/lib/client";
 import { format, type Dictionary } from "@/lib/dictionaries";
@@ -22,7 +22,7 @@ export function RecentDrinks({ locale, t }: { locale: Locale; t: Dictionary["hom
       <p className="mt-1.5 text-note">{t.yoursHint}</p>
       <ul className="mt-6 grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-x-8">
         {(all ? drinks : drinks.slice(0, SHOWN)).map((drink) => (
-          <RecentRow key={drink.id} href={localizePath(`/drink/${drink.id}`, locale)} name={drink.name?.[locale] || t.pending} mood={drink.mood ?? null} />
+          <DrinkRow key={drink.id} href={localizePath(`/drink/${drink.id}`, locale)} name={drink.name?.[locale] || t.pending} mood={drink.mood ?? null} />
         ))}
       </ul>
       {hidden > 0 && (
