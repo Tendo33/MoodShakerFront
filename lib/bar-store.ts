@@ -222,7 +222,8 @@ function countMade(key: string, by: 1 | -1): number {
 export const recordDrinkMade = (key: string) => countMade(key, 1);
 export const undoDrinkMade = (key: string) => countMade(key, -1);
 
-export function saveTastingNote(key: string, note: string): void {
+/** Whether the note is now kept: a browser may refuse to store anything. */
+export function saveTastingNote(key: string, note: string): boolean {
   const current = readTastingLogSnapshot();
   const prev = current[key] ?? { madeCount: 0 };
   const trimmed = note.trim();
@@ -238,8 +239,9 @@ export function saveTastingNote(key: string, note: string): void {
     cachedLogRaw = raw;
     cachedLogMap = next;
     emitChange();
+    return true;
   } catch {
-    // Safe to ignore.
+    return false;
   }
 }
 

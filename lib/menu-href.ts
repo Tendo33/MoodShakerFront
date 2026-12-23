@@ -9,10 +9,19 @@ export function menuHref(locale: Locale, filters: object): string {
 
 const LAST_MENU = "moodshaker:menu";
 /** What the menu itself keeps in the address, beside the filters. */
-const OWN = ["q", "sort", "mybar"];
+const OWN = ["q", "sort", "mybar"] as const;
+export type MenuState = Record<(typeof OWN)[number], string>;
+
+const CAN_MAKE = "moodshaker:can-make";
+/** "What I can make" pressed again leads to the address Next is already at, which moves nothing: the open menu is told instead. */
+export const askCanMake = () => window.dispatchEvent(new Event(CAN_MAKE));
+export function onCanMake(turnOn: () => void): () => void {
+  window.addEventListener(CAN_MAKE, turnOn);
+  return () => window.removeEventListener(CAN_MAKE, turnOn);
+}
 
 /** Puts the menu's own state in the address, and notes the address for the way back from a drink. */
-export function rememberMenu(state: Record<string, string>): void {
+export function rememberMenu(state: MenuState): void {
   const url = new URL(window.location.href);
   for (const [name, value] of Object.entries(state)) if (value) url.searchParams.set(name, value); else url.searchParams.delete(name);
   // Next's own state goes back in, so this is no navigation to it.
@@ -24,11 +33,17 @@ export function rememberMenu(state: Record<string, string>): void {
   }
 }
 
-/** A filter's address with the search and the order as they stand. */
+let sent: string | null = null;
+/** Whether the menu's own filters led to this address. Whatever was typed while it was on its way then stays. */
+export const sentByFilter = (address: URLSearchParams) => sent === address.toString();
+export const arrived = () => void (sent = null);
+
+/** A filter's address with the search and the order as they stand, for the filter to go to at once. */
 export function withMenuState(href: string): string {
   const now = new URLSearchParams(window.location.search);
   const url = new URL(href, window.location.origin);
   for (const name of OWN) if (now.get(name)) url.searchParams.set(name, now.get(name)!);
+  sent = url.searchParams.toString();
   return url.pathname + url.search;
 }
 

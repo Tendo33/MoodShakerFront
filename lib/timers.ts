@@ -74,6 +74,7 @@ export type Clocks = Record<number, Clock>;
  */
 export function useCountdowns([clocks, setClocks]: readonly [Clocks, (next: Clocks) => void], onFinish?: () => void) {
   const [now, setNow] = useState(() => Date.now());
+  const [opened] = useState(() => Date.now());
   const finish = useRef(onFinish);
   useEffect(() => {
     finish.current = onFinish;
@@ -82,11 +83,16 @@ export function useCountdowns([clocks, setClocks]: readonly [Clocks, (next: Cloc
   useEffect(() => {
     const due = Object.entries(clocks).filter(([, clock]) => clock.endAt !== null);
     if (due.length === 0) return;
+    let rung = false;
     const tick = () => {
+      // The new clocks start this over; until they are in, it has nothing left to say.
+      if (rung) return;
       const ended = due.filter(([, clock]) => clock.endAt! <= Date.now());
       if (ended.length === 0) return setNow(Date.now());
+      rung = true;
       setClocks({ ...clocks, ...Object.fromEntries(ended.map(([key]) => [key, { left: 0, endAt: null }])) });
-      finish.current?.();
+      // One that ran out while the page was away is shown as done, without a late ring.
+      if (ended.some(([, clock]) => clock.endAt! > opened)) finish.current?.();
     };
     const id = window.setInterval(tick, 250);
     document.addEventListener("visibilitychange", tick);
@@ -94,7 +100,7 @@ export function useCountdowns([clocks, setClocks]: readonly [Clocks, (next: Cloc
       window.clearInterval(id);
       document.removeEventListener("visibilitychange", tick);
     };
-  }, [clocks, setClocks]);
+  }, [clocks, setClocks, opened]);
 
   /** The countdown of one key. It asks for its length until it is first started. */
   function countdown(key: number, seconds: number) {

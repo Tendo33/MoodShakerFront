@@ -289,6 +289,7 @@ export const en: Dictionary = {
     diary: "My notes",
     notePlaceholder: "For next time: less syrup, a different gin…",
     noteSaved: "Note saved in this browser",
+    noteLost: "This browser could not save the note. It is gone once you leave this page",
     rating: "Rating",
     ratingOf: "{n} out of 5",
     pantryReady: "You have the {spirit}, so you can make this.",

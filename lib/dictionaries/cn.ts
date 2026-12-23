@@ -288,6 +288,7 @@ export const cn = {
     diary: "我的笔记",
     notePlaceholder: "下次想改的地方：少半勺糖浆，换一款金酒……",
     noteSaved: "笔记已保存在这个浏览器",
+    noteLost: "这个浏览器没能保存笔记，离开这一页就没了",
     rating: "评分",
     ratingOf: "{n} 分，满分 5 分",
     pantryReady: "酒柜里有{spirit}，可以直接调。",

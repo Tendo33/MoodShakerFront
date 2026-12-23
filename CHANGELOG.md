@@ -17,7 +17,8 @@ All notable changes to MoodShaker are documented in this file.
 - The menu keeps its search, order and "I can make" in the address: coming back from a drink finds them again, and so does "Back to the menu".
 - In guided mixing a timer keeps running while another step is shown and after leaving, the step is remembered, Escape closes the ingredients before the mixing, and the page behind stays still.
 - Leaving the order page while it is being sent no longer pulls you back to it. Coming back finds the same order still on its way, and it is never sent twice.
-- Servings, units, ticks and timers on a recipe stay for the visit, and the recipe and the guided mix share one set of timers. Reloading clears them, as before.
+- "Poured by you" in Chinese is now 点过的 (was 调过的), and the English screen button says "Keep awake".
+- Servings, units, ticks and timers on a recipe stay for the visit, and the recipe and the guided mix share one set of timers. Reloading clears them, as before. A timer that runs out while another page is open rings only on the recipe; coming back shows it as done.
 - "Back to the menu" and the browser's own Back return to the drink you left by, with the keyboard focus on it.
 - On very wide screens recipes and orders stop growing before the lines get too long to read across.
 - A tasting note is saved as it is typed.

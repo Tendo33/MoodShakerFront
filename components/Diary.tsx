@@ -16,7 +16,7 @@ export function Diary({ drinkKey, t }: { drinkKey: string; t: Dictionary["bar"] 
   const [justMade, setJustMade] = useState(0);
   const log = useRef<HTMLButtonElement>(null);
   const [typing, setTyping] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
+  const [kept, setKept] = useState<boolean | null>(null);
 
   return (
     <section data-no-print aria-labelledby="diary-heading" className="mt-12 border-t border-rule pt-8">
@@ -61,15 +61,14 @@ export function Diary({ drinkKey, t }: { drinkKey: string; t: Dictionary["bar"] 
         onChange={(event) => {
           setTyping(event.target.value);
           // At once: the page may be closed on the last word.
-          saveTastingNote(drinkKey, event.target.value);
-          setSaved(true);
+          setKept(saveTastingNote(drinkKey, event.target.value));
         }}
-        onBlur={() => setTyping(null)}
+        onBlur={() => kept && setTyping(null)}
         aria-label={t.diary}
         placeholder={t.notePlaceholder}
         className="field mt-3 min-h-20"
       />
-      <p role="status" className="mt-1.5 -mb-6 min-h-[1lh] text-note">{saved && t.noteSaved}</p>
+      <p role="status" className="mt-1.5 -mb-6 min-h-[1lh] text-note">{kept !== null && (kept ? t.noteSaved : t.noteLost)}</p>
     </section>
   );
 }

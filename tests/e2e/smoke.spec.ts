@@ -209,6 +209,162 @@ test("menu filters combine, and each link keeps the others", async ({ page }) =>
   await expect(page).toHaveURL(/flavor=bitter/);
 });
 
+test("a way into the menu from outside it starts without the old search", async ({ page }) => {
+  await page.goto("/en/gallery");
+  const search = page.getByRole("main").getByRole("searchbox");
+  await search.fill("negroni");
+  await expect(page).toHaveURL(/q=negroni/);
+
+  await page.getByRole("contentinfo").getByRole("link", { name: "Alcohol-free" }).click();
+  await expect(page).toHaveURL(/\/en\/gallery\?[^#]*none/);
+  await expect(search).toHaveValue("");
+  await expect(page.locator('main a[href*="/en/cocktail/"]').first()).toBeVisible();
+  await page.waitForTimeout(400);
+  await expect(page).not.toHaveURL(/q=/);
+});
+
+test("Back and Forward bring the menu's search with them", async ({ page }) => {
+  await page.goto("/en/gallery");
+  const search = page.getByRole("main").getByRole("searchbox");
+  await search.fill("gin");
+  await expect(page).toHaveURL(/q=gin/);
+  await page.getByRole("navigation", { name: "By mood" }).getByRole("link", { name: "Low", exact: true }).click();
+  await expect(page).toHaveURL(/mood=blue&q=gin/);
+  await expect(search).toHaveValue("gin");
+  await search.fill("");
+  await expect(page).not.toHaveURL(/q=/);
+
+  await page.goBack();
+  await expect(search).toHaveValue("gin");
+  await page.waitForTimeout(400);
+  await expect(page).toHaveURL(/\/en\/gallery\?q=gin$/);
+  await page.goForward();
+  await expect(page).toHaveURL(/mood=blue/);
+  await expect(search).toHaveValue("");
+});
+
+test("what is typed and sorted while a filter is on its way stays", async ({ page }) => {
+  await page.goto("/en/gallery");
+  const search = page.getByRole("main").getByRole("searchbox");
+  await search.fill("gi");
+  await expect(page).toHaveURL(/q=gi/);
+  await page.route(/[?&]_rsc=/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await route.continue();
+  });
+  await page.getByRole("navigation", { name: "By mood" }).getByRole("link", { name: "Unwind", exact: true }).click();
+  await search.fill("gin");
+  await page.getByText("Strongest first").click();
+  await page.waitForTimeout(400);
+  await expect(page).toHaveURL(/mood=unwind/);
+  await expect(page).toHaveURL(/q=gin&sort=strong/);
+  await expect(search).toHaveValue("gin");
+  const strongest = page.getByRole("radio", { name: "Strongest first" });
+  await expect(strongest).toBeChecked();
+
+  await page.unroute(/[?&]_rsc=/);
+  await page.goBack();
+  await expect(page).not.toHaveURL(/mood=/);
+  await expect(strongest).toBeChecked();
+  await expect(search).toHaveValue("gin");
+});
+
+test("My Bar turns on what can be made as often as it is asked", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("moodshaker:pantry", JSON.stringify(["gin"])));
+  await page.goto("/en/gallery");
+  const canMake = page.getByRole("main").getByRole("button", { name: /^I can make/ });
+  for (let time = 0; time < 2; time++) {
+    await page.getByRole("banner").getByRole("button", { name: /My Bar/ }).click();
+    await page.getByRole("tab", { name: /Shelf/ }).click();
+    await page.getByRole("dialog").locator('a[href$="mybar=1"]').click();
+    await expect(canMake).toHaveAttribute("aria-pressed", "true");
+    await expect(page).toHaveURL(/mybar=1/);
+    await canMake.click();
+    await expect(canMake).toHaveAttribute("aria-pressed", "false");
+    await expect(page).not.toHaveURL(/mybar/);
+  }
+});
+
+test("the focus returns with Back, and stays out of the way of a new visit", async ({ page }) => {
+  await page.goto("/en/gallery");
+  const drink = page.locator('main a[href="/en/cocktail/boulevardier"]').first();
+  await drink.focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/boulevardier/);
+  await page.goBack();
+  await expect(drink).toBeFocused();
+
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/boulevardier/);
+  await page.getByRole("main").getByRole("link", { name: "Whiskey", exact: true }).click();
+  await expect(page).toHaveURL(/spirit=whiskey/);
+  await page.waitForTimeout(600);
+  await expect(drink).not.toBeFocused();
+
+  // By way of a similar drink, "Back to the menu" opens it anew and still finds the place.
+  await drink.focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/boulevardier/);
+  await page.locator('main a[href*="/en/cocktail/"]').first().click();
+  await expect(page).not.toHaveURL(/boulevardier/);
+  await page.getByRole("link", { name: "Back to the menu" }).click();
+  await expect(page).toHaveURL(/gallery/);
+  await expect(drink).toBeFocused();
+});
+
+test("a timer that ran out on another page is shown as done, without a late ring", async ({ page }) => {
+  await page.clock.install();
+  await page.addInitScript(() => {
+    const counted = window as unknown as { rings: number };
+    counted.rings = 0;
+    window.AudioContext = class { constructor() { counted.rings++; throw new Error("no sound here"); } } as unknown as typeof AudioContext;
+  });
+  await page.goto("/en/cocktail/boulevardier");
+  await page.getByRole("button", { name: /Time 30/ }).click();
+  await page.getByRole("banner").getByRole("link", { name: "Menu", exact: true }).click();
+  await expect(page).toHaveURL(/gallery/);
+  await page.clock.runFor(40_000);
+  await page.goBack();
+  await expect(page).toHaveURL(/boulevardier/);
+  await page.clock.runFor(1_000);
+  await expect(page.getByRole("main").getByText("Time’s up").or(page.getByRole("main").getByText("Time's up")).first()).toBeVisible();
+  const rings = () => page.evaluate(() => (window as unknown as { rings: number }).rings);
+  expect(await rings()).toBe(0);
+
+  // Back before it runs out, it rings.
+  await page.getByRole("button", { name: "Restart timer" }).click();
+  await page.getByRole("button", { name: /Time 30/ }).click();
+  await page.getByRole("banner").getByRole("link", { name: "Menu", exact: true }).click();
+  await expect(page).toHaveURL(/gallery/);
+  await page.clock.runFor(5_000);
+  await page.goBack();
+  await expect(page).toHaveURL(/boulevardier/);
+  await page.clock.runFor(30_000);
+  expect(await rings()).toBe(1);
+});
+
+test("a note the browser refuses to keep is not called saved", async ({ page }) => {
+  await page.addInitScript(() => {
+    Storage.prototype.setItem = () => {
+      throw new Error("full");
+    };
+  });
+  await page.goto("/en/cocktail/boulevardier");
+  const note = page.getByRole("main").getByRole("textbox");
+  await note.fill("less syrup");
+  await note.blur();
+  await expect(note).toHaveValue("less syrup");
+  await expect(page.getByText("Note saved in this browser")).toHaveCount(0);
+  await expect(page.getByText("This browser could not save the note", { exact: false })).toBeVisible();
+});
+
+test("a printed recipe leaves no gap above the photograph", async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 1800 });
+  await page.goto("/en/cocktail/boulevardier");
+  await page.emulateMedia({ media: "print" });
+  expect(await page.locator(".side").evaluate((side) => getComputedStyle(side).marginTop)).toBe("0px");
+});
+
 test("shake another brings the last order back whole", async ({ page }) => {
   const last = { mood: "reflect", strength: "strong", spirits: ["whiskey"], skill: "beginner", style: "creative", notes: "no mint" };
   await page.addInitScript((order) => localStorage.setItem("moodshaker:last-order", JSON.stringify(order)), last);

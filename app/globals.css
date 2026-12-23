@@ -587,6 +587,6 @@
   header, footer, [data-no-print] { display: none !important; }
   body { --field: #fff !important; --ink: #000 !important; }
   .split { display: block; padding: 0; }
-  .side { position: static; height: 7cm; }
+  .side { position: static; margin-top: 0; height: 7cm; }
   .ticket { padding: 0; }
 }

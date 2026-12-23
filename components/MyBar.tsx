@@ -31,6 +31,7 @@ import { STOCKABLE_SPIRITS, type StockableSpirit } from "@/lib/domain/vocabulary
 import { drinkLine } from "@/lib/drink-line";
 import { keepFocusIn } from "@/lib/focus";
 import { localizePath, type Locale } from "@/lib/i18n";
+import { askCanMake } from "@/lib/menu-href";
 import type { DrinkSummary } from "@/lib/summaries";
 
 type Labels = Pick<Dictionary, "bar" | "vocab" | "backup" | "nav" | "home">;
@@ -302,7 +303,7 @@ function Shelf({ catalog, locale, dict, close }: { catalog: DrinkSummary[]; loca
       {(pantry.length > 0 || cleared.length > 0) && (
         <div className="mt-6 flex min-h-11 flex-wrap items-center gap-x-5 gap-y-2">
           {pantry.length > 0 ? (
-            <Button size="sm" render={<Link href={`${localizePath("/gallery", locale)}?mybar=1`} onClick={close} />}>{t.pantryExplore}</Button>
+            <Button size="sm" render={<Link href={`${localizePath("/gallery", locale)}?mybar=1`} onClick={() => { askCanMake(); close(); }} />}>{t.pantryExplore}</Button>
           ) : (
             <p>{t.pantryCleared}</p>
           )}

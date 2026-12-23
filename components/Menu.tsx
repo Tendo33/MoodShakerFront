@@ -15,7 +15,7 @@ import { format, type Dictionary } from "@/lib/dictionaries";
 import { ALCOHOL_LEVELS } from "@/lib/domain/vocabulary";
 import { drinkLine } from "@/lib/drink-line";
 import { localizePath, type Locale } from "@/lib/i18n";
-import { rememberMenu } from "@/lib/menu-href";
+import { arrived, onCanMake, rememberMenu, sentByFilter } from "@/lib/menu-href";
 import type { DrinkSummary } from "@/lib/summaries";
 import { cn } from "@/lib/utils";
 
@@ -53,10 +53,25 @@ export function Menu({
   const [myBarOn, setMyBarOn] = useState(address.get("mybar") === "1");
   const [cameTo, setCameTo] = useState(address.toString());
   if (cameTo !== address.toString()) {
-    // Sent here from My Bar with the menu already open.
     setCameTo(address.toString());
-    if (address.get("mybar") === "1") setMyBarOn(true);
+    // Any other way here than the menu's own filters, Back included, says what it wants.
+    if (!sentByFilter(address)) {
+      setQuery(address.get("q") ?? "");
+      setSort(SORTS.find((value) => value === address.get("sort")) ?? "default");
+      setMyBarOn(address.get("mybar") === "1");
+    }
   }
+  useEffect(arrived, [address]);
+  useEffect(
+    () =>
+      onCanMake(() => {
+        if (address.toString() !== "mybar=1") return;
+        setQuery("");
+        setSort("default");
+        setMyBarOn(true);
+      }),
+    [address],
+  );
   const [asked, setAsked] = useState<{ key: string; page: CatalogPage | null } | null>(null);
   const [more, setMore] = useState<{ key: string; drinks: DrinkSummary[]; nextCursor: string | null } | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);

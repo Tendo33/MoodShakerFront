@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { goingBack } from "@/components/ReturnFocus";
 import { Button } from "@/components/ui/button";
 import { localizePath, type Locale } from "@/lib/i18n";
 import { cameFrom, lastMenu } from "@/lib/menu-href";
@@ -24,7 +25,10 @@ export function BackToMenu({ locale, children }: { locale: Locale; children: Rea
             event.preventDefault();
             // Straight from there: one step back, to the same place on the page.
             if (cameFrom(last)) router.back();
-            else router.push(last);
+            else {
+              goingBack();
+              router.push(last);
+            }
           }}
         />
       }

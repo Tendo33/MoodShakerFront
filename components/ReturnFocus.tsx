@@ -3,6 +3,10 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 
+let returning = false;
+/** For a link that says "back" and has to open the page anew. */
+export const goingBack = () => void (returning = true);
+
 /** Coming back to a page gives the focus to the link it was left by, so the next Tab goes on from there. */
 export function ReturnFocus() {
   const pathname = usePathname();
@@ -10,17 +14,25 @@ export function ReturnFocus() {
 
   useEffect(() => {
     const note = (event: MouseEvent) => {
-      const link = (event.target as Element).closest?.("main a[href]");
-      if (link) left.current.set(window.location.pathname, link.getAttribute("href")!);
+      returning = false;
+      const link = (event.target as Element).closest?.("a[href]");
+      if (!link) return;
+      if (link.closest("main")) left.current.set(window.location.pathname, link.getAttribute("href")!);
+      else left.current.delete(window.location.pathname);
     };
+    // Only Back and Forward come back to a page; a link to it opens it anew.
     document.addEventListener("click", note, true);
-    return () => document.removeEventListener("click", note, true);
+    window.addEventListener("popstate", goingBack, true);
+    return () => {
+      document.removeEventListener("click", note, true);
+      window.removeEventListener("popstate", goingBack, true);
+    };
   }, []);
 
   useEffect(() => {
     const href = left.current.get(pathname);
-    if (!href) return;
-    left.current.delete(pathname);
+    if (!href || !returning) return;
+    returning = false;
     // A searched menu asks for its drinks again, so the link may be a moment away.
     let tries = 20;
     const id = window.setInterval(() => {
