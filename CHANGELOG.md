@@ -4,6 +4,20 @@ All notable changes to MoodShaker are documented in this file.
 
 ## [Unreleased]
 
+### Added
+- **Undo** after removing a saved drink, clearing the shelf or resetting the order, on the button that did it.
+- A search that finds nothing still offers the ways into the menu.
+- `/[lang]/specimens`, in development only: every element in every state. `tests/lib/style-tokens.test.ts` fails on colours, letter sizes and pixel spacing written outside `globals.css`.
+
+### Changed
+- Every control answers the pointer, the finger and the keyboard the same way, and keeps its size and the focus while it loads.
+- One scale of type, one icon line, one kind of list row and one kind of recipe step, where there were several.
+- Copy buttons say "Copied" on themselves; toasts that repeated the screen are gone.
+- The menu's filters show at once, add up when pressed in a row, and keep the page, the search and the order where they were.
+- In guided mixing a timer keeps running while another step is shown, and the step is remembered after leaving.
+- A tasting note is saved as it is typed.
+- The search stays where it is while results come and go. A half ounce is written ½, not 1/2.
+
 ## [3.9.1] - 2026-12-23
 
 ### Fixed

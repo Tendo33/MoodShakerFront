@@ -8,7 +8,7 @@ import { Glass } from "@/components/Glass";
 import { GlassDiagram } from "@/components/GlassDiagram";
 import { StepText } from "@/components/Method";
 import { Segment } from "@/components/Segment";
-import { StepTimer } from "@/components/StepTimer";
+import { TimerButton } from "@/components/StepTimer";
 import { Button } from "@/components/ui/button";
 import { recordDrinkMade } from "@/lib/bar-store";
 import { format, type Dictionary } from "@/lib/dictionaries";
@@ -18,7 +18,7 @@ import type { Mood } from "@/lib/domain/vocabulary";
 import { shortName } from "@/lib/glass";
 import { formatMeasure, SERVING_OPTIONS, type Measure } from "@/lib/measures";
 import { DUR, EASE_IN, EASE_OUT } from "@/lib/motion";
-import { extractSeconds } from "@/lib/timers";
+import { extractSeconds, formatClock, playTimerChime, useCountdowns } from "@/lib/timers";
 import { useWakeLock } from "@/lib/wake-lock";
 
 const SWIPE = 56;
@@ -32,6 +32,7 @@ export function GuidedMix({
   servings,
   onServings,
   measure,
+  startAt,
   onClose,
   dict,
 }: {
@@ -43,17 +44,20 @@ export function GuidedMix({
   servings: number;
   onServings: (servings: number) => void;
   measure: Measure;
-  onClose: () => void;
+  /** The step it was left at. */
+  startAt: number;
+  onClose: (at: number) => void;
   dict: Pick<Dictionary, "guided" | "recipe" | "bar" | "pour">;
 }) {
   const t = dict.guided;
   const dialog = useRef<HTMLDialogElement>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
-  const [at, setAt] = useState(0);
+  const [at, setAt] = useState(startAt);
   const [listing, setListing] = useState(false);
   const [sound, setSound] = useState(true);
-  const [timerSignal, setTimerSignal] = useState(0);
   const [logged, setLogged] = useState(false);
+  // Kept here, so turning the page does not stop the clock.
+  const { countdown, running } = useCountdowns(() => sound && playTimerChime());
   useWakeLock(true);
 
   useEffect(() => {
@@ -73,6 +77,13 @@ export function GuidedMix({
     return { name, ...formatMeasure(amount, unit, measure, servings) };
   };
 
+  const secondsOf = (index: number) => extractSeconds(recipe.steps[index].description) ?? 0;
+  const elsewhere = running.filter((index) => listing || index !== at)[0];
+
+  /** A button that went with its page takes the focus along; without it the keys would stop working. */
+  const keepFocus = () => {
+    if (!dialog.current?.contains(document.activeElement)) dialog.current?.focus({ preventScroll: true });
+  };
   const go = (next: number) => {
     setListing(false);
     setAt(Math.max(0, Math.min(next, total)));
@@ -84,7 +95,7 @@ export function GuidedMix({
     if (target.closest("input")) return;
     if (event.key === "ArrowRight") go(at + 1);
     else if (event.key === "ArrowLeft") go(at - 1);
-    else if (event.key === " " && seconds !== null && !listing && !target.closest("button")) setTimerSignal((n) => n + 1);
+    else if (event.key === " " && seconds !== null && !listing && !target.closest("button")) countdown(at, seconds).toggle();
     else return;
     event.preventDefault();
   }
@@ -95,7 +106,7 @@ export function GuidedMix({
       tabIndex={-1}
       data-mood={mood}
       aria-label={`${t.start} ${recipe.name}`}
-      onClose={onClose}
+      onClose={() => onClose(finished ? 0 : at)}
       onKeyDown={onKeyDown}
       onTouchStart={(event) => {
         touch.current = { x: event.touches[0].clientX, y: event.touches[0].clientY };
@@ -117,6 +128,11 @@ export function GuidedMix({
             {!finished && <span className="num font-normal">{`  ${format(t.stepOf, { n: at + 1, total })}`}</span>}
           </p>
           <div className="-me-3 flex shrink-0 items-center">
+            {elsewhere !== undefined && (
+              <Button variant="quiet" size="sm" className="num px-3" aria-label={format(t.timerAt, { n: elsewhere + 1 })} onClick={() => go(elsewhere)}>
+                {formatClock(countdown(elsewhere, secondsOf(elsewhere)).remaining)}
+              </Button>
+            )}
             <Button variant="ghost" size="icon" aria-pressed={sound} aria-label={sound ? t.soundOn : t.soundOff} onClick={() => setSound(!sound)}>
               {sound ? <Volume2 aria-hidden /> : <VolumeX aria-hidden />}
             </Button>
@@ -135,7 +151,7 @@ export function GuidedMix({
         </div>
 
         <div className="flex min-h-0 min-w-0 flex-col overflow-x-clip overflow-y-auto max-[760px]:pt-3" aria-live="polite">
-          <AnimatePresence mode="wait" initial={false}>
+          <AnimatePresence mode="wait" initial={false} onExitComplete={keepFocus}>
             <motion.div
               key={listing ? "list" : at}
               initial={{ opacity: 0, x: 24 }}
@@ -165,8 +181,9 @@ export function GuidedMix({
                   <div className="mt-8 flex flex-wrap gap-3">
                     <Button
                       variant="quiet"
-                      disabled={logged}
+                      aria-disabled={logged || undefined}
                       onClick={() => {
+                        if (logged) return;
                         recordDrinkMade(drinkKey);
                         setLogged(true);
                       }}
@@ -201,7 +218,7 @@ export function GuidedMix({
                   {step.tips && <p className="mt-4 max-w-[34em] text-lg">{step.tips}</p>}
                   {seconds !== null && (
                     <div className="mt-6">
-                      <StepTimer key={at} seconds={seconds} t={dict.recipe} sound={sound} size="default" toggleSignal={timerSignal} />
+                      <TimerButton seconds={seconds} timer={countdown(at, seconds)} t={dict.recipe} size="default" />
                     </div>
                   )}
                 </>
@@ -213,7 +230,7 @@ export function GuidedMix({
         <div className="col-span-full flex items-center gap-3 pt-3">
           {!finished && (
             <>
-              <Button variant="quiet" className="max-[380px]:px-3 max-[380px]:text-sm" disabled={at === 0} onClick={() => go(at - 1)}>{t.prev}</Button>
+              <Button variant="quiet" className="max-[380px]:px-3 max-[380px]:text-sm" aria-disabled={at === 0 || undefined} onClick={() => go(at - 1)}>{t.prev}</Button>
               <Button variant="ghost" className="max-[760px]:px-2 max-[760px]:text-sm max-[380px]:px-1" aria-expanded={listing} onClick={() => setListing(!listing)}>
                 {listing ? t.allSteps : t.allIngredients}
               </Button>

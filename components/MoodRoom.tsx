@@ -70,7 +70,7 @@ export function MoodRoom({
             </p>
           )}
         </div>
-        <div role="group" aria-label={t.moods} className="flex gap-1 max-[1060px]:col-span-full max-[1060px]:row-start-1 max-[1060px]:justify-between max-[760px]:-mx-(--mood-pad) max-[760px]:flex-wrap max-[760px]:justify-start max-[760px]:gap-0">
+        <div role="group" aria-label={t.moods} className="moods gap-1 max-[1060px]:col-span-full max-[1060px]:row-start-1 max-[1060px]:justify-between max-[760px]:justify-start max-[760px]:gap-0">
           {MOODS.map((code) => (
             <button
               key={code}

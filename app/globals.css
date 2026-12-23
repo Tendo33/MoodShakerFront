@@ -30,7 +30,7 @@
   --alert: #a3200d;
   --spring: linear(0, .009, .035 2.1%, .141, .281 6.7%, .723 12.9%, .938 16.7%, 1.017, 1.043, 1.046 24.3%, 1.017 32.7%, 1 41%, .999 60%, 1);
   --pad: clamp(18px, 3.4vw, 52px);
-  /* A mood word's side padding. Rows of them hang out by the same amount, so the first letter meets the margin. */
+  /* A mood word's side padding. */
   --mood-pad: 12px;
   --radius: 4px;
   /* The one thick line: what the glasses stand on, and the mark of the mood you are in. */
@@ -83,6 +83,7 @@
   --text-lg--line-height: calc(28 / 18);
   /* Display: a name in a row, the wordmark, a section and its figures, then what grows with the screen. */
   --text-name: 20px;
+  --text-panel: 22px;
   --text-mark: 24px;
   --text-section: 28px;
   --text-shelf: clamp(32px, 3.6vw, 52px);
@@ -280,6 +281,30 @@
   .stage:lang(en) .stage-word { justify-content: center; align-items: flex-start; font-size: var(--word); }
   .stage:lang(en) .stage-word span { translate: none; }
   .stage:lang(en) .stage-glass { align-self: end; height: max(62%, calc(100% - 0.6 * var(--word))); }
+
+  .moods { display: flex; flex-wrap: wrap; }
+
+  /* The order's one button: on a phone it waits under the thumb, unless the screen is so low that it would
+     cover the answers. What is focused scrolls clear of it. */
+  @media (max-width: 760px) and (min-height: 560px) {
+    html:has(.order-bar) { scroll-padding-bottom: 120px; }
+    .order-bar {
+      position: sticky;
+      bottom: 0;
+      z-index: 2;
+      margin-inline: -8px;
+      padding: 12px 8px max(20px, env(safe-area-inset-bottom));
+      background: var(--field);
+    }
+    .order-bar::before {
+      content: "";
+      position: absolute;
+      inset: auto 0 100%;
+      height: 28px;
+      background: linear-gradient(to top, var(--field), transparent);
+      pointer-events: none;
+    }
+  }
 
   /* A name to pick from a row, not a chip: the moods, and the tabs of My Bar. */
   .mood-word {
@@ -497,7 +522,7 @@
 
   @media (max-width: 760px) {
     body { --mood-pad: 6px; }
-    body:lang(en) { --mood-pad: 4px; }
+    body:lang(en) { --mood-pad: 10px; }
     .split { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 72px 18px 40px; }
     .side { position: relative; top: 0; height: 34svh; }
     .ticket { margin-inline: -8px; padding: 24px 20px; }
@@ -509,8 +534,10 @@
     .doors a:nth-child(4) { padding-inline-start: var(--pad); }
     /* "Celebrate" and "Romance" in a quarter of the smallest phones. */
     @media (max-width: 380px) { .doors a:lang(en) { font-size: var(--text-sm); padding-inline: 8px 0; } }
-    /* Six English words on one line of a phone. */
-    .mood-word:lang(en) { font-size: var(--text-sm); }
+    /* Six English words do not fit on one line of a phone: two rows of three, in step. */
+    .moods:lang(en) { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; }
+    .moods:lang(en) .mood-word { justify-self: start; }
+    @media (max-width: 340px) { body { --mood-pad: 5px; } }
     .room { padding: 64px 18px max(18px, env(safe-area-inset-bottom)); min-height: 540px; }
     .stage-word { flex-direction: column; align-items: flex-start; font-size: min(56vw, 31svh); }
     .stage-word span:last-child:not(:first-child) { align-self: flex-end; }

@@ -24,5 +24,5 @@ export function TabsTab({ className, ...props }: TabsPrimitive.Tab.Props): React
 }
 
 export function TabsPanel({ className, ...props }: TabsPrimitive.Panel.Props): React.ReactElement {
-  return <TabsPrimitive.Panel className={cn("outline-none", className)} {...props} />;
+  return <TabsPrimitive.Panel className={cn("focus-visible:-outline-offset-2", className)} {...props} />;
 }

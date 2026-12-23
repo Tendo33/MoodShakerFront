@@ -6,6 +6,7 @@ import {
   getBarBackupPayload,
   mergeBarBackupPayload,
   recordDrinkMade,
+  insertFavorite,
   setFavorites,
   saveTastingNote,
   saveTastingRating,
@@ -124,11 +125,14 @@ describe("bar-store", () => {
       alcoholLevel: "low",
       imageUrl: "/gt.webp",
     });
-    const saved = getBarBackupPayload().favorites;
-    setFavorites([]);
-    assert.equal(getBarBackupPayload().favorites.length, 0);
-    setFavorites(saved);
-    assert.deepEqual(getBarBackupPayload().favorites, saved);
+    // Taken away and put back where it stood, without losing what was saved in between.
+    toggleFavorite({ ...negroni, slug: "first" });
+    const taken = getBarBackupPayload().favorites[1];
+    toggleFavorite(taken);
+    toggleFavorite(negroni);
+    insertFavorite(taken, 2);
+    insertFavorite(taken, 0);
+    assert.deepEqual(getBarBackupPayload().favorites.map((item) => item.slug), ["negroni", "first", "gin-tonic"]);
 
     togglePantrySpirit("gin");
     togglePantrySpirit("rum");

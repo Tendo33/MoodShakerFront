@@ -9,11 +9,12 @@ import { DrinkRow } from "@/components/rows";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTitle, SheetPopup } from "@/components/ui/dialog";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs";
-import { toastManager, toastUndo } from "@/components/ui/toast";
+import { toastManager } from "@/components/ui/toast";
 import {
   OPEN_BAR_EVENT,
-  setFavorites,
+  insertFavorite,
   setPantrySpirits,
+  toggleFavorite,
   togglePantrySpirit,
   useFavorites,
   usePantry,
@@ -26,7 +27,7 @@ import { fetchCatalog } from "@/lib/catalog-client";
 import { callApi, removeSavedDrink, useSavedDrinks } from "@/lib/client";
 import { format, type Dictionary } from "@/lib/dictionaries";
 import { computePantryInsight } from "@/lib/domain/similarity";
-import { STOCKABLE_SPIRITS } from "@/lib/domain/vocabulary";
+import { STOCKABLE_SPIRITS, type StockableSpirit } from "@/lib/domain/vocabulary";
 import { drinkLine } from "@/lib/drink-line";
 import { localizePath, type Locale } from "@/lib/i18n";
 import type { DrinkSummary } from "@/lib/summaries";
@@ -81,7 +82,7 @@ export function MyBar({ locale, dict, catalog }: { locale: Locale; dict: Labels;
           <p className="mt-1 text-note">{t.note}</p>
         </div>
         <Tabs value={tab} onValueChange={(value) => setTab(value as BarTab)} className="flex min-h-0 flex-1 flex-col">
-          <TabsList className="px-2.5 pt-4 pb-3" aria-label={t.title}>
+          <TabsList className="px-6 pt-4 pb-3" aria-label={t.title}>
             {tabs.map(([value, label, count]) => (
               <TabsTab key={value} value={value}>
                 {label}
@@ -123,6 +124,10 @@ export function Logged({ entry, t }: { entry: TastingEntry | undefined; t: Dicti
 function Favorites({ favorites, locale, dict, close }: { favorites: FavoriteDrink[]; locale: Locale; dict: Labels; close: () => void }) {
   const t = dict.bar;
   const log = useTastingLog();
+  // What is taken away stays in its row until My Bar is closed, with the way back where the bin was.
+  const [gone, setGone] = useState<{ drink: FavoriteDrink; row: number }[]>([]);
+  const rows = [...favorites];
+  for (const { drink, row } of [...gone].sort((a, b) => a.row - b.row)) rows.splice(row, 0, drink);
 
   async function copyShoppingList() {
     const page = await fetchCatalog({ lang: locale, slugs: favorites.map((drink) => drink.slug).join(",") });
@@ -140,7 +145,7 @@ function Favorites({ favorites, locale, dict, close }: { favorites: FavoriteDrin
     await navigator.clipboard.writeText([format(t.shoppingListTitle, { n: page.drinks.length }), ...lines].join("\n"));
   }
 
-  if (favorites.length === 0) {
+  if (rows.length === 0) {
     return (
       <Empty text={t.emptyFavorites}>
         <Button size="sm" render={<Link href={localizePath("/gallery", locale)} onClick={close} />}>{t.browseMenu}</Button>
@@ -150,8 +155,9 @@ function Favorites({ favorites, locale, dict, close }: { favorites: FavoriteDrin
   return (
     <>
       <ul>
-        {favorites.map((drink) => {
+        {rows.map((drink, row) => {
           const name = nameIn(drink, locale);
+          const taken = gone.some((item) => item.drink === drink);
           return (
             <DrinkRow
               key={drink.slug}
@@ -160,28 +166,34 @@ function Favorites({ favorites, locale, dict, close }: { favorites: FavoriteDrin
               image={drink.imageUrl}
               mood={drink.mood}
               onClick={close}
+              gone={taken}
               action={
                 <Button
-                  size="icon"
+                  size={taken ? "sm" : "icon"}
                   variant="ghost"
-                  aria-label={format(t.removeSaved, { name })}
-                  onClick={(event) => {
-                    passFocusOn(event.currentTarget.closest("li"));
-                    setFavorites(favorites.filter((item) => item !== drink));
-                    toastUndo(t.removedSaved, t.undo, () => setFavorites(favorites));
+                  className="min-w-11 px-2.5"
+                  aria-label={format(taken ? t.putBack : t.removeSaved, { name })}
+                  onClick={() => {
+                    if (taken) {
+                      insertFavorite(drink, row - gone.filter((item) => item.row < row).length);
+                      setGone(gone.filter((item) => item.drink !== drink));
+                    } else {
+                      toggleFavorite(drink);
+                      setGone([...gone, { drink, row }]);
+                    }
                   }}
                 >
-                  <Trash2 aria-hidden />
+                  {taken ? t.undo : <Trash2 aria-hidden />}
                 </Button>
               }
             >
-              <span className="block text-sm text-note">{drinkLine(drink, dict, locale)}</span>
+              <span className="block text-sm text-note">{taken ? t.removedSaved : drinkLine(drink, dict, locale)}</span>
               <Logged entry={log[drink.slug]} t={t} />
             </DrinkRow>
           );
         })}
       </ul>
-      <CopyButton className="mt-5" label={t.copyShoppingList} copied={t.shoppingListCopied} failed={t.shoppingListFailed} copy={copyShoppingList} />
+      {favorites.length > 0 && <CopyButton className="mt-5" label={t.copyShoppingList} copied={t.shoppingListCopied} failed={t.shoppingListFailed} copy={copyShoppingList} />}
     </>
   );
 }
@@ -257,6 +269,7 @@ function Poured({ poured, locale, dict, close }: { poured: NonNullable<ReturnTyp
 function Shelf({ catalog, locale, dict, close }: { catalog: DrinkSummary[]; locale: Locale; dict: Labels; close: () => void }) {
   const t = dict.bar;
   const pantry = usePantry();
+  const [cleared, setCleared] = useState<readonly StockableSpirit[]>([]);
   const next = useMemo(() => computePantryInsight(catalog, pantry).recommendations[0], [catalog, pantry]);
   const named = (spirit: (typeof STOCKABLE_SPIRITS)[number]) => (locale === "en" ? dict.vocab.spirits[spirit].toLowerCase() : dict.vocab.spirits[spirit]);
   return (
@@ -282,13 +295,18 @@ function Shelf({ catalog, locale, dict, close }: { catalog: DrinkSummary[]; loca
           </Button>
         </p>
       )}
-      {pantry.length > 0 && (
-        <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2">
-          <Button size="sm" render={<Link href={`${localizePath("/gallery", locale)}?mybar=1`} onClick={close} />}>{t.pantryExplore}</Button>
-          <Button variant="link" size="inline" onClick={() => {
-            setPantrySpirits([]);
-            toastUndo(t.pantryCleared, t.undo, () => setPantrySpirits(pantry));
-          }}>{t.pantryClear}</Button>
+      {(pantry.length > 0 || cleared.length > 0) && (
+        <div className="mt-6 flex min-h-11 flex-wrap items-center gap-x-5 gap-y-2">
+          {pantry.length > 0 ? (
+            <Button size="sm" render={<Link href={`${localizePath("/gallery", locale)}?mybar=1`} onClick={close} />}>{t.pantryExplore}</Button>
+          ) : (
+            <p>{t.pantryCleared}</p>
+          )}
+          {/* One button both ways, so the focus stays on it. */}
+          <Button key="clear" variant="link" size="inline" onClick={() => {
+            setPantrySpirits(pantry.length > 0 ? [] : cleared);
+            setCleared(pantry);
+          }}>{pantry.length > 0 ? t.pantryClear : t.undo}</Button>
         </div>
       )}
     </>

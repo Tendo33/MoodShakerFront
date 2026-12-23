@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 
 /** Ink on whatever it stands on: the room's own ink, or dark on paper. */
 export const buttonVariants = cva(
-  "relative inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-md border border-transparent text-center font-semibold text-balance transition-[background-color,border-color,color,scale] duration-(--dur-feedback) active:scale-[0.97] active:duration-(--dur-press) disabled:pointer-events-none disabled:opacity-55 aria-busy:cursor-default aria-busy:active:scale-100 [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4.5",
+  "relative inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-md border border-transparent text-center font-semibold text-balance transition-[background-color,border-color,color,scale] duration-(--dur-feedback) active:scale-[0.97] active:duration-(--dur-press) disabled:pointer-events-none disabled:opacity-55 aria-disabled:not-aria-busy:pointer-events-none aria-disabled:not-aria-busy:opacity-55 aria-busy:cursor-default aria-busy:active:scale-100 [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4.5",
   {
     variants: {
       variant: {

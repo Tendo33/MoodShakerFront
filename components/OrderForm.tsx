@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, ViewTransition } from "react";
 import { Glass } from "@/components/Glass";
 import { Button } from "@/components/ui/button";
-import { toastUndo } from "@/components/ui/toast";
 import { setPantrySpirits, usePantry } from "@/lib/bar-store";
 import { parseLastOrder, readLastOrderRaw, type LastOrder } from "@/lib/client";
 import { format, type Dictionary } from "@/lib/dictionaries";
@@ -54,6 +53,8 @@ export function OrderForm({
   const order = { ...base.order, ...edits };
 
   const [sending, setSending] = useState(false);
+  /** The answers a reset took away, until the next change. */
+  const [before, setBefore] = useState<typeof USUAL | null>(null);
   const [error, setError] = useState<string | null>(null);
   const alert = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
@@ -64,6 +65,7 @@ export function OrderForm({
     const next = { ...edits, ...patch };
     setEdits(next);
     setError(null);
+    setBefore(null);
     // The address keeps the mood it was opened with; once changed here, a reload should not bring that one back.
     // Passing Next's own state back keeps the router out of it: otherwise it starts a view transition,
     // and React drops whatever is typed while that one is starting.
@@ -129,7 +131,7 @@ export function OrderForm({
         </p>
 
         <Row label={t.mood}>
-          <div className="-ms-(--mood-pad) flex flex-wrap">
+          <div className="moods">
             {MOODS.map((code) => (
               <label key={code} className="mood-word relative">
                 <input
@@ -211,7 +213,7 @@ export function OrderForm({
           </div>
         </Row>
 
-        <div className="mt-3 pt-3 max-[760px]:sticky max-[760px]:bottom-0 max-[760px]:z-2 max-[760px]:-mx-2 max-[760px]:bg-field max-[760px]:px-2 max-[760px]:before:pointer-events-none max-[760px]:before:absolute max-[760px]:before:inset-x-0 max-[760px]:before:bottom-full max-[760px]:before:h-7 max-[760px]:before:bg-linear-to-t max-[760px]:before:from-field max-[760px]:before:to-transparent max-[760px]:pb-[max(--spacing(5),env(safe-area-inset-bottom))]">
+        <div className="order-bar mt-3 pt-3">
           {error && (
             <p ref={alert} role="alert" tabIndex={-1} className="mb-3 font-semibold outline-none">
               {error}
@@ -227,13 +229,14 @@ export function OrderForm({
               size="inline"
               disabled={sending}
               onClick={() => {
-                const before = order;
+                if (before) return change(before);
                 change({ ...USUAL, mood: order.mood, spirits: [...pantry] });
-                toastUndo(t.resetDone, dict.bar.undo, () => change(before));
+                setBefore(order);
               }}
             >
-              {t.reset}
+              {before ? t.resetUndo : t.reset}
             </Button>
+            <span role="status" className="sr-only">{before && t.resetDone}</span>
           </div>
         </div>
       </form>

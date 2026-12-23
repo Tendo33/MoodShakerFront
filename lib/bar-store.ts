@@ -160,6 +160,12 @@ export function toggleFavorite(drink: Omit<FavoriteDrink, "savedAt">): boolean {
   return !exists;
 }
 
+/** Puts a drink back where it stood, among whatever was saved since. */
+export function insertFavorite(drink: FavoriteDrink, index: number): void {
+  const current = readFavoritesSnapshot();
+  if (!current.some((item) => item.slug === drink.slug)) setFavorites(current.toSpliced(index, 0, drink));
+}
+
 export function setFavorites(next: FavoriteDrink[]): void {
   try {
     const raw = JSON.stringify(next);

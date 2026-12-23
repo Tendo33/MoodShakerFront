@@ -20,21 +20,23 @@ function Mark({ mood, image }: Pick<Drink, "mood" | "image">) {
 }
 
 /** A drink in a list: in My Bar, and among the poured ones at home. */
-export function DrinkRow({ href, name, mood, image, onClick, children, action, below }: Drink & {
+export function DrinkRow({ href, name, mood, image, onClick, children, action, below, gone }: Drink & {
   href: string;
   onClick?: () => void;
   /** Under the name. */
   children?: React.ReactNode;
   action?: React.ReactNode;
   below?: React.ReactNode;
+  /** Taken away, and still here to be put back. */
+  gone?: boolean;
 }) {
   return (
     <li className="border-b border-rule py-1.5">
       <div className="-mx-3 flex items-center gap-1">
-        <Link href={href} onClick={onClick} className="row flex-1">
+        <Link href={href} onClick={onClick} className={cn("row flex-1 transition-opacity", gone && "opacity-60")}>
           <Mark mood={mood} image={image} />
           <span className="min-w-0">
-            <span className="display block text-name leading-7">{name}</span>
+            <span className={cn("display block text-name leading-7", gone && "line-through decoration-1")}>{name}</span>
             {children}
           </span>
         </Link>

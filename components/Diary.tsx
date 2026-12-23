@@ -15,13 +15,6 @@ export function Diary({ drinkKey, t }: { drinkKey: string; t: Dictionary["bar"] 
   const [typing, setTyping] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
 
-  function keepNote(note: string) {
-    setTyping(null);
-    if (note.trim() === (entry?.note ?? "")) return;
-    saveTastingNote(drinkKey, note);
-    setSaved(true);
-  }
-
   return (
     <section data-no-print aria-labelledby="diary-heading" className="mt-12 border-t border-rule pt-8">
       <h2 id="diary-heading" className="text-section">{t.diary}</h2>
@@ -46,9 +39,11 @@ export function Diary({ drinkKey, t }: { drinkKey: string; t: Dictionary["bar"] 
         value={typing ?? entry?.note ?? ""}
         onChange={(event) => {
           setTyping(event.target.value);
-          setSaved(false);
+          // At once: the page may be closed on the last word.
+          saveTastingNote(drinkKey, event.target.value);
+          setSaved(true);
         }}
-        onBlur={(event) => keepNote(event.target.value)}
+        onBlur={() => setTyping(null)}
         aria-label={t.diary}
         placeholder={t.notePlaceholder}
         className="field mt-3 min-h-20"

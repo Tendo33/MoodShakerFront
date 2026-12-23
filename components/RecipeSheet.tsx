@@ -59,6 +59,7 @@ export function RecipeSheet({
   const [servings, setServings] = useState<number>(1);
   const [measure, setMeasure] = useState<Measure>("as-written");
   const [guided, setGuided] = useState(false);
+  const [reached, setReached] = useState(0);
   const [zoomed, setZoomed] = useState(false);
   // A photograph that will not load gives way to the drawing.
   const [lost, setLost] = useState<string | null>(null);
@@ -66,6 +67,11 @@ export function RecipeSheet({
   const { recipe: t, vocab } = dict;
   const gallery = localizePath("/gallery", locale);
   const comma = locale === "cn" ? "，" : ", ";
+  const tags = [
+    { href: `alcohol=${recipe.alcoholLevel}`, label: vocab.alcohol[recipe.alcoholLevel] },
+    ...(recipe.baseSpirit !== "other" && recipe.baseSpirit !== "none" ? [{ href: `spirit=${recipe.baseSpirit}`, label: vocab.spirits[recipe.baseSpirit] }] : []),
+    ...recipe.flavorProfiles.map((flavor) => ({ href: `flavor=${flavor}`, label: vocab.flavors[flavor] })),
+  ];
 
   return (
     <article data-room={mood ?? DEFAULT_MOOD} className="split">
@@ -94,16 +100,12 @@ export function RecipeSheet({
         {(note || recipe.matchReason) && (
           <p className="mt-3 max-w-[32em] text-lg">{[note, recipe.matchReason].filter(Boolean).join(" ")}</p>
         )}
-        <p className="mt-6">
-          <Link className="underlined in-line" href={`${gallery}?alcohol=${recipe.alcoholLevel}`}>{vocab.alcohol[recipe.alcoholLevel]}</Link>
-          {recipe.baseSpirit !== "other" && recipe.baseSpirit !== "none" && (
-            <>{comma}<Link className="underlined in-line" href={`${gallery}?spirit=${recipe.baseSpirit}`}>{vocab.spirits[recipe.baseSpirit]}</Link></>
-          )}
-          {recipe.flavorProfiles.map((flavor) => (
-            <span key={flavor}>{comma}<Link className="underlined in-line" href={`${gallery}?flavor=${flavor}`}>{vocab.flavors[flavor]}</Link></span>
+        <p className="-mx-2 mt-3.5 flex flex-wrap gap-x-1">
+          {tags.map(({ href, label }) => (
+            <Link key={href} className="underlined inline-flex min-h-11 min-w-11 items-center justify-center px-2" href={`${gallery}?${href}`}>{label}</Link>
           ))}
         </p>
-        <p className="mt-1">
+        <p>
           {[
             recipe.servingGlass && format(t.glass, { glass: locale === "en" ? recipe.servingGlass.toLowerCase() : recipe.servingGlass }),
             recipe.timeRequired && format(t.time, { time: recipe.timeRequired.replace(/^(?:约|about)\s*/i, "") }),
@@ -147,7 +149,11 @@ export function RecipeSheet({
           servings={servings}
           onServings={setServings}
           measure={measure}
-          onClose={() => setGuided(false)}
+          startAt={reached}
+          onClose={(at) => {
+            setReached(at);
+            setGuided(false);
+          }}
           dict={dict}
         />
       )}

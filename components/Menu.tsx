@@ -49,6 +49,12 @@ export function Menu({
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<Sort>("default");
   const [myBarOn, setMyBarOn] = useState(startWithMyBar);
+  const [cameWithMyBar, setCameWithMyBar] = useState(startWithMyBar);
+  if (cameWithMyBar !== startWithMyBar) {
+    // Sent here from My Bar with the menu already open.
+    setCameWithMyBar(startWithMyBar);
+    if (startWithMyBar) setMyBarOn(true);
+  }
   const [asked, setAsked] = useState<{ key: string; page: CatalogPage | null } | null>(null);
   const [more, setMore] = useState<{ key: string; drinks: DrinkSummary[]; nextCursor: string | null } | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);

@@ -178,7 +178,7 @@ export function SearchPalette({
           <CloseButton label={dict.bar.close} className="" />
         </div>
         <div ref={list} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pt-3 pb-4">
-          <p role="status" className={cn("px-3 text-note", searching || !matched ? "pt-1 pb-3" : "sr-only")}>
+          <p role="status" className={cn("px-3 text-note", matched ? "sr-only" : "pt-1 pb-3")}>
             {searching ? t.searching : !matched ? format(t.none, { q }) : ""}
           </p>
           <div id={listId} role="listbox" aria-label={t.label}>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /** Detects a mixology duration in a recipe step ("10秒", "15 seconds", "1分钟", "20s"). */
 export function extractSeconds(text: string): number | null {
@@ -61,76 +61,72 @@ export function playTimerChime(): void {
   }
 }
 
+interface Clock {
+  left: number;
+  /** Wall-clock time it runs out, while it runs. */
+  endAt: number | null;
+}
+
 /**
- * Drift-free countdown anchored to wall-clock `endAt` timestamp, so backgrounding
- * a mobile browser tab or dimming the screen never slows down the timer.
+ * Drift-free countdowns, one per key, anchored to the wall clock, so a backgrounded tab or a dimmed screen never
+ * slows one down. They belong to whoever calls this, not to the buttons that show them.
  */
-export function useCountdown(
-  seconds: number,
-  options?: { onFinish?: () => void },
-) {
-  const [remaining, setRemaining] = useState(seconds);
-  const [running, setRunning] = useState(false);
-  const endAtRef = useRef<number | null>(null);
-  const onFinishRef = useRef(options?.onFinish);
+export function useCountdowns(onFinish?: () => void) {
+  const [clocks, setClocks] = useState<Record<number, Clock>>({});
+  const finish = useRef(onFinish);
   useEffect(() => {
-    onFinishRef.current = options?.onFinish;
-  }, [options?.onFinish]);
+    finish.current = onFinish;
+  }, [onFinish]);
 
-  const finished = remaining === 0;
-
+  const ticking = Object.values(clocks).some((clock) => clock.endAt !== null);
   useEffect(() => {
-    if (!running) return;
-
+    if (!ticking) return;
     const tick = () => {
-      if (endAtRef.current === null) return;
-      const next = Math.max(0, Math.ceil((endAtRef.current - Date.now()) / 1000));
-      setRemaining(next);
-      if (next === 0) {
-        endAtRef.current = null;
-        setRunning(false);
-        onFinishRef.current?.();
+      const next = { ...clocks };
+      let changed = false;
+      let ended = false;
+      for (const [key, clock] of Object.entries(clocks)) {
+        if (clock.endAt === null) continue;
+        const left = Math.max(0, Math.ceil((clock.endAt - Date.now()) / 1000));
+        if (left === clock.left) continue;
+        changed = true;
+        ended ||= left === 0;
+        next[Number(key)] = { left, endAt: left === 0 ? null : clock.endAt };
       }
+      if (changed) setClocks(next);
+      if (ended) finish.current?.();
     };
-
     const id = window.setInterval(tick, 250);
     document.addEventListener("visibilitychange", tick);
     return () => {
       window.clearInterval(id);
       document.removeEventListener("visibilitychange", tick);
     };
-  }, [running]);
+  }, [ticking, clocks]);
 
-  const toggle = useCallback(() => {
-    if (remaining === 0) {
-      endAtRef.current = Date.now() + seconds * 1000;
-      setRemaining(seconds);
-      setRunning(true);
-    } else if (running) {
-      if (endAtRef.current !== null) {
-        setRemaining(Math.max(1, Math.ceil((endAtRef.current - Date.now()) / 1000)));
-      }
-      endAtRef.current = null;
-      setRunning(false);
-    } else {
-      endAtRef.current = Date.now() + remaining * 1000;
-      setRunning(true);
-    }
-  }, [remaining, running, seconds]);
-
-  const reset = useCallback(() => {
-    endAtRef.current = null;
-    setRunning(false);
-    setRemaining(seconds);
-  }, [seconds]);
-
-  return {
-    remaining,
-    running,
-    finished,
-    active: running || remaining < seconds,
-    progress: Math.max(0, Math.min(1, remaining / seconds)),
-    toggle,
-    reset,
-  };
+  /** The countdown of one key: as long as it is asked for until it is first started. */
+  function countdown(key: number, seconds: number) {
+    const clock = clocks[key] ?? { left: seconds, endAt: null };
+    const put = (next: Clock) => setClocks((all) => ({ ...all, [key]: next }));
+    const running = clock.endAt !== null;
+    return {
+      remaining: clock.left,
+      running,
+      finished: clock.left === 0,
+      active: running || clock.left < seconds,
+      toggle: () => {
+        const left = clock.left || seconds;
+        put(running ? { left, endAt: null } : { left, endAt: Date.now() + left * 1000 });
+      },
+      reset: () => put({ left: seconds, endAt: null }),
+    };
+  }
+  /** The keys still counting, soonest first. */
+  const running = Object.entries(clocks)
+    .filter(([, clock]) => clock.endAt !== null)
+    .sort(([, a], [, b]) => a.endAt! - b.endAt!)
+    .map(([key]) => Number(key));
+  return { countdown, running };
 }
+
+export type Countdown = ReturnType<ReturnType<typeof useCountdowns>["countdown"]>;

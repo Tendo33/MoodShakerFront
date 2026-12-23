@@ -8,9 +8,10 @@ import {
   LoaderCircleIcon,
   TriangleAlertIcon,
 } from "lucide-react";
+import { usePathname } from "next/navigation";
 import type React from "react";
+import { localeFromPathname } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { buttonVariants } from "@/components/ui/button";
 
 const TOAST_ICONS = {
   error: CircleAlertIcon,
@@ -53,11 +54,14 @@ function Toasts({
   portalProps?: React.ComponentProps<typeof Toast.Portal>;
 }): React.ReactElement {
   const { toasts } = Toast.useToastManager();
+  // The only words above the language routes, so they are here and not in the dictionaries.
+  const label = localeFromPathname(usePathname()) === "en" ? "Notifications" : "提示";
   const swipeDirection = getSwipeDirection(position);
 
   return (
     <Toast.Portal data-slot="toast-portal" {...portalProps}>
       <Toast.Viewport
+        aria-label={label}
         className={cn(
           "fixed z-60 mx-auto flex print:hidden w-[calc(100%-var(--toast-inset)*2)] max-w-90 [--toast-inset:--spacing(4)] sm:[--toast-inset:--spacing(8)]",
           // Vertical positioning
@@ -153,14 +157,6 @@ function Toasts({
                     />
                   </div>
                 </div>
-                {toast.actionProps && (
-                  <Toast.Action
-                    className={cn(buttonVariants({ size: "inline", variant: "link" }), "-my-2.5")}
-                    data-slot="toast-action"
-                  >
-                    {toast.actionProps.children}
-                  </Toast.Action>
-                )}
               </Toast.Content>
             </Toast.Root>
           );
@@ -172,26 +168,6 @@ function Toasts({
 
 export const toastManager: ReturnType<typeof Toast.createToastManager> =
   Toast.createToastManager();
-
-/** Says what was taken away, and gives it back for as long as it can be read twice. */
-export function toastUndo(title: string, label: string, undo: () => void): void {
-  const from = document.activeElement;
-  const id = toastManager.add({
-    title,
-    type: "info",
-    timeout: 8000,
-    actionProps: {
-      children: label,
-      onClick: () => {
-        undo();
-        toastManager.close(id);
-        // The button goes with the toast; the focus goes back to where the work was.
-        const back = from?.isConnected ? from : document.querySelector("[role=dialog]");
-        if (back instanceof HTMLElement) back.focus();
-      },
-    },
-  });
-}
 
 export type ToastPosition =
   | "top-left"

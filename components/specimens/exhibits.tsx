@@ -33,7 +33,7 @@ import { Dialog, DialogDescription, DialogFooter, DialogPopup, DialogTitle } fro
 import { SearchField } from "@/components/ui/field";
 import { FilterLink } from "@/components/ui/filter-link";
 import { Tabs, TabsList, TabsTab } from "@/components/ui/tabs";
-import { toastManager, toastUndo } from "@/components/ui/toast";
+import { toastManager } from "@/components/ui/toast";
 import { openMyBarDrawer } from "@/lib/bar-store";
 import { EMPTY_PARTIAL } from "@/lib/domain/partial";
 import { MOODS } from "@/lib/domain/vocabulary";
@@ -194,10 +194,10 @@ export function exhibits({ locale, dict, drinks, recipe }: WallProps): Exhibit[]
     ] },
     { id: "text-link", name: "正文里的链接", specimens: four(<p>{dict.drink.publishedNote} <Link href="#wall" className="underlined in-line">{dict.drink.viewPublic}</Link></p>) },
     { id: "favourite", name: "收藏按钮", specimens: [
-      ...four(heart("a", false)), { state: "selected", node: heart("b", false), press: "button" },
+      ...four(heart("a", false)), { state: "selected", node: heart("b", false), press: '[aria-pressed="false"]' },
     ] },
     { id: "favourite-icon", name: "收藏心形", mood: "unwind", specimens: [
-      ...four(heart("c", true)), { state: "selected", node: heart("d", true), press: "button" },
+      ...four(heart("c", true)), { state: "selected", node: heart("d", true), press: '[aria-pressed="false"]' },
     ] },
 
     { id: "mood-word", name: "心情字", mood: "unwind", specimens: [
@@ -256,6 +256,7 @@ export function exhibits({ locale, dict, drinks, recipe }: WallProps): Exhibit[]
     { id: "row-favourite", name: "收藏的一行", width: "m", specimens: [
       ...four(favourite(drink.name)),
       { state: "logged", node: favourite(drink.name, <Logged entry={{ madeCount: 3, rating: 4, note: cn ? "下次少半勺糖浆" : "Half the syrup next time" }} t={dict.bar} />) },
+      { state: "taken", node: <ul><DrinkRow gone href="#wall" name={drink.name} image={drink.imageUrl} mood={drink.mood} action={<Button size="sm" variant="ghost" className="px-2.5">{dict.bar.undo}</Button>}><span className="block text-sm text-note">{dict.bar.removedSaved}</span></DrinkRow></ul> },
       { state: "long", node: favourite(LONG) },
     ] },
     { id: "row-poured", name: "调过的一行", width: "m", specimens: [
@@ -344,9 +345,8 @@ function Overlays({ locale, dict, drinks, recipe }: WallProps) {
   return (
     <div className="flex flex-wrap items-center gap-2">
       {toast("toast-success", { title: dict.detail.copied, type: "success" })}
-      {toast("toast-info", { title: dict.bar.removedSaved, type: "info" })}
+      {toast("toast-info", { title: dict.bar.deleted.replace("{name}", "Negroni"), type: "info" })}
       {toast("toast-error", { title: dict.drink.actionFailed, type: "error" })}
-      <Button size="sm" variant="quiet" data-open="toast-undo" onClick={() => toastUndo(dict.bar.removedSaved, dict.bar.undo, nothing)}>toast-undo</Button>
       {toast("toast-long", { title: dict.bar.deleted.replace("{name}", name), type: "info" })}
       <Button size="sm" variant="quiet" data-open="search" onClick={openSearch}>search</Button>
       <Button size="sm" variant="quiet" data-open="bar" onClick={() => openMyBarDrawer("favorites")}>bar</Button>
@@ -364,7 +364,7 @@ function Overlays({ locale, dict, drinks, recipe }: WallProps) {
           </DialogFooter>
         </DialogPopup>
       </Dialog>
-      {open === "guided" && <GuidedMix drinkKey="specimen" recipe={recipe} mood="reflect" imageUrl={null} servings={1} onServings={nothing} measure="as-written" onClose={() => setOpen(null)} dict={dict} />}
+      {open === "guided" && <GuidedMix drinkKey="specimen" recipe={recipe} mood="reflect" imageUrl={null} startAt={0} servings={1} onServings={nothing} measure="as-written" onClose={() => setOpen(null)} dict={dict} />}
     </div>
   );
 }
