@@ -65,7 +65,9 @@ export function OrderForm({
     setEdits(next);
     setError(null);
     // The address keeps the mood it was opened with; once changed here, a reload should not bring that one back.
-    if (patch.mood && mood) window.history.replaceState(null, "", window.location.pathname);
+    // Passing Next's own state back keeps the router out of it: otherwise it starts a view transition,
+    // and React drops whatever is typed while that one is starting.
+    if (patch.mood && mood) window.history.replaceState(window.history.state, "", window.location.pathname);
     try {
       sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ ...base.order, ...next }));
     } catch {
