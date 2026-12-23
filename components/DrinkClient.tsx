@@ -15,7 +15,7 @@ import type { Dictionary } from "@/lib/dictionaries";
 import { EMPTY_PARTIAL } from "@/lib/domain/partial";
 import { localize } from "@/lib/domain/recipe";
 import { localizePath, type Locale } from "@/lib/i18n";
-import { startLivePour } from "@/lib/live-pour";
+import { settlePour, startLivePour } from "@/lib/live-pour";
 
 /**
  * A private drink's own page, from the first word written to the photograph.
@@ -54,6 +54,7 @@ export function DrinkClient({
     setRefused(null);
     const result = await startLivePour(locale, order);
     if (result.ok) {
+      settlePour(id);
       router.replace(localizePath(`/drink/${result.id}`, locale));
       return;
     }

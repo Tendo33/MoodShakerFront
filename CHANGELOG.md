@@ -23,6 +23,13 @@ All notable changes to MoodShaker are documented in this file.
 - On very wide screens recipes and orders stop growing before the lines get too long to read across.
 - A tasting note is saved as it is typed.
 - The gin and tonic cut-out no longer has a notch in its base.
+- A drink that fails after you left its page says so, and stays under "Poured by you" to be tried again.
+- A search that only the filters leave empty says so and offers the whole menu.
+- Switching the language on a recipe keeps its servings, units, ticks and timers.
+- A timer whose step is out of sight shows in the corner of the recipe and leads back to the step.
+- On a phone "More filters" says how many drinks are left.
+- Guided mixing sets large Chinese by the word, shows when a step goes on below the edge, scrolls with the arrow and page keys, and no longer opens the search behind itself.
+- The enlarged photograph is larger than the one on the page.
 - The search stays where it is while results come and go. A half ounce is written ½, not 1/2.
 
 ## [3.9.1] - 2026-12-23

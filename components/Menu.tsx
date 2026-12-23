@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { use, useEffect, useMemo, useRef, useState } from "react";
 import { FavoriteButton } from "@/components/FavoriteButton";
+import { MenuCount } from "@/components/MenuRoom";
 import { Segment } from "@/components/Segment";
 import { ShelfGlass } from "@/components/ShelfGlass";
 import { SurpriseMe } from "@/components/SurpriseMe";
@@ -163,6 +164,11 @@ export function Menu({
   }
 
   const count = drinks.length < total ? format(t.shown, { n: drinks.length, total }) : total === 1 && locale === "en" ? "1 drink" : format(t.resultCount, { n: total });
+  const tellCount = use(MenuCount);
+  const told = loading || failed ? null : count;
+  useEffect(() => tellCount(told), [tellCount, told]);
+  /** Something besides the words searched for keeps drinks out. */
+  const narrowed = myBar || Object.keys(filters).length > 0;
 
   return (
     <>
@@ -220,10 +226,20 @@ export function Menu({
       ) : (
         !loading && (
           <div className="py-16">
-            <p className="display max-w-[20em] text-section leading-snug">{q ? format(t.noSearchMatch, { q }) : myBar ? t.myBarEmpty : t.empty}</p>
+            <p className="display max-w-[20em] text-section leading-snug">{q && narrowed ? format(t.noMatchHere, { q }) : q ? format(t.noSearchMatch, { q }) : myBar ? t.myBarEmpty : t.empty}</p>
             <div className="mt-6 flex flex-wrap gap-3">
-              {q && <Button size="sm" onClick={() => setQuery("")}>{t.clearSearch}</Button>}
-              {myBar && <Button size="sm" variant="quiet" onClick={() => setMyBarOn(false)}>{t.reset}</Button>}
+              {q && narrowed && (
+                <Button
+                  size="sm"
+                  // The button goes with the filters; the search it leaves behind has the focus.
+                  onClick={() => input.current?.focus({ preventScroll: true })}
+                  render={<Link scroll={false} href={`${localizePath("/gallery", locale)}?${new URLSearchParams({ q })}`} />}
+                >
+                  {t.searchAll}
+                </Button>
+              )}
+              {q && <Button size="sm" variant={narrowed ? "quiet" : "default"} onClick={() => setQuery("")}>{t.clearSearch}</Button>}
+              {!q && myBar && <Button size="sm" variant="quiet" onClick={() => setMyBarOn(false)}>{t.reset}</Button>}
               {!q && !myBar && <Button size="sm" render={<Link href={localizePath("/gallery", locale)} />}>{t.reset}</Button>}
             </div>
           </div>

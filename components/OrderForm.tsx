@@ -14,6 +14,7 @@ import { keepFocusIn } from "@/lib/focus";
 import { localizePath, type Locale } from "@/lib/i18n";
 import { orderOnItsWay, startLivePour } from "@/lib/live-pour";
 import { DRAFT_KEY, startingOrder, toggleNote, USUAL, type Remix } from "@/lib/order-draft";
+import { cn } from "@/lib/utils";
 
 const noSubscription = () => () => {};
 const readDraft = () => {
@@ -297,7 +298,7 @@ function Row({ label, htmlFor, children }: { label: string; htmlFor?: string; ch
       aria-label={htmlFor ? undefined : label}
       className="mt-4 max-[760px]:mt-5 grid grid-cols-[8.5em_minmax(0,1fr)] items-start gap-x-5 max-[760px]:grid-cols-1"
     >
-      <Label htmlFor={htmlFor} className="pt-2.5 font-semibold max-[760px]:pt-0 max-[760px]:pb-2">
+      <Label htmlFor={htmlFor} className={cn("font-semibold max-[760px]:pt-0 max-[760px]:pb-2", htmlFor ? "pt-3.5" : "pt-2.5")}>
         {label}
       </Label>
       <div className="min-w-0">{children}</div>

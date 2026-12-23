@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Star, Trash2 } from "lucide-react";
 import { BackupPanel } from "@/components/BackupPanel";
@@ -31,6 +32,7 @@ import { STOCKABLE_SPIRITS, type StockableSpirit } from "@/lib/domain/vocabulary
 import { drinkLine } from "@/lib/drink-line";
 import { keepFocusIn } from "@/lib/focus";
 import { localizePath, type Locale } from "@/lib/i18n";
+import { settlePour, tellOnce, useFailedPours, type FailedPour } from "@/lib/live-pour";
 import { askCanMake } from "@/lib/menu-href";
 import type { DrinkSummary } from "@/lib/summaries";
 
@@ -57,6 +59,8 @@ export function MyBar({ locale, dict, catalog }: { locale: Locale; dict: Labels;
   const [tab, setTab] = useState<BarTab>("favorites");
   const favorites = useFavorites();
   const poured = useSavedDrinks() ?? [];
+  const failed = useFailedPours();
+  const router = useRouter();
   const pantry = usePantry();
   const close = () => setOpen(false);
 
@@ -70,9 +74,29 @@ export function MyBar({ locale, dict, catalog }: { locale: Locale; dict: Labels;
     return () => window.removeEventListener(OPEN_BAR_EVENT, show);
   }, []);
 
+  useEffect(() => {
+    for (const { id, partial } of failed) {
+      const href = localizePath(`/drink/${id}`, locale);
+      // Its own page says so itself.
+      if (!tellOnce(id) || window.location.pathname === href) continue;
+      const toast = toastManager.add({
+        title: partial.name ? format(t.pourFailed, { name: partial.name }) : t.pourFailedUnnamed,
+        type: "error",
+        timeout: 15_000,
+        actionProps: {
+          children: t.pourFailedOpen,
+          onClick: () => {
+            toastManager.close(toast);
+            router.push(href);
+          },
+        },
+      });
+    }
+  }, [failed, locale, router, t]);
+
   const tabs: [BarTab, string, number][] = [
     ["favorites", t.favoritesTab, favorites.length],
-    ["poured", t.pouredTab, poured.length],
+    ["poured", t.pouredTab, poured.length + failed.length],
     ["pantry", t.pantryTab, pantry.length],
   ];
 
@@ -94,7 +118,7 @@ export function MyBar({ locale, dict, catalog }: { locale: Locale; dict: Labels;
           </TabsList>
           {/* Each scrolls by itself and stays where it was left. */}
           <TabsPanel keepMounted value="favorites" className={PANEL}><Favorites favorites={favorites} locale={locale} dict={dict} close={close} /></TabsPanel>
-          <TabsPanel keepMounted value="poured" className={PANEL}><Poured poured={poured} locale={locale} dict={dict} close={close} /></TabsPanel>
+          <TabsPanel keepMounted value="poured" className={PANEL}><Poured poured={poured} failed={failed} locale={locale} dict={dict} close={close} /></TabsPanel>
           <TabsPanel keepMounted value="pantry" className={PANEL}><Shelf catalog={catalog} locale={locale} dict={dict} close={close} /></TabsPanel>
         </Tabs>
       </SheetPopup>
@@ -200,7 +224,7 @@ function Favorites({ favorites, locale, dict, close }: { favorites: FavoriteDrin
   );
 }
 
-function Poured({ poured, locale, dict, close }: { poured: NonNullable<ReturnType<typeof useSavedDrinks>>; locale: Locale; dict: Labels; close: () => void }) {
+function Poured({ poured, failed, locale, dict, close }: { poured: NonNullable<ReturnType<typeof useSavedDrinks>>; locale: Locale; dict: Labels; failed: FailedPour[]; close: () => void }) {
   const t = dict.bar;
   const log = useTastingLog();
   const [asking, setAsking] = useState<string | null>(null);
@@ -223,7 +247,33 @@ function Poured({ poured, locale, dict, close }: { poured: NonNullable<ReturnTyp
 
   return (
     <>
-      {poured.length === 0 ? (
+      {failed.length > 0 && (
+        <ul>
+          {failed.map(({ id, partial, order }) => {
+            const name = partial.name ?? t.pourFailedName;
+            return (
+              <DrinkRow
+                key={id}
+                href={localizePath(`/drink/${id}`, locale)}
+                name={name}
+                mood={order.mood}
+                onClick={close}
+                action={
+                  <Button size="icon" variant="ghost" aria-label={format(t.deletePoured, { name })} onClick={(event) => {
+                    passFocusOn(event.currentTarget.closest("li"));
+                    settlePour(id);
+                  }}>
+                    <Trash2 aria-hidden />
+                  </Button>
+                }
+              >
+                <span className="block text-sm text-note">{t.pourFailedRow}</span>
+              </DrinkRow>
+            );
+          })}
+        </ul>
+      )}
+      {poured.length === 0 && failed.length > 0 ? null : poured.length === 0 ? (
         <Empty text={t.emptyPoured}>
           <Button size="sm" render={<Link href={localizePath("/questions", locale)} onClick={close} />}>{dict.nav.shake}</Button>
         </Empty>

@@ -54,7 +54,8 @@ export function SearchPalette({
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
-        setOpen((now) => !now);
+        // The browser's own full-screen dialog (guided mixing) would cover it.
+        if (!document.querySelector("dialog[open]")) setOpen((now) => !now);
       }
     };
     window.addEventListener(OPEN_SEARCH_EVENT, show);

@@ -620,3 +620,86 @@ test("deleting a private drink from My Bar removes it from Postgres and keeps to
     await sql.end();
   }
 });
+
+test("a pour that fails after its page was left says so, and can be tried again", async ({ page }) => {
+  // A stream that stays open until the test ends it.
+  await page.addInitScript(() => {
+    const send = window.fetch;
+    window.fetch = (input, init) => {
+      if (String(input) !== "/api/drinks") return send(input, init);
+      const frame = (event: string, data: object) => new TextEncoder().encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+      const body = new ReadableStream({
+        start(stream) {
+          stream.enqueue(frame("accepted", { id: "e2efail", editToken: "token-e2efail" }));
+          stream.enqueue(frame("partial", { field: "name", value: "Dusk Gin & Tonic" }));
+          window.addEventListener("fail-pour", () => stream.enqueue(frame("error", { code: "PROVIDER_FAILED" })));
+        },
+      });
+      return Promise.resolve(new Response(body, { headers: { "Content-Type": "text/event-stream" } }));
+    };
+  });
+  await page.route("**/api/drinks/*", (route) => route.fulfill({ status: 409, json: { ok: false, error: { code: "POUR_PENDING" } } }));
+  await page.goto("/en/questions");
+  await page.getByRole("button", { name: "Order", exact: true }).click();
+  await expect(page).toHaveURL(/\/en\/drink\/e2efail$/);
+  await page.getByRole("navigation").getByRole("link", { name: "Menu" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "The menu" })).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new Event("fail-pour")));
+
+  await expect(page.getByText("“Dusk Gin & Tonic” didn't work out.")).toBeVisible();
+  await page.getByRole("button", { name: /^My bar/i }).click();
+  await expect(page.getByRole("dialog").getByRole("link", { name: /Dusk Gin & Tonic.*try again/i })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByRole("heading", { name: "The recipe wasn't finished" })).toBeVisible();
+});
+
+test("a search the filters leave empty offers the whole menu", async ({ page }) => {
+  await page.goto("/en/gallery?spirit=whiskey");
+  await page.getByRole("searchbox").fill("gin and tonic");
+  await expect(page.getByText("Nothing matches “gin and tonic” with these filters.")).toBeVisible();
+  await page.getByRole("link", { name: "Search the whole menu" }).click();
+  await expect(page).toHaveURL(/\/en\/gallery\?q=gin\+and\+tonic$/);
+  await expect(page.getByRole("searchbox")).toHaveValue("gin and tonic");
+  await expect(page.getByRole("searchbox")).toBeFocused();
+  await expect(page.locator(".shelf li")).not.toHaveCount(0);
+});
+
+test("switching the language keeps the recipe as it was set, and a reload does not", async ({ page }) => {
+  await page.goto("/en/cocktail/boulevardier");
+  await page.getByRole("radio", { name: "×4" }).check({ force: true });
+  await page.getByRole("checkbox").first().check();
+  await page.getByRole("button", { name: /^Time / }).first().click();
+  await page.getByRole("navigation").getByRole("link", { name: /中文/ }).click();
+  await expect(page).toHaveURL(/\/cn\/cocktail\/boulevardier$/);
+  await expect(page.getByRole("checkbox").first()).toBeChecked();
+  await expect(page.locator("[id^=timer-]").first()).toContainText(/0:\d\d/);
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByRole("checkbox").first()).not.toBeChecked();
+});
+
+test("a timer out of sight shows in the corner and leads back to its step", async ({ page }) => {
+  await page.goto("/en/cocktail/boulevardier");
+  await page.getByRole("button", { name: /^Time / }).first().click();
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  const corner = page.getByRole("button", { name: /^Step 2 0:\d\d$/ });
+  await expect(corner).toBeVisible();
+  await corner.click();
+  await expect(corner).toHaveCount(0);
+  await expect(page.locator("#timer-1 button").first()).toBeFocused();
+});
+
+test("the search stays closed under guided mixing, and the arrows move a step too tall for the screen", async ({ page }) => {
+  await page.setViewportSize({ width: 667, height: 320 });
+  await page.goto("/en/cocktail/boulevardier");
+  await page.getByRole("button", { name: "Step by step" }).click();
+  const guide = page.locator("dialog[open]");
+  await expect(guide).toBeVisible();
+  await page.keyboard.press("ControlOrMeta+k");
+  await expect(page.getByRole("combobox")).toHaveCount(0);
+  await page.keyboard.press("PageDown");
+  await expect.poll(() => guide.locator("[aria-live]").evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
+  await page.keyboard.press("Escape");
+  await expect(guide).toHaveCount(0);
+});

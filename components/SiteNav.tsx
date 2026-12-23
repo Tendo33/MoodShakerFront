@@ -9,7 +9,9 @@ import { Button } from "@/components/ui/button";
 import { useSavedDrinks } from "@/lib/client";
 import type { Dictionary } from "@/lib/dictionaries";
 import { HTML_LANG, LOCALE_COOKIE, localizePath, type Locale } from "@/lib/i18n";
+import { useFailedPours } from "@/lib/live-pour";
 import { cn } from "@/lib/utils";
+import { carryVisit } from "@/lib/visit-state";
 
 export const ITEM = "inline-flex min-h-11 items-center justify-center rounded-md px-3 whitespace-nowrap transition-[background-color,scale] duration-(--dur-feedback) hover:bg-hover active:scale-[0.97] active:bg-press max-[760px]:min-w-10 max-[760px]:px-1.5";
 
@@ -21,7 +23,7 @@ export function OrderLink({ href, className, children }: { href: string; classNa
 export function SiteNav({ locale, dict }: { locale: Locale; dict: Pick<Dictionary, "nav" | "bar"> }) {
   const pathname = usePathname();
   const favorites = useFavorites().length;
-  const poured = useSavedDrinks()?.length ?? 0;
+  const poured = (useSavedDrinks()?.length ?? 0) + useFailedPours().length;
   const kept = favorites + poured;
   const other: Locale = locale === "cn" ? "en" : "cn";
   const menu = localizePath("/gallery", locale);
@@ -54,6 +56,7 @@ export function SiteNav({ locale, dict }: { locale: Locale; dict: Pick<Dictionar
         onClick={(event) => {
           document.cookie = `${LOCALE_COOKIE}=${other}; path=/; max-age=31536000; samesite=lax`;
           event.currentTarget.href = localizePath(pathname, other) + window.location.search;
+          if (!(event.metaKey || event.ctrlKey || event.shiftKey)) carryVisit();
         }}
         className={ITEM}
       >

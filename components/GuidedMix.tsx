@@ -59,6 +59,7 @@ export function GuidedMix({
 }) {
   const t = dict.guided;
   const dialog = useRef<HTMLDialogElement>(null);
+  const page = useRef<HTMLDivElement>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
   const [at, setAt] = useState(0);
   const [listing, setListing] = useState(false);
@@ -110,7 +111,9 @@ export function GuidedMix({
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     const target = event.target as HTMLElement;
     if (target.closest("input")) return;
-    if (event.key === "ArrowRight") go(at + 1);
+    const scroll = { ArrowDown: 80, ArrowUp: -80, PageDown: 0.8 * (page.current?.clientHeight ?? 0), PageUp: -0.8 * (page.current?.clientHeight ?? 0) }[event.key];
+    if (scroll !== undefined) page.current?.scrollBy({ top: scroll });
+    else if (event.key === "ArrowRight") go(at + 1);
     else if (event.key === "ArrowLeft") go(at - 1);
     else if (event.key === " " && !target.closest("button")) {
       if (seconds !== null && !listing) countdown(at, seconds).toggle();
@@ -176,7 +179,7 @@ export function GuidedMix({
           </div>
         </div>
 
-        <div className={cn("min-h-0 py-3 max-[760px]:h-[24svh]", listing && "max-[760px]:[@media(max-height:640px)]:hidden")}>
+        <div className={cn("min-h-0 py-3 max-[760px]:h-[24svh]", listing ? "max-[760px]:[@media(max-height:640px)]:hidden" : "max-[760px]:[@media(max-height:500px)]:hidden")}>
           {finished && imageUrl ? (
             <Glass src={imageUrl} alt={recipe.name} sizes="(min-width: 761px) 32vw, 60vw" className="drop-in" />
           ) : (
@@ -184,7 +187,7 @@ export function GuidedMix({
           )}
         </div>
 
-        <div className="-mx-1.5 flex min-h-0 min-w-0 flex-col overflow-x-clip overflow-y-auto overscroll-contain px-1.5 py-1.5 max-[760px]:row-start-3" aria-live="polite">
+        <div ref={page} className="-mx-1.5 flex min-h-0 min-w-0 flex-col overflow-x-clip overflow-y-auto overscroll-contain px-1.5 py-1.5 max-[760px]:row-start-3" aria-live="polite">
           <AnimatePresence mode="wait" initial={false} onExitComplete={keepFocus}>
             <motion.div
               key={listing ? "list" : at}
@@ -245,8 +248,8 @@ export function GuidedMix({
                       })}
                     </ul>
                   )}
-                  <h2 className="max-w-[22em] [word-break:normal] text-step leading-[1.34]">
-                    <StepText text={step.description} names={names} />
+                  <h2 className="max-w-[22em] text-step leading-[1.34]">
+                    <StepText large text={step.description} names={names} />
                   </h2>
                   {step.tips && <p className="mt-4 max-w-[34em] text-lg">{step.tips}</p>}
                   {seconds !== null && (
@@ -258,6 +261,8 @@ export function GuidedMix({
               )}
             </motion.div>
           </AnimatePresence>
+          {/* Fades what goes on below the edge; at the end it lies on nothing. */}
+          <div aria-hidden className="pointer-events-none sticky -bottom-1.5 h-8 shrink-0 bg-linear-to-t from-field to-transparent" />
         </div>
 
         <div className="col-span-full flex items-center gap-3 pt-3 max-[760px]:row-start-4">

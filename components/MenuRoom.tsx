@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useOptimistic, useTransition } from "react";
+import { createContext, useOptimistic, useState, useTransition } from "react";
 import { MoreFilters } from "@/components/MoreFilters";
 import { Button } from "@/components/ui/button";
 import { FilterLink } from "@/components/ui/filter-link";
@@ -10,6 +10,9 @@ import type { Dictionary } from "@/lib/dictionaries";
 import { ALCOHOL_LEVELS, BASE_SPIRITS, FLAVOR_PROFILES, MOODS, type AlcoholLevel, type BaseSpirit, type FlavorProfile, type Mood } from "@/lib/domain/vocabulary";
 import { type Locale } from "@/lib/i18n";
 import { menuHref, withMenuState } from "@/lib/menu-href";
+
+/** The menu says here how many drinks it shows, for the filters that stand above it. */
+export const MenuCount = createContext<(count: string | null) => void>(() => undefined);
 
 export interface MenuChoice {
   mood?: Mood;
@@ -37,6 +40,8 @@ export function MenuRoom({
   const router = useRouter();
   const [chosen, choose] = useOptimistic(served);
   const [pending, start] = useTransition();
+  const [count, setCount] = useState<string | null>(null);
+  const comma = locale === "cn" ? "，" : ", ";
 
   const to = (next: MenuChoice) => {
     const href = menuHref(locale, next);
@@ -76,11 +81,11 @@ export function MenuRoom({
         ))}
       </nav>
 
-      <MoreFilters label={t.more} chosen={finerChosen.length > 0 ? (locale === "cn" ? `：${finerChosen.join("、")}` : `: ${finerChosen.join(", ")}`) : ""}>
+      <MoreFilters label={t.more} chosen={finerChosen.length > 0 ? (locale === "cn" ? `：${finerChosen.join("、")}` : `: ${finerChosen.join(", ")}`) : ""} count={count && !pending ? comma + count : ""}>
         {finer.map((axis) => (
           <nav key={axis.label} aria-label={axis.label} className="grid grid-cols-[6em_minmax(0,1fr)] items-start border-t border-rule py-1.5 max-[760px]:grid-cols-1">
-            <span aria-hidden className="pt-2.5 font-semibold">{axis.label}</span>
-            <div className="-mx-3 flex flex-wrap">
+            <span aria-hidden className="pt-2.5 font-semibold max-[760px]:pb-1">{axis.label}</span>
+            <div className="-mx-3 flex flex-wrap max-[760px]:mx-0">
               {axis.items.map(({ code, label, link, current }) => (
                 <FilterLink key={code ?? "all"} {...link} current={current}>{label}</FilterLink>
               ))}
@@ -92,7 +97,9 @@ export function MenuRoom({
         <Button variant="link" size="inline" render={<Link {...to({})} />}>{t.reset}</Button>
       )}
 
-      <div aria-busy={pending} className="transition-opacity duration-(--dur-feedback) aria-busy:opacity-60">{children}</div>
+      <div aria-busy={pending} className="transition-opacity duration-(--dur-feedback) aria-busy:opacity-60">
+        <MenuCount value={setCount}>{children}</MenuCount>
+      </div>
     </div>
   );
 }

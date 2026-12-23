@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState, ViewTransition } from "react";
+import { AwayTimer, useClocksInView } from "@/components/AwayTimer";
 import { Diary } from "@/components/Diary";
 import { Glass } from "@/components/Glass";
 import { GlassDiagram } from "@/components/GlassDiagram";
@@ -16,7 +17,7 @@ import type { RecipeView } from "@/lib/domain/recipe";
 import type { Mood } from "@/lib/domain/vocabulary";
 import { localizePath, type Locale } from "@/lib/i18n";
 import { DEFAULT_MOOD } from "@/lib/moods";
-import { playTimerChime, useCountdowns, type Clocks } from "@/lib/timers";
+import { extractSeconds, playTimerChime, useCountdowns, type Clocks } from "@/lib/timers";
 import { useVisitState } from "@/lib/visit-state";
 import type { Measure } from "@/lib/measures";
 
@@ -64,6 +65,12 @@ export function RecipeSheet({
   const [guided, setGuided] = useState<boolean | null>(null);
   const [sound, setSound] = useState(true);
   const clocks = useCountdowns(useVisitState<Clocks>(`${drinkKey}:clocks`, {}), () => sound && playTimerChime());
+  const secondsOf = (step: number) => extractSeconds(recipe.steps[step]?.description ?? "") ?? 0;
+  const inView = useClocksInView(clocks.calling, !guided, (step) => {
+    const clock = clocks.countdown(step, secondsOf(step));
+    if (clock.finished) clock.reset();
+  });
+  const away = guided ? undefined : clocks.calling.find((step) => !inView.has(step));
   const [zoomed, setZoomed] = useState(false);
   // A photograph that will not load gives way to the drawing.
   const [lost, setLost] = useState<string | null>(null);
@@ -144,6 +151,22 @@ export function RecipeSheet({
         {manage}
       </div>
 
+      {away !== undefined && (
+        <div data-no-print className="paper print-in fixed end-(--pad) bottom-5 z-30 rounded-md shadow-float">
+          <AwayTimer
+            step={away}
+            clock={clocks.countdown(away, secondsOf(away))}
+            done={t.timerDone}
+            label={dict.guided.timerAt}
+            onClick={() => {
+              const timer = document.getElementById(`timer-${away}`);
+              timer?.scrollIntoView({ block: "center" });
+              timer?.querySelector("button")?.focus({ preventScroll: true });
+            }}
+          />
+        </div>
+      )}
+
       {guided !== null && (
         <GuidedMix
           drinkKey={drinkKey}
@@ -163,10 +186,10 @@ export function RecipeSheet({
       )}
       {imageUrl && (
         <Dialog open={zoomed} onOpenChange={setZoomed}>
-          <DialogPopup closeLabel={dict.bar.close} className="max-w-3xl">
-            <DialogTitle>{recipe.name}</DialogTitle>
-            {/* eslint-disable-next-line @next/next/no-img-element -- the photograph as it was taken, at its own size */}
-            <img src={imageUrl} alt={recipe.name} className="mx-auto mt-4 max-h-[72svh] w-auto max-w-full" />
+          {/* The glass alone and as tall as the screen allows: never smaller than on the page. */}
+          <DialogPopup mood={mood ?? DEFAULT_MOOD} closeLabel={dict.bar.close} className="row-span-3 row-start-1 h-full max-w-5xl overflow-hidden p-4 max-sm:row-start-2 max-sm:row-span-1 max-sm:h-[70svh]">
+            <DialogTitle className="sr-only">{recipe.name}</DialogTitle>
+            <Glass src={imageUrl} alt={recipe.name} sizes="(min-width: 1024px) 1024px, 100vw" />
           </DialogPopup>
         </Dialog>
       )}

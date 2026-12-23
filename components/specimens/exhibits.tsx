@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { AwayTimer } from "@/components/AwayTimer";
 import { useState } from "react";
 import { ChevronDown, Copy, Heart, Search, Star, Trash2, Wine, X } from "lucide-react";
 import { AmountRow } from "@/components/AmountRow";
@@ -328,6 +329,10 @@ export function exhibits({ locale, dict, drinks, recipe }: WallProps): Exhibit[]
       { state: "empty", node: <PantryStatus recipe={{ ...recipe, baseSpirit: "none" }} locale={locale} dict={dict} /> },
     ] },
     { id: "timer-done", name: "计时结束", width: "m", specimens: [{ state: "done", node: <StepTimer seconds={1} t={dict.recipe} />, press: "button" }] },
+    { id: "away-timer", name: "看不见的计时", width: "m", specimens: [
+      { state: "running", node: <div className="paper inline-block rounded-md shadow-float"><AwayTimer step={1} clock={AWAY} done={dict.recipe.timerDone} label={dict.guided.timerAt} /></div> },
+      { state: "done", node: <div className="paper inline-block rounded-md shadow-float"><AwayTimer step={1} clock={{ ...AWAY, remaining: 0, finished: true }} done={dict.recipe.timerDone} label={dict.guided.timerAt} /></div> },
+    ] },
     { id: "notice", name: "没有东西可看的页", width: "xl", specimens: [
       { state: "missing", node: <Notice title={dict.notFound.title} body={dict.notFound.body}><Button>{dict.notFound.home}</Button></Notice> },
       { state: "error", node: <Notice title={dict.pour.failedTitle} body={dict.pour.failedBody}><Button>{dict.pour.retry}</Button><Button variant="quiet">{dict.pour.edit}</Button><p className="w-full font-semibold">{dict.questions.errors.rateLimited}</p></Notice> },
@@ -339,6 +344,8 @@ export function exhibits({ locale, dict, drinks, recipe }: WallProps): Exhibit[]
 function Steps({ recipe, t }: { recipe: WallProps["recipe"]; t: WallProps["dict"]["recipe"] }) {
   return <Method recipe={recipe} clocks={useCountdowns(useState<Clocks>({}))} t={t} />;
 }
+
+const AWAY = { remaining: 18, running: true, finished: false, active: true, toggle: nothing, reset: nothing };
 
 /** A timer with a clock of its own. */
 function StepTimer({ seconds, t }: { seconds: number; t: WallProps["dict"]["recipe"] }) {
@@ -359,6 +366,7 @@ function Overlays({ locale, dict, drinks, recipe }: WallProps) {
       {toast("toast-success", { title: dict.detail.copied, type: "success" })}
       {toast("toast-info", { title: dict.bar.deleted.replace("{name}", "Negroni"), type: "info" })}
       {toast("toast-error", { title: dict.drink.actionFailed, type: "error" })}
+      {toast("toast-action", { title: dict.bar.pourFailed.replace("{name}", name), type: "error", actionProps: { children: dict.bar.pourFailedOpen } })}
       {toast("toast-long", { title: dict.bar.deleted.replace("{name}", name), type: "info" })}
       <Button size="sm" variant="quiet" data-open="search" onClick={openSearch}>search</Button>
       <Button size="sm" variant="quiet" data-open="bar" onClick={() => openMyBarDrawer("favorites")}>bar</Button>

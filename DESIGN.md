@@ -38,7 +38,7 @@ What a pointer adds to the ground is `hover`, what a finger adds is `press`, and
 
 A control that is working keeps its size, its place and the focus; the spinner stands where the words were. A copy button says "copied" on itself.
 
-A toast says only what the screen does not show already. What can be taken back is done at once, and the button that did it becomes the undo, in the same place: the eyes and the focus do not move. When a control goes away with its own press, the focus goes to what took its place (`lib/focus.ts`). What cannot (deleting a poured drink) is asked about where it stands.
+A toast says only what the screen does not show already. What can be taken back is done at once, and the button that did it becomes the undo, in the same place: the eyes and the focus do not move. When a control goes away with its own press, the focus goes to what took its place (`lib/focus.ts`). What cannot (deleting a poured drink) is asked about where it stands. A clock whose step is off the screen shows in the corner (`components/AwayTimer.tsx`).
 
 `.row` is one thing to press in a list: it hangs out by its padding, so its first mark meets the margin. `.option` is a word to choose, `.choice` a block, `.mood-word` a name, `.field` a box to type in. There is one of each.
 
