@@ -17,11 +17,11 @@ export function StepText({ text, names }: { text: string; names: readonly string
   return <>{parts}{text.slice(at)}</>;
 }
 
-/** One step: its number stands on the first line's baseline. */
+/** One step: its number is level with the first line to the eye, which for Chinese is a little below its baseline. */
 export function Step({ n, className, children }: { n: number; className?: string; children: React.ReactNode }) {
   return (
-    <li className={cn("grid grid-cols-[2.4em_minmax(0,1fr)] items-baseline py-3 text-lg", className)}>
-      <span aria-hidden className="display num text-section leading-none">{n}</span>
+    <li className={cn("grid grid-cols-[2.4em_minmax(0,1fr)] py-3 text-lg", className)}>
+      <span aria-hidden className="display num text-section leading-[1.1]">{n}</span>
       <div>{children}</div>
     </li>
   );

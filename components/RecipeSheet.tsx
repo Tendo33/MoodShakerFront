@@ -58,8 +58,8 @@ export function RecipeSheet({
 }) {
   const [servings, setServings] = useState<number>(1);
   const [measure, setMeasure] = useState<Measure>("as-written");
-  const [guided, setGuided] = useState(false);
-  const [reached, setReached] = useState(0);
+  /** Null until it is first opened; after that it stays, with its step and its clocks. */
+  const [guided, setGuided] = useState<boolean | null>(null);
   const [zoomed, setZoomed] = useState(false);
   // A photograph that will not load gives way to the drawing.
   const [lost, setLost] = useState<string | null>(null);
@@ -100,12 +100,12 @@ export function RecipeSheet({
         {(note || recipe.matchReason) && (
           <p className="mt-3 max-w-[32em] text-lg">{[note, recipe.matchReason].filter(Boolean).join(" ")}</p>
         )}
-        <p className="-mx-2 mt-3.5 flex flex-wrap gap-x-1">
-          {tags.map(({ href, label }) => (
-            <Link key={href} className="underlined inline-flex min-h-11 min-w-11 items-center justify-center px-2" href={`${gallery}?${href}`}>{label}</Link>
+        <p className="mt-6 max-[760px]:mt-4 max-[760px]:leading-11">
+          {tags.map(({ href, label }, index) => (
+            <span key={href}>{index > 0 && comma}<Link className="underlined in-line max-[760px]:py-2.5" href={`${gallery}?${href}`}>{label}</Link></span>
           ))}
         </p>
-        <p>
+        <p className="mt-1 max-[760px]:mt-0">
           {[
             recipe.servingGlass && format(t.glass, { glass: locale === "en" ? recipe.servingGlass.toLowerCase() : recipe.servingGlass }),
             recipe.timeRequired && format(t.time, { time: recipe.timeRequired.replace(/^(?:约|about)\s*/i, "") }),
@@ -140,7 +140,7 @@ export function RecipeSheet({
         {manage}
       </div>
 
-      {guided && (
+      {guided !== null && (
         <GuidedMix
           drinkKey={drinkKey}
           recipe={recipe}
@@ -149,11 +149,8 @@ export function RecipeSheet({
           servings={servings}
           onServings={setServings}
           measure={measure}
-          startAt={reached}
-          onClose={(at) => {
-            setReached(at);
-            setGuided(false);
-          }}
+          open={guided}
+          onClose={() => setGuided(false)}
           dict={dict}
         />
       )}

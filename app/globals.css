@@ -112,6 +112,8 @@
 }
 
 @layer base {
+  /* A full-screen dialog of the browser's own does not hold the page still. */
+  html:has(dialog[open]) { overflow: hidden; }
   html {
     background: var(--paper);
     color-scheme: light;
@@ -205,14 +207,16 @@
   .underlined:active:not(.option) { opacity: 0.7; }
   .underlined[aria-busy="true"] { text-decoration-color: transparent; }
   /* A link in a sentence, with a little more to tap than its letters. */
-  .underlined.in-line { margin-inline: -6px; padding: 4px 6px; }
+  .underlined.in-line { margin-inline: -4px; padding: 4px; }
 
   /* Glass on the left, words on the right. The order, the pour and the recipe share it,
      so moving between them leaves both where they were. */
   .split {
     display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    gap: clamp(24px, 5vw, 80px);
+    --gap: clamp(24px, 5vw, 80px);
+    /* Five parts to seven, until the words would be too far apart to read across. */
+    grid-template-columns: minmax(0, 1fr) min((100% - var(--gap)) * 7 / 12, 880px);
+    gap: var(--gap);
     align-items: start;
     padding: 96px var(--pad) 64px;
   }
@@ -415,7 +419,7 @@
     overflow-x: clip;
   }
   /* A chosen six, or twelve: every row is full, so the bar never ends half empty. */
-  .shelf-even { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .shelf-even { grid-template-columns: repeat(6, minmax(0, 260px)); justify-content: space-between; }
   .shelf-stand {
     position: relative;
     display: grid;
@@ -531,9 +535,9 @@
     .doors { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     .doors a { height: 52px; font-size: var(--text-lg); }
     .doors a:first-child { grid-column: span 2; }
-    .doors a:nth-child(4) { padding-inline-start: var(--pad); }
     /* "Celebrate" and "Romance" in a quarter of the smallest phones. */
     @media (max-width: 380px) { .doors a:lang(en) { font-size: var(--text-sm); padding-inline: 8px 0; } }
+    .doors a:is(:first-child, :nth-child(4)) { padding-inline-start: var(--pad); }
     /* Six English words do not fit on one line of a phone: two rows of three, in step. */
     .moods:lang(en) { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; }
     .moods:lang(en) .mood-word { justify-self: start; }

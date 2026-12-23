@@ -56,6 +56,13 @@ export function OrderForm({
   /** The answers a reset took away, until the next change. */
   const [before, setBefore] = useState<typeof USUAL | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    return () => {
+      here.current = false;
+    };
+  }, []);
   const alert = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     if (error) alert.current?.focus();
@@ -88,6 +95,8 @@ export function OrderForm({
       ...(remix ? { remixFromSlug: remix.slug } : {}),
     };
     const result = await startLivePour(locale, request);
+    // Gone to another page meanwhile: the drink waits in My Bar, and nobody is dragged back to it.
+    if (!here.current) return;
     if (result.ok) {
       router.push(localizePath(`/drink/${result.id}`, locale));
       return;
@@ -130,6 +139,8 @@ export function OrderForm({
           {remix ? format(t.remix, { name: remix.name }) : base.source === "carried" ? t.carried : t.ready}
         </p>
 
+        {/* What has been sent can no longer be changed. */}
+        <div inert={sending}>
         <Row label={t.mood}>
           <div className="moods">
             {MOODS.map((code) => (
@@ -212,6 +223,8 @@ export function OrderForm({
             )}
           </div>
         </Row>
+
+        </div>
 
         <div className="order-bar mt-3 pt-3">
           {error && (

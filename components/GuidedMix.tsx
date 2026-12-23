@@ -10,7 +10,7 @@ import { StepText } from "@/components/Method";
 import { Segment } from "@/components/Segment";
 import { TimerButton } from "@/components/StepTimer";
 import { Button } from "@/components/ui/button";
-import { recordDrinkMade } from "@/lib/bar-store";
+import { recordDrinkMade, undoDrinkMade } from "@/lib/bar-store";
 import { format, type Dictionary } from "@/lib/dictionaries";
 import type { RecipeView } from "@/lib/domain/recipe";
 import { poursByStep } from "@/lib/domain/steps";
@@ -19,6 +19,7 @@ import { shortName } from "@/lib/glass";
 import { formatMeasure, SERVING_OPTIONS, type Measure } from "@/lib/measures";
 import { DUR, EASE_IN, EASE_OUT } from "@/lib/motion";
 import { extractSeconds, formatClock, playTimerChime, useCountdowns } from "@/lib/timers";
+import { cn } from "@/lib/utils";
 import { useWakeLock } from "@/lib/wake-lock";
 
 const SWIPE = 56;
@@ -32,7 +33,7 @@ export function GuidedMix({
   servings,
   onServings,
   measure,
-  startAt,
+  open,
   onClose,
   dict,
 }: {
@@ -44,26 +45,27 @@ export function GuidedMix({
   servings: number;
   onServings: (servings: number) => void;
   measure: Measure;
-  /** The step it was left at. */
-  startAt: number;
-  onClose: (at: number) => void;
+  /** Closed, it keeps its place and its clocks. */
+  open: boolean;
+  onClose: () => void;
   dict: Pick<Dictionary, "guided" | "recipe" | "bar" | "pour">;
 }) {
   const t = dict.guided;
   const dialog = useRef<HTMLDialogElement>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
-  const [at, setAt] = useState(startAt);
+  const [at, setAt] = useState(0);
   const [listing, setListing] = useState(false);
   const [sound, setSound] = useState(true);
   const [logged, setLogged] = useState(false);
   // Kept here, so turning the page does not stop the clock.
   const { countdown, running } = useCountdowns(() => sound && playTimerChime());
-  useWakeLock(true);
+  useWakeLock(open);
 
   useEffect(() => {
+    if (!open) return;
     dialog.current?.showModal();
     dialog.current?.focus({ preventScroll: true });
-  }, []);
+  }, [open]);
 
   const names = useMemo(() => recipe.ingredients.map((item) => item.name), [recipe]);
   const pours = useMemo(() => poursByStep(recipe.steps.map((step) => step.description), names), [recipe, names]);
@@ -84,6 +86,10 @@ export function GuidedMix({
   const keepFocus = () => {
     if (!dialog.current?.contains(document.activeElement)) dialog.current?.focus({ preventScroll: true });
   };
+  /** After a click the keys belong to the page again, not to the button under the pointer. */
+  const letGo = (event: React.MouseEvent) => {
+    if (event.detail > 0) dialog.current?.focus({ preventScroll: true });
+  };
   const go = (next: number) => {
     setListing(false);
     setAt(Math.max(0, Math.min(next, total)));
@@ -95,7 +101,9 @@ export function GuidedMix({
     if (target.closest("input")) return;
     if (event.key === "ArrowRight") go(at + 1);
     else if (event.key === "ArrowLeft") go(at - 1);
-    else if (event.key === " " && seconds !== null && !listing && !target.closest("button")) countdown(at, seconds).toggle();
+    else if (event.key === " " && !target.closest("button")) {
+      if (seconds !== null && !listing) countdown(at, seconds).toggle();
+    }
     else return;
     event.preventDefault();
   }
@@ -106,7 +114,19 @@ export function GuidedMix({
       tabIndex={-1}
       data-mood={mood}
       aria-label={`${t.start} ${recipe.name}`}
-      onClose={() => onClose(finished ? 0 : at)}
+      onCancel={(event) => {
+        // Escape leaves the list first, then the mixing.
+        if (!listing) return;
+        event.preventDefault();
+        setListing(false);
+      }}
+      onClose={() => {
+        if (finished) {
+          setAt(0);
+          setLogged(false);
+        }
+        onClose();
+      }}
       onKeyDown={onKeyDown}
       onTouchStart={(event) => {
         touch.current = { x: event.touches[0].clientX, y: event.touches[0].clientY };
@@ -121,7 +141,7 @@ export function GuidedMix({
       }}
       className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none bg-field p-0 text-ink outline-none"
     >
-      <div className="grid h-full grid-cols-[minmax(0,4fr)_minmax(0,8fr)] grid-rows-[auto_minmax(0,1fr)_auto] gap-x-[clamp(--spacing(5),5vw,--spacing(20))] px-(--pad) pt-4 pb-[max(--spacing(5),env(safe-area-inset-bottom))] max-[760px]:grid-cols-1 max-[760px]:grid-rows-[auto_24svh_minmax(0,1fr)_auto]">
+      <div className="grid h-full grid-cols-[minmax(0,4fr)_minmax(0,8fr)] grid-rows-[auto_minmax(0,1fr)_auto] gap-x-[clamp(--spacing(5),5vw,--spacing(20))] px-(--pad) pt-4 pb-[max(--spacing(5),env(safe-area-inset-bottom))] max-[760px]:grid-cols-1 max-[760px]:grid-rows-[auto_auto_minmax(0,1fr)_auto]">
         <div className="col-span-full flex min-w-0 items-center justify-between gap-3">
           <p className="min-w-0 truncate font-semibold">
             {recipe.name}
@@ -129,8 +149,8 @@ export function GuidedMix({
           </p>
           <div className="-me-3 flex shrink-0 items-center">
             {elsewhere !== undefined && (
-              <Button variant="quiet" size="sm" className="num px-3" aria-label={format(t.timerAt, { n: elsewhere + 1 })} onClick={() => go(elsewhere)}>
-                {formatClock(countdown(elsewhere, secondsOf(elsewhere)).remaining)}
+              <Button variant="quiet" size="sm" className="num me-1 px-3" onClick={() => go(elsewhere)}>
+                {format(t.timerAt, { n: elsewhere + 1, time: formatClock(countdown(elsewhere, secondsOf(elsewhere)).remaining) })}
               </Button>
             )}
             <Button variant="ghost" size="icon" aria-pressed={sound} aria-label={sound ? t.soundOn : t.soundOff} onClick={() => setSound(!sound)}>
@@ -142,7 +162,7 @@ export function GuidedMix({
           </div>
         </div>
 
-        <div className="min-h-0 py-3">
+        <div className={cn("min-h-0 py-3 max-[760px]:h-[24svh]", listing && "max-[760px]:[@media(max-height:640px)]:hidden")}>
           {finished && imageUrl ? (
             <Glass src={imageUrl} alt={recipe.name} sizes="(min-width: 761px) 32vw, 60vw" className="drop-in" />
           ) : (
@@ -150,7 +170,7 @@ export function GuidedMix({
           )}
         </div>
 
-        <div className="flex min-h-0 min-w-0 flex-col overflow-x-clip overflow-y-auto max-[760px]:pt-3" aria-live="polite">
+        <div className="-mx-1.5 flex min-h-0 min-w-0 flex-col overflow-x-clip overflow-y-auto overscroll-contain px-1.5 py-1.5 max-[760px]:row-start-3" aria-live="polite">
           <AnimatePresence mode="wait" initial={false} onExitComplete={keepFocus}>
             <motion.div
               key={listing ? "list" : at}
@@ -181,11 +201,10 @@ export function GuidedMix({
                   <div className="mt-8 flex flex-wrap gap-3">
                     <Button
                       variant="quiet"
-                      aria-disabled={logged || undefined}
                       onClick={() => {
-                        if (logged) return;
-                        recordDrinkMade(drinkKey);
-                        setLogged(true);
+                        if (logged) undoDrinkMade(drinkKey);
+                        else recordDrinkMade(drinkKey);
+                        setLogged(!logged);
                       }}
                     >
                       {logged ? dict.bar.loggedMade : dict.bar.madeIt}
@@ -227,19 +246,29 @@ export function GuidedMix({
           </AnimatePresence>
         </div>
 
-        <div className="col-span-full flex items-center gap-3 pt-3">
+        <div className="col-span-full flex items-center gap-3 pt-3 max-[760px]:row-start-4">
           {!finished && (
             <>
-              <Button variant="quiet" className="max-[380px]:px-3 max-[380px]:text-sm" aria-disabled={at === 0 || undefined} onClick={() => go(at - 1)}>{t.prev}</Button>
-              <Button variant="ghost" className="max-[760px]:px-2 max-[760px]:text-sm max-[380px]:px-1" aria-expanded={listing} onClick={() => setListing(!listing)}>
+              <Button variant="quiet" className="max-[380px]:px-3 max-[380px]:text-sm" aria-disabled={at === 0 || undefined} onClick={(event) => {
+                go(at - 1);
+                letGo(event);
+              }}>{t.prev}</Button>
+              <Button variant="ghost" className="max-[760px]:px-2 max-[760px]:text-sm max-[380px]:px-1" aria-expanded={listing} onClick={(event) => {
+                setListing(!listing);
+                letGo(event);
+              }}>
                 {listing ? t.allSteps : t.allIngredients}
               </Button>
             </>
           )}
-          <p className="ms-auto text-sm max-[1000px]:hidden">{!finished && t.keyboardHint}</p>
+          <p className="ms-auto text-sm max-[1000px]:hidden">{!finished && (seconds !== null && !listing ? t.keyboardTimer : t.keyboardHint)}</p>
           <Button
             className="max-[1000px]:ms-auto max-[760px]:flex-1 max-[380px]:px-3 max-[380px]:whitespace-nowrap"
-            onClick={() => (finished ? dialog.current?.close() : go(at + 1))}
+            onClick={(event) => {
+              if (finished) return dialog.current?.close();
+              go(at + 1);
+              letGo(event);
+            }}
           >
             {finished ? t.back : at === total - 1 ? t.finish : t.next}
           </Button>

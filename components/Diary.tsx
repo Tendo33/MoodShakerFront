@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { recordDrinkMade, saveTastingNote, saveTastingRating, useTastingLog } from "@/lib/bar-store";
+import { recordDrinkMade, undoDrinkMade, saveTastingNote, saveTastingRating, useTastingLog } from "@/lib/bar-store";
 import { format, type Dictionary } from "@/lib/dictionaries";
 import { cn } from "@/lib/utils";
 
@@ -12,6 +12,9 @@ export function Diary({ drinkKey, t }: { drinkKey: string; t: Dictionary["bar"] 
   const entry = useTastingLog()[drinkKey];
   const made = entry?.madeCount ?? 0;
   const rating = entry?.rating ?? 0;
+  /** Logged just now, and so easily taken back. */
+  const [justMade, setJustMade] = useState(0);
+  const log = useRef<HTMLButtonElement>(null);
   const [typing, setTyping] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
 
@@ -20,13 +23,31 @@ export function Diary({ drinkKey, t }: { drinkKey: string; t: Dictionary["bar"] 
       <h2 id="diary-heading" className="text-section">{t.diary}</h2>
       <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-3">
         <Button
+          ref={log}
           size="sm"
           variant="quiet"
-          onClick={() => recordDrinkMade(drinkKey)}
+          onClick={() => {
+            recordDrinkMade(drinkKey);
+            setJustMade(justMade + 1);
+          }}
         >
           {t.madeIt}
         </Button>
         {made > 0 && <span className="num" role="status">{format(t.madeCount, { n: made })}</span>}
+        {justMade > 0 && made > 0 && (
+          <Button
+            size="inline"
+            variant="link"
+            className="-ms-2"
+            onClick={() => {
+              undoDrinkMade(drinkKey);
+              setJustMade(justMade - 1);
+              if (justMade === 1) log.current?.focus();
+            }}
+          >
+            {t.undo}
+          </Button>
+        )}
         <Stars
           rating={rating}
           t={t}

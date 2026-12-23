@@ -364,7 +364,7 @@ function Overlays({ locale, dict, drinks, recipe }: WallProps) {
           </DialogFooter>
         </DialogPopup>
       </Dialog>
-      {open === "guided" && <GuidedMix drinkKey="specimen" recipe={recipe} mood="reflect" imageUrl={null} startAt={0} servings={1} onServings={nothing} measure="as-written" onClose={() => setOpen(null)} dict={dict} />}
+      {open === "guided" && <GuidedMix open drinkKey="specimen" recipe={recipe} mood="reflect" imageUrl={null} servings={1} onServings={nothing} measure="as-written" onClose={() => setOpen(null)} dict={dict} />}
     </div>
   );
 }

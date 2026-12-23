@@ -5,7 +5,7 @@ All notable changes to MoodShaker are documented in this file.
 ## [Unreleased]
 
 ### Added
-- **Undo** after removing a saved drink, clearing the shelf or resetting the order, on the button that did it.
+- **Undo** after removing a saved drink, clearing the shelf, resetting the order or logging a drink as made, right where it was done.
 - A search that finds nothing still offers the ways into the menu.
 - `/[lang]/specimens`, in development only: every element in every state. `tests/lib/style-tokens.test.ts` fails on colours, letter sizes and pixel spacing written outside `globals.css`.
 
@@ -14,7 +14,10 @@ All notable changes to MoodShaker are documented in this file.
 - One scale of type, one icon line, one kind of list row and one kind of recipe step, where there were several.
 - Copy buttons say "Copied" on themselves; toasts that repeated the screen are gone.
 - The menu's filters show at once, add up when pressed in a row, and keep the page, the search and the order where they were.
-- In guided mixing a timer keeps running while another step is shown, and the step is remembered after leaving.
+- The menu keeps its search, order and "I can make" in the address: coming back from a drink finds them again, and so does "Back to the menu".
+- In guided mixing a timer keeps running while another step is shown and after leaving, the step is remembered, Escape closes the ingredients before the mixing, and the page behind stays still.
+- Leaving the order page while it is being sent no longer pulls you back to it.
+- On very wide screens recipes and orders stop growing before the lines get too long to read across.
 - A tasting note is saved as it is typed.
 - The search stays where it is while results come and go. A half ounce is written ½, not 1/2.
 

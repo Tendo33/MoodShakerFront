@@ -49,7 +49,6 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
         page={{ drinks: page.drinks.map((drink) => summarize(drink, locale)), nextCursor: page.nextCursor, total: page.total }}
         filters={filters}
         nextHref={page.nextCursor && menuHref(locale, { ...chosen, cursor: page.nextCursor })}
-        startWithMyBar={query.mybar === "1"}
         dict={{ gallery: t, options: dict.options, vocab: dict.vocab, bar: dict.bar, surprise: dict.surprise }}
       />
       {cursor && (

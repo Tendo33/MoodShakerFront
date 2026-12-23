@@ -1,3 +1,4 @@
+import { BackToMenu } from "@/components/BackToMenu";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
@@ -61,7 +62,7 @@ export default async function CocktailPage({ params }: PageProps<"/[lang]/cockta
         drinkKey={slug}
         dict={{ recipe: dict.recipe, vocab: dict.vocab, guided: dict.guided, bar: dict.bar, pour: dict.pour }}
         note={closestStrongGlass(row.order) ? dict.drink.closestStrong : undefined}
-        before={<Button data-no-print variant="link" size="inline" className="mb-3 -mt-2" render={<Link href={gallery} />}>{dict.detail.back}</Button>}
+        before={<BackToMenu locale={locale}>{dict.detail.back}</BackToMenu>}
         actions={
           <FavoriteButton
             t={{ saveDrink: dict.bar.saveDrink, savedDrink: dict.bar.savedDrink }}

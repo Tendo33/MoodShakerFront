@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { Segment } from "@/components/Segment";
@@ -14,6 +15,7 @@ import { format, type Dictionary } from "@/lib/dictionaries";
 import { ALCOHOL_LEVELS } from "@/lib/domain/vocabulary";
 import { drinkLine } from "@/lib/drink-line";
 import { localizePath, type Locale } from "@/lib/i18n";
+import { rememberMenu } from "@/lib/menu-href";
 import type { DrinkSummary } from "@/lib/summaries";
 import { cn } from "@/lib/utils";
 
@@ -31,7 +33,6 @@ export function Menu({
   page,
   filters,
   nextHref,
-  startWithMyBar,
   dict,
 }: {
   locale: Locale;
@@ -40,20 +41,21 @@ export function Menu({
   filters: Record<string, string>;
   /** The next page's address, for browsers and crawlers that follow links. */
   nextHref: string | null;
-  startWithMyBar: boolean;
   dict: Pick<Dictionary, "gallery" | "options" | "vocab" | "bar" | "surprise">;
 }) {
   const t = dict.gallery;
   const pantry = usePantry();
   const input = useRef<HTMLInputElement>(null);
-  const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<Sort>("default");
-  const [myBarOn, setMyBarOn] = useState(startWithMyBar);
-  const [cameWithMyBar, setCameWithMyBar] = useState(startWithMyBar);
-  if (cameWithMyBar !== startWithMyBar) {
+  // The address keeps the search, the order and "I can make", so coming back from a drink finds them again.
+  const address = useSearchParams();
+  const [query, setQuery] = useState(address.get("q") ?? "");
+  const [sort, setSort] = useState<Sort>(SORTS.find((value) => value === address.get("sort")) ?? "default");
+  const [myBarOn, setMyBarOn] = useState(address.get("mybar") === "1");
+  const [cameTo, setCameTo] = useState(address.toString());
+  if (cameTo !== address.toString()) {
     // Sent here from My Bar with the menu already open.
-    setCameWithMyBar(startWithMyBar);
-    if (startWithMyBar) setMyBarOn(true);
+    setCameTo(address.toString());
+    if (address.get("mybar") === "1") setMyBarOn(true);
   }
   const [asked, setAsked] = useState<{ key: string; page: CatalogPage | null } | null>(null);
   const [more, setMore] = useState<{ key: string; drinks: DrinkSummary[]; nextCursor: string | null } | null>(null);
@@ -86,6 +88,12 @@ export function Menu({
       controller.abort();
     };
   }, [asServed, key, params, q]);
+
+  useEffect(() => {
+    // Browsers refuse a new address with every letter.
+    const timer = window.setTimeout(() => rememberMenu({ q, sort: sort === "default" ? "" : sort, mybar: myBarOn ? "1" : "" }), 200);
+    return () => window.clearTimeout(timer);
+  }, [q, sort, myBarOn, address]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {

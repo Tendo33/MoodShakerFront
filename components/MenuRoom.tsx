@@ -8,8 +8,8 @@ import { Button } from "@/components/ui/button";
 import { FilterLink } from "@/components/ui/filter-link";
 import type { Dictionary } from "@/lib/dictionaries";
 import { ALCOHOL_LEVELS, BASE_SPIRITS, FLAVOR_PROFILES, MOODS, type AlcoholLevel, type BaseSpirit, type FlavorProfile, type Mood } from "@/lib/domain/vocabulary";
-import { localizePath, type Locale } from "@/lib/i18n";
-import { menuHref } from "@/lib/menu-href";
+import { type Locale } from "@/lib/i18n";
+import { menuHref, withMenuState } from "@/lib/menu-href";
 
 export interface MenuChoice {
   mood?: Mood;
@@ -47,7 +47,7 @@ export function MenuRoom({
         event.preventDefault();
         start(() => {
           choose(next);
-          router.push(href, { scroll: false });
+          router.push(withMenuState(href), { scroll: false });
         });
       },
     };
@@ -89,7 +89,7 @@ export function MenuRoom({
         ))}
       </MoreFilters>
       {finerChosen.length > 0 && (
-        <Button variant="link" size="inline" render={<Link {...to({})} href={localizePath("/gallery", locale)} />}>{t.reset}</Button>
+        <Button variant="link" size="inline" render={<Link {...to({})} />}>{t.reset}</Button>
       )}
 
       <div aria-busy={pending} className="transition-opacity duration-(--dur-feedback) aria-busy:opacity-60">{children}</div>

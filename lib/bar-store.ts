@@ -199,18 +199,14 @@ export function setPantrySpirits(spirits: readonly StockableSpirit[]): void {
   }
 }
 
-export function recordDrinkMade(key: string): number {
+function countMade(key: string, by: 1 | -1): number {
   const current = readTastingLogSnapshot();
-  const prev = current[key];
-  const nextCount = (prev?.madeCount ?? 0) + 1;
-  const next: TastingLog = {
-    ...current,
-    [key]: {
-      ...prev,
-      madeCount: nextCount,
-      lastMadeAt: new Date().toISOString(),
-    },
-  };
+  const { madeCount = 0, lastMadeAt, ...rest } = current[key] ?? {};
+  const count = Math.max(0, madeCount + by);
+  const next: TastingLog = { ...current };
+  const last = by > 0 ? new Date().toISOString() : lastMadeAt;
+  if (count === 0 && !rest.note && !rest.rating) delete next[key];
+  else next[key] = { ...rest, madeCount: count, ...(count > 0 && last && { lastMadeAt: last }) };
   try {
     const raw = JSON.stringify(next);
     localStorage.setItem(LOG_KEY, raw);
@@ -220,8 +216,11 @@ export function recordDrinkMade(key: string): number {
   } catch {
     // Safe to ignore.
   }
-  return nextCount;
+  return count;
 }
+
+export const recordDrinkMade = (key: string) => countMade(key, 1);
+export const undoDrinkMade = (key: string) => countMade(key, -1);
 
 export function saveTastingNote(key: string, note: string): void {
   const current = readTastingLogSnapshot();
