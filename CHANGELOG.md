@@ -4,6 +4,11 @@ All notable changes to MoodShaker are documented in this file.
 
 ## [Unreleased]
 
+## [3.9.1] - 2026-12-23
+
+### Fixed
+- A note typed right after changing the mood on the order page is no longer lost.
+
 ## [3.9.0] - 2026-12-23
 
 ### Added

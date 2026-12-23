@@ -7,7 +7,7 @@
 <h3>Name tonight's mood and watch the recipe being written — a bilingual AI bartender producing a checked recipe, a photograph, and a shareable menu card.</h3>
 
 <p>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Version-3.9.0-F59E0B?style=flat&labelColor=0D1117" alt="Version 3.9.0" /></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/Version-3.9.1-F59E0B?style=flat&labelColor=0D1117" alt="Version 3.9.1" /></a>
   <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-16-1F2937?style=flat&labelColor=0D1117&logo=nextdotjs&logoColor=E5E7EB" alt="Next.js 16" /></a>
   <a href="https://www.postgresql.org/"><img src="https://img.shields.io/badge/PostgreSQL-Drizzle-1F2937?style=flat&labelColor=0D1117&logo=postgresql&logoColor=E5E7EB" alt="PostgreSQL + Drizzle" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-1F2937?style=flat&labelColor=0D1117" alt="MIT License" /></a>
