@@ -4,6 +4,8 @@ All notable changes to MoodShaker are documented in this file.
 
 ## [Unreleased]
 
+## [3.9.0] - 2026-12-23
+
 ### Added
 - **The recipe appears as it is written**: model calls stream, and `POST /api/drinks` sends `partial` events over SSE (name, description, glass, ingredients, steps) in the guest's language first. No-alcohol orders are checked line by line before anything is shown, and a repair resets the page.
 - **Method checks**: shaken fizz, amounts that do not match the strength, alcohol named in a no-alcohol method, unused ingredients, and fizz added after the last stir are sent back for repair.
