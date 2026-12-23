@@ -337,7 +337,7 @@
     min-height: 44px;
     padding: 0 12px;
     border-radius: var(--radius);
-    font-weight: 500;
+    font-weight: 400;
     white-space: nowrap;
     cursor: pointer;
     transition: background-color var(--dur-feedback), color var(--dur-feedback), scale var(--dur-press);

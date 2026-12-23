@@ -329,7 +329,7 @@ function Choices<T extends string>({
             <span>{options[code].label}</span>
           </label>
         ))}
-        {options[value].note && <p className="max-[760px]:w-full">{options[value].note}</p>}
+        {options[value].note && <p className="max-[760px]:w-full lg:ms-2">{options[value].note}</p>}
       </div>
     </Row>
   );
