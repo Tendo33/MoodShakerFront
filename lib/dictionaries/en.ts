@@ -159,6 +159,7 @@ export const en: Dictionary = {
     resetChecklist: "Clear ticks",
     copyIngredients: "Copy list",
     ingredientsCopied: "List copied",
+    copyFailed: "Couldn't copy. The list is right above to select by hand.",
     keepAwake: "Keep screen on",
     awakeOn: "Screen stays on",
     volume: "About {volume}, before ice and topping up",

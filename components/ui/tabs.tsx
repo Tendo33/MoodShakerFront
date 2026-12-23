@@ -15,7 +15,7 @@ export function TabsTab({ className, ...props }: TabsPrimitive.Tab.Props): React
   return (
     <TabsPrimitive.Tab
       className={cn(
-        "display inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-3.5 text-[18px] whitespace-nowrap text-ink transition-[background-color,color] duration-(--dur-feedback) hover:bg-ink/10 data-active:bg-ink data-active:text-paper",
+        "mood-word gap-2 text-lg",
         className,
       )}
       {...props}

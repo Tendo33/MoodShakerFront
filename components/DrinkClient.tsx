@@ -79,16 +79,16 @@ export function DrinkClient({
             </Button>
           }
           photo={(photo === "pending" || photo === "failed" || !drink.imageUrl) && (
-            <div data-no-print className="flex min-h-11 flex-wrap items-center justify-center gap-x-4 pt-2 text-[15px]">
+            <div data-no-print className="flex min-h-11 flex-wrap items-center justify-center gap-x-4 pt-2 text-sm">
               {photo === "pending" ? (
                 <p role="status" className="waiting">{t.imagePending}</p>
               ) : photo === "failed" ? (
                 <>
                   <p role="alert">{t.imageFailed}</p>
-                  <Button variant="link" size="inline" className="text-[15px]" onClick={() => void takePhoto(true)}>{t.retryImage}</Button>
+                  <Button variant="link" size="inline" onClick={() => void takePhoto(true)}>{t.retryImage}</Button>
                 </>
               ) : (
-                <Button variant="link" size="inline" className="text-[15px]" onClick={() => void takePhoto(true)}>{t.takePhoto}</Button>
+                <Button variant="link" size="inline" onClick={() => void takePhoto(true)}>{t.takePhoto}</Button>
               )}
             </div>
           )}

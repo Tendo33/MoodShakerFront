@@ -73,11 +73,11 @@ export function Wall({ only, ...props }: WallProps & { only?: string[] }) {
   const shown = exhibits(props).filter((exhibit) => !only || only.includes(exhibit.id));
   return (
     <div data-wall className="bg-rule px-6 pt-28 pb-24">
-      <h1 className="text-[44px]">标本墙</h1>
+      <h1 className="text-page">标本墙</h1>
       {shown.map((exhibit) => (
         <section key={exhibit.id} className="mt-10">
-          <h2 className="mb-3 text-[22px]">
-            {exhibit.name} <span className="font-sans text-[15px] font-normal">{exhibit.id}</span>
+          <h2 className="mb-3 text-name">
+            {exhibit.name} <span className="font-sans text-sm font-normal">{exhibit.id}</span>
           </h2>
           <div className="flex flex-wrap items-start gap-4">
             {exhibit.specimens.map((specimen) => (

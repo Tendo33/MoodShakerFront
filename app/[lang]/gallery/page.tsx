@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Menu } from "@/components/Menu";
 import { MoreFilters } from "@/components/MoreFilters";
+import { Button } from "@/components/ui/button";
 import { FilterLink } from "@/components/ui/filter-link";
 import { listPublishedDrinks } from "@/lib/db/drinks";
 import { getDictionary } from "@/lib/dictionaries";
@@ -71,7 +72,7 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
 
   return (
     <div data-room={chosen.mood} className="px-(--pad) pt-24 pb-20 max-[760px]:pt-18">
-      <h1 className="text-[clamp(44px,6vw,88px)]">{t.title}</h1>
+      <h1 className="text-page">{t.title}</h1>
       <nav aria-label={t.moods} className="doors mt-5 max-[760px]:mt-3">
         {row("mood", MOODS, moodLabels).map((item) => (
           <Link key={item.href} href={item.href} data-mood={item.code} aria-current={item.current || undefined} className={item.code ? undefined : "paper"}>{item.label}</Link>
@@ -91,7 +92,7 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
         ))}
       </MoreFilters>
       {finerChosen.length > 0 && (
-        <Link href={localizePath("/gallery", locale)} className="underlined inline-flex min-h-11 items-center">{t.reset}</Link>
+        <Button variant="link" size="inline" render={<Link href={localizePath("/gallery", locale)} />}>{t.reset}</Button>
       )}
 
       <Menu
@@ -106,8 +107,8 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
       />
       {cursor && (
         <p className="mt-6 flex gap-6">
-          {page.prevCursor && <Link href={href({ cursor: page.prevCursor })} className="underlined py-2">{t.prev}</Link>}
-          <Link href={href({})} className="underlined py-2">{t.first}</Link>
+          {page.prevCursor && <Button variant="link" size="inline" render={<Link href={href({ cursor: page.prevCursor })} />}>{t.prev}</Button>}
+          <Button variant="link" size="inline" render={<Link href={href({})} />}>{t.first}</Button>
         </p>
       )}
     </div>

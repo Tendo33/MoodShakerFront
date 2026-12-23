@@ -27,8 +27,8 @@ export function AmountRow({
       )}
     >
       <span className="min-w-0 pe-5">{name}</span>
-      <span className="display num text-end text-[27px] leading-tight">{number ? <NumberFlow value={Number(amount)} format={{ maximumFractionDigits: 2 }} /> : amount}</span>
-      {unit && <span className="ps-1.5 text-[15px]">{unit}</span>}
+      <span className="display num text-end text-section leading-tight">{number ? <NumberFlow value={Number(amount)} format={{ maximumFractionDigits: 2 }} /> : amount}</span>
+      {unit && <span className="ps-1.5 text-sm">{unit}</span>}
     </li>
   );
 }

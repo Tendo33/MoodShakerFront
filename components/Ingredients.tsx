@@ -1,11 +1,11 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { Copy, Printer, Sun } from "lucide-react";
+import { Printer, Sun } from "lucide-react";
 import { AmountRow } from "@/components/AmountRow";
+import { CopyButton } from "@/components/CopyButton";
 import { Segment } from "@/components/Segment";
 import { Button } from "@/components/ui/button";
-import { toastManager } from "@/components/ui/toast";
 import { format, type Dictionary } from "@/lib/dictionaries";
 import type { RecipeView } from "@/lib/domain/recipe";
 import { estimatePourVolume, formatMeasure, MEASURE_KEYS, parseNumericAmount, SERVING_OPTIONS, type Measure } from "@/lib/measures";
@@ -43,23 +43,18 @@ export function Ingredients({
     setReady(next);
   }
 
-  async function copy() {
+  function copy() {
     const lines = items.map((item) => {
       const { amount, unit } = formatMeasure(item.amount, item.unit, measure, servings);
       return `${item.name} ${[amount, unit].filter(Boolean).join(" ")}`;
     });
-    try {
-      await navigator.clipboard.writeText([`${recipe.name} (${format(t.servingOption, { n: servings })})`, ...lines].join("\n"));
-      toastManager.add({ title: t.ingredientsCopied, type: "success" });
-    } catch {
-      // Refused clipboard access: the list is right there to read.
-    }
+    return navigator.clipboard.writeText([`${recipe.name} (${format(t.servingOption, { n: servings })})`, ...lines].join("\n"));
   }
 
   return (
     <section aria-labelledby="ingredients-heading" className="mt-11">
       <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
-        <h2 id="ingredients-heading" className="text-[28px]">{t.ingredients}</h2>
+        <h2 id="ingredients-heading" className="text-section">{t.ingredients}</h2>
         <div data-no-print className="flex flex-wrap gap-x-4 gap-y-2">
           {scalable && (
             <Segment
@@ -96,7 +91,7 @@ export function Ingredients({
                   <span>
                     {item.name}
                     {item.substitute && (
-                      <span className="block text-[15px] text-note">
+                      <span className="block text-sm text-note">
                         {t.substitute}{/[\u3400-\u9fff]/.test(item.substitute) ? "" : " "}{item.substitute}
                       </span>
                     )}
@@ -109,28 +104,25 @@ export function Ingredients({
       </ul>
 
       <div data-no-print className="-ms-3 mt-2 flex flex-wrap items-center gap-x-1 max-[760px]:-ms-2 max-[760px]:gap-x-0">
-        <Button variant="ghost" size="sm" className="px-3 max-[760px]:px-[7px]" onClick={() => void copy()}>
-          <Copy aria-hidden />
-          {t.copyIngredients}
-        </Button>
+        <CopyButton variant="ghost" className="px-3 max-[760px]:px-2" label={t.copyIngredients} copied={t.ingredientsCopied} failed={t.copyFailed} copy={copy} />
         {canStayAwake && (
-          <Button variant={awake ? "default" : "ghost"} size="sm" className="px-3 max-[760px]:px-[7px]" aria-pressed={awake} onClick={() => setAwake(!awake)}>
+          <Button variant={awake ? "default" : "ghost"} size="sm" className="px-3 max-[760px]:px-2" aria-pressed={awake} onClick={() => setAwake(!awake)}>
             <Sun aria-hidden />
             {awake ? t.awakeOn : t.keepAwake}
           </Button>
         )}
-        <Button variant="ghost" size="sm" className="px-3 max-[760px]:px-[7px]" onClick={() => window.print()}>
+        <Button variant="ghost" size="sm" className="px-3 max-[760px]:px-2" onClick={() => window.print()}>
           <Printer aria-hidden />
           {t.print}
         </Button>
       </div>
-      <p className="mt-1 text-[15px] text-note" role="status">
+      <p className="mt-1 text-sm text-note" role="status">
         {volume && format(t.volume, { volume })}
       </p>
       {ready.size > 0 && (
-        <p data-no-print className="flex flex-wrap items-center gap-x-4 text-[15px]">
+        <p data-no-print className="flex flex-wrap items-center gap-x-4 text-sm">
           <span className="num">{format(t.checked, { done: ready.size, total: items.length })}</span>
-          <Button variant="link" size="inline" className="text-[15px]" onClick={() => setReady(new Set())}>
+          <Button variant="link" size="inline" onClick={() => setReady(new Set())}>
             {t.resetChecklist}
           </Button>
         </p>

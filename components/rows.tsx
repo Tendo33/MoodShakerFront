@@ -13,8 +13,8 @@ export function FavoriteRow({ href, name, line, image, mood, onClick, children, 
       <Link href={href} onClick={onClick} className="flex min-w-0 flex-1 items-center gap-4">
         <SmallGlass src={image} mood={mood} />
         <span className="min-w-0">
-          <span className="display block text-[19px] leading-snug">{name}</span>
-          <span className="block text-[15px] text-note">{line}</span>
+          <span className="display block text-name leading-snug">{name}</span>
+          <span className="block text-sm text-note">{line}</span>
           {children}
         </span>
       </Link>
@@ -33,7 +33,7 @@ export function PouredRow({ href, name, mood, onClick, children, action, below }
         <Link href={href} onClick={onClick} className="flex min-w-0 flex-1 items-center gap-4 py-2">
           <span aria-hidden data-mood={mood ?? DEFAULT_MOOD} className="h-9 w-1.5 shrink-0 bg-field" />
           <span className="min-w-0">
-            <span className="display block text-[19px] leading-snug">{name}</span>
+            <span className="display block text-name leading-snug">{name}</span>
             {children}
           </span>
         </Link>
@@ -50,7 +50,7 @@ export function RecentRow({ href, name, mood }: { href: string; name: string; mo
     <li className="border-b border-rule">
       <Link href={href} className="group flex min-h-16 items-center gap-4 py-2">
         <span aria-hidden data-mood={mood ?? DEFAULT_MOOD} className="h-9 w-1.5 shrink-0 bg-field transition-[width] duration-(--dur-feedback) group-hover:w-4" />
-        <span className="display min-w-0 text-[21px] leading-snug">{name}</span>
+        <span className="display min-w-0 text-name leading-snug">{name}</span>
       </Link>
     </li>
   );
@@ -71,8 +71,8 @@ export function SearchOption({ id, name, line, drink, active, onPointerMove, onC
     >
       {drink && <SmallGlass src={drink.imageUrl} mood={drink.mood} />}
       <span className={drink ? "min-w-0" : "flex min-w-0 flex-1 items-baseline justify-between gap-4"}>
-        <span className="display block text-[19px] leading-snug">{name}</span>
-        <span className="block truncate text-[15px] text-note">{line}</span>
+        <span className="display block text-name leading-snug">{name}</span>
+        <span className="block truncate text-sm text-note">{line}</span>
       </span>
     </li>
   );

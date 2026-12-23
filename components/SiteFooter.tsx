@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 
 export function Logo({ locale, dict, className }: { locale: Locale; dict: Pick<Dictionary, "nav">; className?: string }) {
   return (
-    <Link href={localizePath("/", locale)} aria-label={dict.nav.home} className={cn("display inline-flex min-h-11 items-center text-[24px] font-normal", className)}>
+    <Link href={localizePath("/", locale)} aria-label={dict.nav.home} className={cn("display inline-flex min-h-11 items-center text-mark font-normal", className)}>
       MoodShaker
     </Link>
   );

@@ -161,7 +161,7 @@ export function GuidedMix({
                 </div>
               ) : finished ? (
                 <>
-                  <h2 className="text-[clamp(56px,9vw,120px)]">{t.cheersTitle}</h2>
+                  <h2 className="text-pour">{t.cheersTitle}</h2>
                   <div className="mt-8 flex flex-wrap gap-3">
                     <Button
                       variant="quiet"
@@ -185,9 +185,9 @@ export function GuidedMix({
                         const long = item.amount.length > 5;
                         return (
                           <li key={index}>
-                            <span className={`display num block leading-none ${long ? "text-[clamp(34px,5vw,72px)]" : "text-[clamp(54px,8.4vw,124px)]"}`}>
+                            <span className={`display num block leading-none ${long ? "text-title" : "text-pour"}`}>
                               {item.amount}
-                              {item.unit && <small className="ms-2 font-sans text-[22px] font-semibold">{item.unit}</small>}
+                              {item.unit && <small className="ms-2 font-sans text-name font-semibold">{item.unit}</small>}
                             </span>
                             <span className="mt-1 block text-lg font-semibold">{shortName(item.name)}</span>
                           </li>
@@ -195,7 +195,7 @@ export function GuidedMix({
                       })}
                     </ul>
                   )}
-                  <h2 className="max-w-[22em] [word-break:normal] text-[clamp(26px,3.6vw,52px)] leading-[1.34]">
+                  <h2 className="max-w-[22em] [word-break:normal] text-step leading-[1.34]">
                     <StepText text={step.description} names={names} />
                   </h2>
                   {step.tips && <p className="mt-4 max-w-[34em] text-lg">{step.tips}</p>}
@@ -213,13 +213,13 @@ export function GuidedMix({
         <div className="col-span-full flex items-center gap-3 pt-3">
           {!finished && (
             <>
-              <Button variant="quiet" className="max-[380px]:px-3 max-[380px]:text-[15px]" disabled={at === 0} onClick={() => go(at - 1)}>{t.prev}</Button>
-              <Button variant="ghost" className="max-[760px]:px-2 max-[760px]:text-[15px] max-[380px]:px-1" aria-expanded={listing} onClick={() => setListing(!listing)}>
+              <Button variant="quiet" className="max-[380px]:px-3 max-[380px]:text-sm" disabled={at === 0} onClick={() => go(at - 1)}>{t.prev}</Button>
+              <Button variant="ghost" className="max-[760px]:px-2 max-[760px]:text-sm max-[380px]:px-1" aria-expanded={listing} onClick={() => setListing(!listing)}>
                 {listing ? t.allSteps : t.allIngredients}
               </Button>
             </>
           )}
-          <p className="ms-auto text-[15px] max-[1000px]:hidden">{!finished && t.keyboardHint}</p>
+          <p className="ms-auto text-sm max-[1000px]:hidden">{!finished && t.keyboardHint}</p>
           <Button
             className="max-[1000px]:ms-auto max-[760px]:flex-1 max-[380px]:px-3 max-[380px]:whitespace-nowrap"
             onClick={() => (finished ? dialog.current?.close() : go(at + 1))}

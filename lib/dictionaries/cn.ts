@@ -158,6 +158,7 @@ export const cn = {
     resetChecklist: "重新勾选",
     copyIngredients: "复制清单",
     ingredientsCopied: "清单已复制",
+    copyFailed: "没能复制，清单就在上面，可以手动选中。",
     keepAwake: "屏幕常亮",
     awakeOn: "屏幕已常亮",
     volume: "共约 {volume}，不算冰和加满的部分",

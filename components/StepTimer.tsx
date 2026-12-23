@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { format, type Dictionary } from "@/lib/dictionaries";
+import { cn } from "@/lib/utils";
 import { formatClock, playTimerChime, useCountdown } from "@/lib/timers";
 
 type Labels = Dictionary["recipe"];
@@ -38,7 +39,7 @@ export function StepTimer({
   const clock = format(t.timerLeft, { time: formatClock(timer.remaining) });
   return (
     <div data-no-print className="flex flex-wrap items-center gap-2">
-      <Button size={size} variant={timer.active ? "default" : "quiet"} onClick={toggle} className="num min-w-36">
+      <Button size={size} variant={timer.active ? "default" : "quiet"} onClick={toggle} className={cn("num", size === "sm" ? "min-w-36" : "min-w-46")}>
         {timer.finished ? t.timerDone : timer.running ? clock : timer.active ? `${t.timerResume} ${formatClock(timer.remaining)}` : format(t.timerStart, { time: spoken(seconds, t) })}
       </Button>
       {timer.active && (

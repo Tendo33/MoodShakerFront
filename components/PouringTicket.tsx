@@ -45,7 +45,7 @@ export function PouringTicket({
       </ViewTransition>
 
       <div className="ticket paper flex min-h-[calc(100svh-210px)] flex-col max-[760px]:min-h-[50svh]" aria-busy>
-        <h1 className="min-h-[1.2em] text-[clamp(38px,5.2vw,76px)]">
+        <h1 className="min-h-[1.2em] text-title">
           {partial.name ? (
             <span className="print-in inline-block">{partial.name}</span>
           ) : lost ? (
@@ -72,7 +72,7 @@ export function PouringTicket({
           <ol className="mt-6">
             {partial.steps.map((step, index) => (
               <li key={index} className="print-in grid grid-cols-[2.4em_minmax(0,1fr)] py-2.5 text-lg">
-                <span aria-hidden className="display num text-[26px] leading-[1.1]">{index + 1}</span>
+                <span aria-hidden className="display num text-section leading-[1.1]">{index + 1}</span>
                 <span>{step.description}</span>
               </li>
             ))}
@@ -84,7 +84,7 @@ export function PouringTicket({
             <span className="waiting">{lost ? t.lostTitle : nowWriting(partial, stage, t)}</span>
           </p>
           <p className="text-note">{lost && partial.name ? t.lostBody : t.leave}</p>
-          {partial.name && !lost && <p className="w-full text-[15px] text-note">{t.provisional}</p>}
+          {partial.name && !lost && <p className="w-full text-sm text-note">{t.provisional}</p>}
         </div>
       </div>
     </section>

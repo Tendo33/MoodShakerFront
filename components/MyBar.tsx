@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { Copy, Star, Trash2 } from "lucide-react";
+import { Star, Trash2 } from "lucide-react";
 import { BackupPanel } from "@/components/BackupPanel";
+import { CopyButton } from "@/components/CopyButton";
 import { FavoriteRow, PouredRow } from "@/components/rows";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTitle, SheetPopup } from "@/components/ui/dialog";
@@ -76,7 +77,7 @@ export function MyBar({ locale, dict, catalog }: { locale: Locale; dict: Labels;
             {tabs.map(([value, label, count]) => (
               <TabsTab key={value} value={value}>
                 {label}
-                {count > 0 && <span className="num font-sans text-[15px] font-normal">{count}</span>}
+                {count > 0 && <span className="num font-sans text-sm font-normal">{count}</span>}
               </TabsTab>
             ))}
           </TabsList>
@@ -97,7 +98,7 @@ export function Logged({ entry, t }: { entry: TastingEntry | undefined; t: Dicti
   return (
     <>
       {(entry.rating || entry.madeCount > 0) && (
-        <span className="num flex items-center gap-3 text-[15px]">
+        <span className="num flex items-center gap-3 text-sm">
           {entry.rating && (
             <span className="inline-flex items-center gap-1" aria-label={format(t.ratingOf, { n: entry.rating })}>
               <Star className="size-4 fill-current" aria-hidden />
@@ -107,7 +108,7 @@ export function Logged({ entry, t }: { entry: TastingEntry | undefined; t: Dicti
           {entry.madeCount > 0 && format(t.madeCount, { n: entry.madeCount })}
         </span>
       )}
-      {entry.note && <span className="block text-[15px] text-note">{entry.note}</span>}
+      {entry.note && <span className="block text-sm text-note">{entry.note}</span>}
     </>
   );
 }
@@ -115,29 +116,21 @@ export function Logged({ entry, t }: { entry: TastingEntry | undefined; t: Dicti
 function Favorites({ favorites, locale, dict, close }: { favorites: FavoriteDrink[]; locale: Locale; dict: Labels; close: () => void }) {
   const t = dict.bar;
   const log = useTastingLog();
-  const [copying, setCopying] = useState(false);
 
   async function copyShoppingList() {
-    setCopying(true);
-    try {
-      const page = await fetchCatalog({ lang: locale, slugs: favorites.map((drink) => drink.slug).join(",") });
-      if (!page?.drinks.length) throw new Error("no drinks");
-      const uses = new Map<string, { name: string; drinks: string[] }>();
-      for (const drink of page.drinks) {
-        for (const item of drink.ingredients) {
-          const key = item.name.trim().toLowerCase();
-          const entry = uses.get(key) ?? { name: item.name.trim(), drinks: [] };
-          entry.drinks.push(`${drink.name}${item.amount ? ` (${item.amount})` : ""}`);
-          uses.set(key, entry);
-        }
+    const page = await fetchCatalog({ lang: locale, slugs: favorites.map((drink) => drink.slug).join(",") });
+    if (!page?.drinks.length) throw new Error("no drinks");
+    const uses = new Map<string, { name: string; drinks: string[] }>();
+    for (const drink of page.drinks) {
+      for (const item of drink.ingredients) {
+        const key = item.name.trim().toLowerCase();
+        const entry = uses.get(key) ?? { name: item.name.trim(), drinks: [] };
+        entry.drinks.push(`${drink.name}${item.amount ? ` (${item.amount})` : ""}`);
+        uses.set(key, entry);
       }
-      const lines = [...uses.values()].map((entry) => `• ${entry.name}: ${entry.drinks.join(", ")}`);
-      await navigator.clipboard.writeText([format(t.shoppingListTitle, { n: page.drinks.length }), ...lines].join("\n"));
-      toastManager.add({ title: format(t.shoppingListCopied, { n: page.drinks.length }), type: "success" });
-    } catch {
-      toastManager.add({ title: t.shoppingListFailed, type: "error" });
     }
-    setCopying(false);
+    const lines = [...uses.values()].map((entry) => `• ${entry.name}: ${entry.drinks.join(", ")}`);
+    await navigator.clipboard.writeText([format(t.shoppingListTitle, { n: page.drinks.length }), ...lines].join("\n"));
   }
 
   if (favorites.length === 0) {
@@ -180,10 +173,7 @@ function Favorites({ favorites, locale, dict, close }: { favorites: FavoriteDrin
           );
         })}
       </ul>
-      <Button size="sm" variant="quiet" loading={copying} className="mt-5" onClick={() => void copyShoppingList()}>
-        {!copying && <Copy aria-hidden />}
-        {t.copyShoppingList}
-      </Button>
+      <CopyButton className="mt-5" label={t.copyShoppingList} copied={format(t.shoppingListCopied, { n: favorites.length })} failed={t.shoppingListFailed} copy={copyShoppingList} />
     </>
   );
 }

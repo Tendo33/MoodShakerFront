@@ -62,11 +62,11 @@ export function MoodRoom({
         )}
       </div>
 
-      <div className="relative grid grid-cols-[1fr_auto_1fr] items-end gap-7 max-[1060px]:grid-cols-[1fr_auto] max-[760px]:grid-cols-1 max-[760px]:gap-3">
-        <div aria-live="polite" className="max-w-[19em] text-lg leading-relaxed max-[760px]:max-w-none max-[760px]:text-[15px]">
+      <div className="relative grid grid-cols-[1fr_auto_1fr] items-center gap-7 max-[1060px]:grid-cols-[1fr_auto] max-[760px]:grid-cols-1 max-[760px]:gap-3">
+        <div aria-live="polite" className="max-w-[19em] text-lg leading-relaxed max-[760px]:max-w-none max-[760px]:text-sm">
           {drink && (
             <p>
-              <Link className="underlined py-1" href={localizePath(`/cocktail/${drink.slug}`, locale)}>{format(t.pictured, { name: drink.name })}</Link>
+              <Link className="underlined in-line" href={localizePath(`/cocktail/${drink.slug}`, locale)}>{format(t.pictured, { name: drink.name })}</Link>
             </p>
           )}
         </div>

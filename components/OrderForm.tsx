@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, ViewTransition } from "react";
 import { Glass } from "@/components/Glass";
 import { Button } from "@/components/ui/button";
-import { orderNotes } from "@/components/ui/field";
 import { toastManager } from "@/components/ui/toast";
 import { setPantrySpirits, usePantry } from "@/lib/bar-store";
 import { parseLastOrder, readLastOrderRaw, type LastOrder } from "@/lib/client";
@@ -122,7 +121,7 @@ export function OrderForm({
       </div>
 
       <form onSubmit={submit} className="min-w-0" aria-describedby="order-intro">
-        <h1 tabIndex={-1} className="text-[clamp(31px,3.1vw,46px)] outline-none">
+        <h1 tabIndex={-1} className="text-shelf outline-none">
           {t.title}
         </h1>
         <p id="order-intro" className="mt-2.5">
@@ -158,12 +157,12 @@ export function OrderForm({
                 </label>
               ))}
             </div>
-            <div className="-mb-2.5 flex min-h-11 flex-wrap items-center gap-x-5 text-[15px]">
+            <div className="-mb-2.5 flex min-h-11 flex-wrap items-center gap-x-5">
               <p role="status" className="empty:-me-5">
                 {order.spirits.length === 0 ? t.spiritsHint : sameAsPantry ? t.pantrySynced : ""}
               </p>
               {pantry.length > 0 && !sameAsPantry && (
-                <Button variant="link" size="inline" className="text-[15px]" onClick={() => change({ spirits: [...pantry] })}>
+                <Button variant="link" size="inline" onClick={() => change({ spirits: [...pantry] })}>
                   {format(t.loadPantry, { n: pantry.length })}
                 </Button>
               )}
@@ -171,7 +170,6 @@ export function OrderForm({
                 <Button
                   variant="link"
                   size="inline"
-                  className="text-[15px]"
                   onClick={() => {
                     setPantrySpirits(order.spirits);
                     // Pinned, so the form does not start following the shelf it was just copied to.
@@ -183,7 +181,7 @@ export function OrderForm({
                 </Button>
               )}
               {order.spirits.length > 0 && (
-                <Button variant="link" size="inline" className="text-[15px]" onClick={() => change({ spirits: [] })}>
+                <Button variant="link" size="inline" onClick={() => change({ spirits: [] })}>
                   {t.clearSpirits}
                 </Button>
               )}
@@ -202,14 +200,14 @@ export function OrderForm({
             value={order.notes}
             onChange={(event) => change({ notes: event.target.value })}
             placeholder={t.notesPlaceholder}
-            className={orderNotes}
+            className="field"
           />
-          <div role="group" aria-label={t.quickNotesLabel} className="flex flex-wrap items-center gap-x-5 text-[15px]">
+          <div role="group" aria-label={t.quickNotesLabel} className="-mx-3 mt-1 flex flex-wrap items-center">
             {quickNotes.map((note) => (
               <QuickNote key={note} note={note} taken={order.notes.includes(note)} onClick={() => change({ notes: toggleNote(order.notes, note, separator) })} />
             ))}
             {order.notes.length > MAX_NOTES_LENGTH * 0.8 && (
-              <span className="num">{format(t.notesCount, { n: order.notes.length, max: MAX_NOTES_LENGTH })}</span>
+              <span className="num ms-3">{format(t.notesCount, { n: order.notes.length, max: MAX_NOTES_LENGTH })}</span>
             )}
           </div>
         </Row>
@@ -222,7 +220,8 @@ export function OrderForm({
           )}
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
             <Button type="submit" loading={sending} className="max-[760px]:flex-1">
-              {sending ? t.submitting : t.submit}
+              {t.submit}
+              {sending && <span role="status" className="sr-only">{t.submitting}</span>}
             </Button>
             <Button
               variant="link"
@@ -242,7 +241,7 @@ export function OrderForm({
 /** A ready-made note, put into the box or taken out again. */
 export function QuickNote({ note, taken, onClick }: { note: string; taken: boolean; onClick?: () => void }) {
   return (
-    <button type="button" aria-pressed={taken} onClick={onClick} className="underlined inline-flex min-h-11 items-center aria-pressed:font-semibold aria-pressed:no-underline">
+    <button type="button" aria-pressed={taken} onClick={onClick} className="option underlined">
       {note}
     </button>
   );

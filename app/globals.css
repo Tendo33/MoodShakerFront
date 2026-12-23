@@ -27,6 +27,7 @@
 
   --paper: #fffdf6;
   --dark: #17130f;
+  --alert: #a3200d;
   --spring: linear(0, .009, .035 2.1%, .141, .281 6.7%, .723 12.9%, .938 16.7%, 1.017, 1.043, 1.046 24.3%, 1.017 32.7%, 1 41%, .999 60%, 1);
   --pad: clamp(18px, 3.4vw, 52px);
   /* A mood word's side padding. Rows of them hang out by the same amount, so the first letter meets the margin. */
@@ -60,7 +61,33 @@
   --color-rule: var(--rule);
   --color-paper: var(--paper);
   --color-dark: var(--dark);
-  --color-alert: #a3200d;
+  --color-alert: var(--alert);
+  --color-alert-hover: color-mix(in oklab, var(--alert), var(--paper) 14%);
+  --color-alert-press: color-mix(in oklab, var(--alert), var(--paper) 26%);
+  /* What a pointer over a control, and a finger on it, add to the ground it stands on. */
+  --color-hover: var(--hover);
+  --color-press: var(--press);
+  /* The same two for a control that is already ink. */
+  --color-ink-hover: var(--ink-hover);
+  --color-ink-press: var(--ink-press);
+  --color-edge: var(--edge);
+
+  /* Every size a letter can have. Text: a count, all the small text, a field, what is read. */
+  --text-*: initial;
+  --text-xs: 13px;
+  --text-sm: 15px;
+  --text-base: 16px;
+  --text-lg: 18px;
+  --text-lg--line-height: calc(28 / 18);
+  /* Display: a name in a row, the wordmark, a section and its figures, then what grows with the screen. */
+  --text-name: 20px;
+  --text-mark: 24px;
+  --text-section: 28px;
+  --text-shelf: clamp(32px, 3.6vw, 52px);
+  --text-title: clamp(38px, 5.4vw, 78px);
+  --text-page: clamp(44px, 6vw, 88px);
+  --text-step: clamp(26px, 3.6vw, 52px);
+  --text-pour: clamp(54px, 8.4vw, 124px);
 
   --radius-*: initial;
   --radius-sm: 3px;
@@ -90,17 +117,25 @@
   body {
     --field: var(--paper);
     --ink: var(--dark);
-    --note: color-mix(in oklab, var(--ink), var(--field) 12%);
-    --rule: color-mix(in oklab, var(--ink), transparent 78%);
     min-height: 100svh;
     display: flex;
     flex-direction: column;
     background: var(--field);
     color: var(--ink);
     /* 26px, and 23px in English: whole pixels, so hairlines further down the page stay sharp. */
-    font: 400 15px / calc(26 / 15) var(--font-sans);
+    font: 400 var(--text-sm) / calc(26 / 15) var(--font-sans);
     -webkit-font-smoothing: antialiased;
     transition: --field var(--dur-field) var(--ease-out), --ink 350ms var(--ease-out);
+  }
+  /* Mixed again wherever the two colours change, or they would stay the body's. */
+  body, .paper, [data-mood] {
+    --note: color-mix(in oklab, var(--ink), var(--field) 12%);
+    --rule: color-mix(in oklab, var(--ink), transparent 78%);
+    --edge: color-mix(in oklab, var(--ink), transparent 50%);
+    --hover: color-mix(in oklab, var(--ink), transparent 91%);
+    --press: color-mix(in oklab, var(--ink), transparent 80%);
+    --ink-hover: color-mix(in oklab, var(--ink), var(--paper) 16%);
+    --ink-press: color-mix(in oklab, var(--ink), var(--paper) 28%);
   }
   :lang(en) body { line-height: calc(23 / 15); }
   main { flex: 1; }
@@ -125,14 +160,17 @@
   :lang(zh-CN) :is(h1, h2, h3) { word-break: keep-all; overflow-wrap: anywhere; }
   p, li { text-wrap: pretty; }
   /* Any smaller and an iPhone zooms the page when the field is tapped. */
-  input, textarea { font-size: 16px; }
+  input, textarea { font-size: var(--text-base); }
 
-  :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  /* So the ring around anything has the site's one corner. */
+  a, button, summary { border-radius: var(--radius); }
   ::selection { background: var(--ink); color: var(--field); }
   button, [role="button"], label:has(input) { cursor: pointer; }
   button:disabled { cursor: default; }
-  /* One weight of line for every icon. */
-  .lucide { stroke-width: 1.75; }
+  /* One weight of line for every icon, whatever its size: without the second line a small one is drawn thinner. */
+  .lucide { stroke-width: 1.5px; }
+  .lucide * { vector-effect: non-scaling-stroke; }
 }
 
 @layer components {
@@ -146,10 +184,6 @@
     color: var(--dark);
   }
   /* A page that stands in a mood of its own, apart from the body's (a menu tile, the guided dialog). */
-  [data-mood] {
-    --note: color-mix(in oklab, var(--ink), var(--field) 12%);
-    --rule: color-mix(in oklab, var(--ink), transparent 78%);
-  }
   [data-mood="unwind"] { --field: var(--unwind); --ink: var(--unwind-ink); }
   [data-mood="celebrate"] { --field: var(--celebrate); --ink: var(--celebrate-ink); }
   [data-mood="blue"] { --field: var(--blue); --ink: var(--blue-ink); }
@@ -161,6 +195,10 @@
   .num { font-variant-numeric: tabular-nums; }
   .underlined { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.3em; }
   .underlined:hover { text-decoration-thickness: 2px; }
+  .underlined:active:not(.option) { opacity: 0.7; }
+  .underlined[aria-busy="true"] { text-decoration-color: transparent; }
+  /* A link in a sentence, with a little more to tap than its letters. */
+  .underlined.in-line { margin-inline: -6px; padding: 4px 6px; }
 
   /* Glass on the left, words on the right. The order, the pour and the recipe share it,
      so moving between them leaves both where they were. */
@@ -178,29 +216,35 @@
     height: calc(100svh - 140px);
     min-width: 0;
   }
-  .ticket { border-radius: 3px; padding: clamp(24px, 3.4vw, 48px); min-width: 0; }
+  .ticket { border-radius: var(--radius); padding: clamp(24px, 3.4vw, 48px); min-width: 0; }
 
-  /* A choice drawn as a block of the room's own colour, and inked when taken. */
-  .choice { position: relative; display: block; }
+  /* A choice drawn as a block of the room's own colour, and inked when taken. On paper it is an outline. */
+  .choice {
+    --block: color-mix(in oklab, var(--field), var(--paper) 42%);
+    --block-hover: color-mix(in oklab, var(--field), var(--paper) 62%);
+    --block-press: color-mix(in oklab, var(--field), var(--paper) 24%);
+    position: relative;
+    display: block;
+  }
+  .paper .choice { --block: transparent; --block-hover: var(--hover); --block-press: var(--press); }
   /* On top even while the label is pressed: its scale would otherwise lift it over the input mid-click. */
   .choice input { position: absolute; inset: 0; z-index: 1; margin: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
   .choice span {
     display: flex;
     align-items: center;
     min-height: 44px;
-    padding: 0 14px;
+    padding: 8px 14px;
     border-radius: var(--radius);
-    background: color-mix(in oklab, var(--field), var(--paper) 42%);
+    background: var(--block);
     font-weight: 500;
-    line-height: 1.2;
+    line-height: 1.25;
     transition: background-color var(--dur-feedback), color var(--dur-feedback), scale var(--dur-press);
   }
+  .paper .choice input:not(:checked) + span { box-shadow: inset 0 0 0 1px var(--edge); }
   .choice input:checked + span { background: var(--ink); color: var(--paper); }
-  .choice input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 3px; }
+  .choice input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; }
   .choice:active span { scale: 0.97; }
-
-  .paper .choice span { background: transparent; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ink), transparent 45%); }
-  .paper .choice input:checked + span { background: var(--ink); box-shadow: none; }
+  .choice:active input:not(:checked) + span { background: var(--block-press); }
 
   /* The home page: one mood, one glass, one word filling the screen. */
   .room {
@@ -231,22 +275,61 @@
   .stage:lang(en) .stage-word span { translate: none; }
   .stage:lang(en) .stage-glass { align-self: end; height: max(62%, calc(100% - 0.6 * var(--word))); }
 
-  /* Mood names as words, not chips. */
+  /* A name to pick from a row, not a chip: the moods, and the tabs of My Bar. */
   .mood-word {
     display: inline-flex;
     align-items: center;
-    min-height: 48px;
+    min-height: 44px;
     padding: 0 var(--mood-pad);
     border-radius: var(--radius);
-    font: 900 20px/1 var(--font-display);
+    font: 900 var(--text-name) / 1 var(--font-display);
     font-synthesis: none;
     white-space: nowrap;
+    cursor: pointer;
     transition: background-color var(--dur-feedback), color var(--dur-feedback), scale var(--dur-press);
   }
-  .mood-word:active { scale: 0.97; }
-  .mood-word:is([aria-pressed="true"], [aria-current="true"]) { background: var(--ink); color: var(--paper); }
-  .mood-word:has(input:checked) { background: var(--ink); color: var(--paper); }
-  .mood-word:has(input:focus-visible) { outline: 3px solid var(--ink); outline-offset: 3px; }
+  .mood-word:active { scale: 0.97; background: var(--press); }
+  .mood-word:is([aria-pressed="true"], [aria-selected="true"], :has(input:checked)) { background: var(--ink); color: var(--paper); }
+  .mood-word:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+  /* The same in plain text: one value of a filter, one of a few settings, a ready-made note. */
+  .option {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: var(--radius);
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color var(--dur-feedback), color var(--dur-feedback), scale var(--dur-press);
+  }
+  .option:active { scale: 0.97; background: var(--press); }
+  .option:is([aria-pressed="true"], [aria-current="true"], :has(input:checked)) { background: var(--ink); color: var(--paper); text-decoration: none; }
+  .option:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+  /* A box to type in. Mixed from the room, so on paper it is paper. */
+  .field {
+    display: block;
+    field-sizing: content;
+    width: 100%;
+    min-height: 44px;
+    padding: 9px 14px;
+    border: 1px solid var(--edge);
+    border-radius: var(--radius);
+    background: color-mix(in oklab, var(--field), var(--paper) 62%);
+    line-height: 24px;
+    resize: none;
+    transition: border-color var(--dur-feedback);
+  }
+  .field::placeholder { color: color-mix(in oklab, var(--ink), transparent 32%); }
+  .field:focus-visible { border-color: var(--ink); outline-width: 1px; outline-offset: 0; }
+
+  /* Five stars: pointing at one shows what it would give. */
+  .stars button { transition: scale var(--dur-press); }
+  .stars button:active { scale: 0.88; }
 
   /* The menu's moods: six rooms side by side, across the whole screen. The one you are in has the
      page's colour, and the line the glasses stand on. */
@@ -259,10 +342,12 @@
     padding-inline: clamp(12px, 1.6vw, 24px);
     background: var(--field);
     color: var(--ink);
-    font: 900 clamp(18px, 1.7vw, 24px) / 1 var(--font-display);
+    border-radius: 0;
+    font: 900 clamp(var(--text-lg), 1.7vw, var(--text-mark)) / 1 var(--font-display);
     font-synthesis: none;
     white-space: nowrap;
   }
+  .doors a:active::after { height: 9px; }
   .doors a:first-child { padding-inline-start: var(--pad); }
   .doors a::after {
     content: "";
@@ -275,7 +360,7 @@
     transition: transform var(--dur-feedback) var(--ease-out);
   }
   .doors a[aria-current]::after { transform: none; }
-  .doors a:focus-visible { outline-offset: -6px; }
+  .doors a:focus-visible { outline-offset: -5px; }
 
   /* The bar: every glass stands on one dark line. */
   .shelf {
@@ -327,7 +412,7 @@
   }
 
   .shelf a:focus-visible .shelf-stand::before { transform: none; }
-  .shelf a:focus-visible { outline-offset: -3px; }
+  .shelf a:focus-visible { outline-offset: -2px; }
 
   /* Ingredients: the figures share a right edge and the units a left one. */
   .amounts { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; }
@@ -340,8 +425,8 @@
     flex-shrink: 0;
     width: 20px;
     height: 20px;
-    border: 1.5px solid color-mix(in oklab, var(--ink), transparent 40%);
-    border-radius: 3px;
+    border: 1.5px solid var(--edge);
+    border-radius: var(--radius-sm);
     cursor: pointer;
     transition: background-color var(--dur-feedback), border-color var(--dur-feedback);
   }
@@ -354,6 +439,7 @@
     scale: 0;
     transition: scale var(--dur-feedback) var(--ease-out);
   }
+  .tick:active:not(:checked), label:active > .tick:not(:checked) { border-color: var(--ink); background: var(--press); }
   .tick:checked { background: var(--ink); border-color: var(--ink); }
   .tick:checked::before { scale: 1; }
   @media (forced-colors: active) { .tick { appearance: auto; } .tick::before { content: none; } }
@@ -362,10 +448,12 @@
     .shelf a:hover .shelf-stand::before { transform: none; }
     .shelf a:hover .shelf-glass { translate: 0 -6px; }
     .doors a:hover::after { transform: none; }
-    .choice:hover input:not(:checked) + span { background: color-mix(in oklab, var(--field), var(--paper) 68%); }
-    .mood-word:hover:not([aria-pressed="true"], [aria-current="true"], :has(input:checked)) {
-      background: color-mix(in oklab, var(--ink), transparent 90%);
-    }
+    .choice:hover:not(:active) input:not(:checked) + span { background: var(--block-hover); }
+    :is(.mood-word, .option):hover:not(:active, [aria-pressed="true"], [aria-current="true"], [aria-selected="true"], :has(input:checked)) { background: var(--hover); }
+    .field:hover:not(:focus-visible) { border-color: color-mix(in oklab, var(--ink), transparent 20%); }
+    .stars button:is(:hover, :has(~ button:hover)) .lucide { fill: color-mix(in oklab, var(--ink), transparent 72%); }
+    .stars button:is(:hover, :has(~ button:hover)) .lucide.fill-ink { fill: var(--ink); }
+    label:hover:not(:active) > .tick:not(:checked), .tick:hover:not(:checked, :active) { border-color: var(--ink); background: var(--hover); }
   }
 
   @media (max-width: 1100px) {
@@ -378,16 +466,16 @@
     .split { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 72px 18px 40px; }
     .side { position: relative; top: 0; height: 34svh; }
     .ticket { margin-inline: -8px; padding: 24px 20px; }
-    .choice span { padding: 0 12px; }
-    .mood-word { font-size: 18px; }
+    .choice span { padding-inline: 12px; }
+    .mood-word { font-size: var(--text-lg); }
     .doors { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-    .doors a { height: 52px; font-size: 17px; }
+    .doors a { height: 52px; font-size: var(--text-lg); }
     .doors a:first-child { grid-column: span 2; }
     .doors a:nth-child(4) { padding-inline-start: var(--pad); }
     /* "Celebrate" and "Romance" in a quarter of the smallest phones. */
-    @media (max-width: 380px) { .doors a:lang(en) { font-size: 14px; padding-inline-end: 0; } }
+    @media (max-width: 380px) { .doors a:lang(en) { font-size: var(--text-sm); padding-inline: 8px 0; } }
     /* Six English words on one line of a phone. */
-    .mood-word:lang(en) { font-size: 15px; }
+    .mood-word:lang(en) { font-size: var(--text-sm); }
     .room { padding: 64px 18px max(18px, env(safe-area-inset-bottom)); min-height: 540px; }
     .stage-word { flex-direction: column; align-items: flex-start; font-size: min(56vw, 31svh); }
     .stage-word span:last-child:not(:first-child) { align-self: flex-end; }

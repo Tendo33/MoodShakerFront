@@ -20,16 +20,16 @@ export function Method({ recipe, t }: { recipe: RecipeView; t: Dictionary["recip
   const names = recipe.ingredients.map((item) => item.name);
   return (
     <section aria-labelledby="method-heading" className="mt-11">
-      <h2 id="method-heading" className="text-[28px]">{t.method}</h2>
+      <h2 id="method-heading" className="text-section">{t.method}</h2>
       <ol className="mt-3">
         {recipe.steps.map((step) => {
           const seconds = extractSeconds(step.description);
           return (
             <li key={step.stepNumber} className="grid grid-cols-[2.4em_minmax(0,1fr)] py-3 text-lg">
-              <span aria-hidden className="display num text-[28px] leading-[1.1]">{step.stepNumber}</span>
+              <span aria-hidden className="display num text-section leading-[1.1]">{step.stepNumber}</span>
               <div>
                 <p><StepText text={step.description} names={names} /></p>
-                {step.tips && <p className="mt-1 text-[15px] text-note">{step.tips}</p>}
+                {step.tips && <p className="mt-1 text-sm text-note">{step.tips}</p>}
                 {seconds !== null && <div className="mt-3"><StepTimer seconds={seconds} t={t} /></div>}
               </div>
             </li>

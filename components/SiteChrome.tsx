@@ -12,7 +12,7 @@ export function SiteHeader({ locale, dict, drinks = [] }: { locale: Locale; dict
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:rounded-md focus:bg-ink focus:px-5 focus:py-3 focus:font-semibold focus:text-paper">
         {dict.nav.skip}
       </a>
-      <Logo locale={locale} dict={dict} className="max-[760px]:text-[20px] max-[340px]:text-[18px]" />
+      <Logo locale={locale} dict={dict} className="max-[760px]:text-name max-[340px]:text-lg" />
       <SiteNav locale={locale} dict={{ nav: dict.nav, bar: dict.bar }} />
       <SearchPalette locale={locale} dict={{ nav: dict.nav, search: dict.search, options: dict.options, vocab: dict.vocab, recipe: dict.recipe, bar: dict.bar }} drinks={drinks} />
       <MyBar locale={locale} dict={{ bar: dict.bar, vocab: dict.vocab, backup: dict.backup, nav: dict.nav, home: dict.home }} catalog={drinks} />

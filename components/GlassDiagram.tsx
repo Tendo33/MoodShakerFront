@@ -98,7 +98,7 @@ export function GlassDiagram({
           {layers.map((layer, index) => (
             <li
               key={layer.key}
-              className="print-in absolute flex w-full items-center gap-2 text-[15px] leading-tight font-semibold"
+              className="print-in absolute flex w-full items-center gap-2 text-sm leading-tight font-semibold"
               style={{ top: `${((layer.labelY - BOX.y) / BOX.height) * 100}%`, translate: "0 -50%" }}
             >
               <span className="h-px w-5 shrink-0 bg-ink" />

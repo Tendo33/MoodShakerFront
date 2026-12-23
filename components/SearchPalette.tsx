@@ -2,10 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { Search } from "lucide-react";
 import { SearchOption } from "@/components/rows";
 import { Dialog, DialogPopup, DialogTitle } from "@/components/ui/dialog";
-import { paletteSearch } from "@/components/ui/field";
+import { SearchField } from "@/components/ui/field";
 import { format, type Dictionary } from "@/lib/dictionaries";
 import { ALCOHOL_LEVELS, MOODS, STOCKABLE_SPIRITS, type Mood } from "@/lib/domain/vocabulary";
 import { localizePath, type Locale } from "@/lib/i18n";
@@ -41,6 +40,7 @@ export function SearchPalette({
   const router = useRouter();
   const listId = useId();
   const input = useRef<HTMLInputElement>(null);
+  const list = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
@@ -137,9 +137,8 @@ export function SearchPalette({
       {/* Not autoFocus: that would take the focus before the dialog notes where to give it back. */}
       <DialogPopup initialFocus={input} closeLabel={dict.bar.close} className="overflow-hidden p-0 max-sm:h-[78svh] max-sm:pb-0">
         <DialogTitle className="sr-only">{t.label}</DialogTitle>
-        <div className="flex items-center gap-3 border-b border-rule py-3 ps-6 pe-16">
-          <Search className="size-5 shrink-0" aria-hidden />
-          <input
+        <div className="border-b border-rule py-3 ps-6 pe-14">
+          <SearchField
             ref={input}
             type="text"
             role="combobox"
@@ -155,6 +154,7 @@ export function SearchPalette({
             onChange={(event) => {
               setQuery(event.target.value);
               setActive(0);
+              list.current?.scrollTo(0, 0);
             }}
             onKeyDown={(event) => {
               if (event.nativeEvent.isComposing) return;
@@ -166,10 +166,9 @@ export function SearchPalette({
                 move(event.key === "ArrowDown" ? 1 : -1);
               }
             }}
-            className={paletteSearch}
           />
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-3 pt-2 pb-4 sm:max-h-[56svh]">
+        <div ref={list} className="min-h-0 flex-1 overflow-y-auto px-3 pt-2 pb-4 sm:max-h-[56svh]">
           <p role="status" className={cn("px-3 text-note", searching || entries.length === 0 ? "py-3" : "sr-only")}>
             {searching ? t.searching : entries.length === 0 ? format(t.none, { q }) : ""}
           </p>
@@ -179,7 +178,7 @@ export function SearchPalette({
             )}
             {filterEntries.length > 0 && (
               <ul role="group" aria-label={t.filters} className="mt-3 border-t border-rule pt-3 first:mt-0 first:border-0">
-                <li role="presentation" className="px-3 pb-1 text-[15px] text-note">{t.filters}</li>
+                <li role="presentation" className="px-3 pb-1 text-sm text-note">{t.filters}</li>
                 {filterEntries.map((entry, index) => option(entry, drinkEntries.length + index))}
               </ul>
             )}

@@ -86,21 +86,21 @@ export function RecipeSheet({
 
       <div className="ticket paper">
         {before}
-        <h1 tabIndex={-1} className="text-[clamp(38px,5.2vw,76px)] outline-none">{recipe.name}</h1>
+        <h1 tabIndex={-1} className="text-title outline-none">{recipe.name}</h1>
         {recipe.altName !== recipe.name && (
-          <p lang={locale === "cn" ? "en" : "zh-CN"} className="display mt-1 text-xl font-normal text-note">{recipe.altName}</p>
+          <p lang={locale === "cn" ? "en" : "zh-CN"} className="display mt-1 text-name font-normal text-note">{recipe.altName}</p>
         )}
         <p className="mt-5 max-w-[32em] text-lg">{recipe.description}</p>
         {(note || recipe.matchReason) && (
           <p className="mt-3 max-w-[32em] text-lg">{[note, recipe.matchReason].filter(Boolean).join(" ")}</p>
         )}
         <p className="mt-6">
-          <Link className="underlined -mx-1.5 px-1.5 py-1" href={`${gallery}?alcohol=${recipe.alcoholLevel}`}>{vocab.alcohol[recipe.alcoholLevel]}</Link>
+          <Link className="underlined in-line" href={`${gallery}?alcohol=${recipe.alcoholLevel}`}>{vocab.alcohol[recipe.alcoholLevel]}</Link>
           {recipe.baseSpirit !== "other" && recipe.baseSpirit !== "none" && (
-            <>{comma}<Link className="underlined -mx-1.5 px-1.5 py-1" href={`${gallery}?spirit=${recipe.baseSpirit}`}>{vocab.spirits[recipe.baseSpirit]}</Link></>
+            <>{comma}<Link className="underlined in-line" href={`${gallery}?spirit=${recipe.baseSpirit}`}>{vocab.spirits[recipe.baseSpirit]}</Link></>
           )}
           {recipe.flavorProfiles.map((flavor) => (
-            <span key={flavor}>{comma}<Link className="underlined -mx-1.5 px-1.5 py-1" href={`${gallery}?flavor=${flavor}`}>{vocab.flavors[flavor]}</Link></span>
+            <span key={flavor}>{comma}<Link className="underlined in-line" href={`${gallery}?flavor=${flavor}`}>{vocab.flavors[flavor]}</Link></span>
           ))}
         </p>
         <p className="mt-1">
@@ -122,7 +122,7 @@ export function RecipeSheet({
         <Ingredients recipe={recipe} servings={servings} onServings={setServings} measure={measure} onMeasure={setMeasure} t={t} />
         {recipe.tools.length > 0 && (
           <section aria-labelledby="tools-heading" className="mt-11">
-            <h2 id="tools-heading" className="text-[28px]">{t.tools}</h2>
+            <h2 id="tools-heading" className="text-section">{t.tools}</h2>
             <ul className="mt-2">
               {recipe.tools.map((tool, index) => (
                 <li key={index} className="py-1 text-lg">

@@ -2,13 +2,12 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Search, X } from "lucide-react";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { Segment } from "@/components/Segment";
 import { ShelfGlass } from "@/components/ShelfGlass";
 import { SurpriseMe } from "@/components/SurpriseMe";
 import { Button } from "@/components/ui/button";
-import { menuSearch } from "@/components/ui/field";
+import { SearchField } from "@/components/ui/field";
 import { assessRecipePantry, canMakeWithPantry, openMyBarDrawer, usePantry } from "@/lib/bar-store";
 import { fetchCatalog, matchesQuery, type CatalogPage } from "@/lib/catalog-client";
 import { format, type Dictionary } from "@/lib/dictionaries";
@@ -139,26 +138,23 @@ export function Menu({
   return (
     <>
       <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 border-y border-rule py-3">
-        <div className="flex min-h-11 min-w-0 flex-1 basis-64 items-center gap-2.5">
-          <Search className="size-5 shrink-0" aria-hidden />
-          <input
-            ref={input}
-            type="search"
-            aria-label={t.searchLabel}
-            placeholder={t.searchPlaceholder}
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Escape") setQuery("");
-            }}
-            className={menuSearch}
-          />
-          {query && (
-            <Button size="icon" variant="ghost" aria-label={t.clearSearch} onClick={() => { setQuery(""); input.current?.focus(); }}>
-              <X aria-hidden />
-            </Button>
-          )}
-        </div>
+        <SearchField
+          ref={input}
+          type="search"
+          aria-label={t.searchLabel}
+          placeholder={t.searchPlaceholder}
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") setQuery("");
+          }}
+          clear={t.clearSearch}
+          onClear={() => {
+            setQuery("");
+            input.current?.focus();
+          }}
+          className="-ms-2.5 flex-1 basis-64 ps-2.5 has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-ink"
+        />
         <Button
           size="sm"
           variant={myBar ? "default" : "quiet"}
@@ -195,7 +191,7 @@ export function Menu({
       ) : (
         !loading && (
           <div className="py-16">
-            <p className="display max-w-[20em] text-[28px] leading-snug">{q ? format(t.noSearchMatch, { q }) : myBar ? t.myBarEmpty : t.empty}</p>
+            <p className="display max-w-[20em] text-section leading-snug">{q ? format(t.noSearchMatch, { q }) : myBar ? t.myBarEmpty : t.empty}</p>
             <div className="mt-6 flex flex-wrap gap-3">
               {q && <Button size="sm" onClick={() => setQuery("")}>{t.clearSearch}</Button>}
               {myBar && <Button size="sm" variant="quiet" onClick={() => setMyBarOn(false)}>{t.reset}</Button>}
@@ -210,7 +206,7 @@ export function Menu({
           {asServed && nextHref ? (
             <Button
               variant="quiet"
-              aria-disabled={loadingMore}
+              loading={loadingMore}
               render={<Link href={nextHref} prefetch={false} />}
               onClick={(event) => {
                 if (event.metaKey || event.ctrlKey || event.shiftKey) return;
@@ -218,7 +214,7 @@ export function Menu({
                 void loadMore();
               }}
             >
-              {loadingMore ? t.loading : t.loadMore}
+              {t.loadMore}
             </Button>
           ) : (
             <Button variant="quiet" loading={loadingMore} onClick={() => void loadMore()}>{t.loadMore}</Button>

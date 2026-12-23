@@ -4,8 +4,8 @@ import { ChevronDown } from "lucide-react";
 export function MoreFilters({ label, chosen, children }: { label: string; chosen: string; children: React.ReactNode }) {
   return (
     <details className="group mt-3" open={chosen !== ""}>
-      <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 font-semibold [&::-webkit-details-marker]:hidden">
-        <ChevronDown className="-ms-1 size-5 transition-transform duration-(--dur-feedback) group-open:rotate-180" aria-hidden />
+      <summary className="-ms-1.5 inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 ps-1.5 pe-3 font-semibold transition-colors duration-(--dur-feedback) hover:bg-hover active:bg-press [&::-webkit-details-marker]:hidden">
+        <ChevronDown className="size-5 transition-transform duration-(--dur-feedback) group-open:rotate-180" aria-hidden />
         {label}
         {chosen}
       </summary>

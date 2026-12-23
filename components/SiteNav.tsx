@@ -5,17 +5,16 @@ import { usePathname } from "next/navigation";
 import { Search, Wine } from "lucide-react";
 import { openSearch } from "@/components/SearchPalette";
 import { openMyBarDrawer, useFavorites } from "@/lib/bar-store";
+import { Button } from "@/components/ui/button";
 import { useSavedDrinks } from "@/lib/client";
 import type { Dictionary } from "@/lib/dictionaries";
 import { HTML_LANG, LOCALE_COOKIE, localizePath, type Locale } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
-export const ITEM = "inline-flex min-h-11 items-center justify-center rounded-md px-3 whitespace-nowrap transition-colors duration-(--dur-feedback) hover:bg-ink/10 max-[760px]:min-w-10 max-[760px]:px-1.5";
+export const ITEM = "inline-flex min-h-11 items-center justify-center rounded-md px-3 whitespace-nowrap transition-[background-color,scale] duration-(--dur-feedback) hover:bg-hover active:scale-[0.97] active:bg-press max-[760px]:min-w-10 max-[760px]:px-1.5";
 
 export function OrderLink({ href, className, children }: { href: string; className?: string; children: React.ReactNode }) {
-  return (
-    <Link href={href} className={cn("inline-flex min-h-11 items-center rounded-md bg-ink px-5 font-semibold whitespace-nowrap text-paper transition-[scale] duration-(--dur-press) active:scale-[0.97]", className)}>{children}</Link>
-  );
+  return <Button size="sm" className={cn("px-5", className)} render={<Link href={href} />}>{children}</Button>;
 }
 
 /** The header's own links. Everything fits on one line down to 320px. */
@@ -41,7 +40,7 @@ export function SiteNav({ locale, dict }: { locale: Locale; dict: Pick<Dictionar
       >
         <Wine className="size-5 min-[761px]:hidden" aria-hidden />
         <span className="max-[760px]:hidden">{dict.bar.button}</span>
-        {kept > 0 && <span className="num ms-1.5 text-[15px] max-[760px]:absolute max-[760px]:start-[calc(50%+7px)] max-[760px]:top-1 max-[760px]:text-[13px] max-[760px]:leading-none max-[760px]:font-semibold">{kept}</span>}
+        {kept > 0 && <span className="num ms-1.5 text-sm max-[760px]:absolute max-[760px]:start-[calc(50%+7px)] max-[760px]:top-1 max-[760px]:text-xs max-[760px]:leading-none max-[760px]:font-semibold">{kept > 99 ? "99+" : kept}</span>}
       </button>
       <button type="button" onClick={openSearch} aria-label={dict.nav.search} className={ITEM}>
         <Search className="size-5" aria-hidden />

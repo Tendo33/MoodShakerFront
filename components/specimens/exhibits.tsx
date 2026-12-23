@@ -30,7 +30,7 @@ import { StepTimer } from "@/components/StepTimer";
 import { SurpriseMe } from "@/components/SurpriseMe";
 import { Button, type ButtonProps } from "@/components/ui/button";
 import { Dialog, DialogDescription, DialogFooter, DialogPopup, DialogTitle } from "@/components/ui/dialog";
-import { diaryNotes, menuSearch, orderNotes } from "@/components/ui/field";
+import { SearchField } from "@/components/ui/field";
 import { FilterLink } from "@/components/ui/filter-link";
 import { Tabs, TabsList, TabsTab } from "@/components/ui/tabs";
 import { toastManager } from "@/components/ui/toast";
@@ -89,7 +89,7 @@ export function exhibits({ locale, dict, drinks, recipe }: WallProps): Exhibit[]
   const tabs = (count: number) => (
     <Tabs value="favorites">
       <TabsList>
-        <TabsTab value="favorites">{dict.bar.favoritesTab}<span className="num font-sans text-[15px] font-normal">{count}</span></TabsTab>
+        <TabsTab value="favorites">{dict.bar.favoritesTab}<span className="num font-sans text-sm font-normal">{count}</span></TabsTab>
         <TabsTab value="poured">{dict.bar.pouredTab}</TabsTab>
         <TabsTab value="pantry">{dict.bar.pantryTab}</TabsTab>
       </TabsList>
@@ -124,13 +124,7 @@ export function exhibits({ locale, dict, drinks, recipe }: WallProps): Exhibit[]
     <FavoriteButton compact={compact} t={dict.bar} drink={{ slug: `specimen-${slug}`, name: drink.name, mood: drink.mood, baseSpirit: drink.baseSpirit, alcoholLevel: drink.alcoholLevel, imageUrl: null }} />
   );
   const timer = <StepTimer seconds={30} t={dict.recipe} />;
-  const search = (value: string) => (
-    <div className="flex min-h-11 items-center gap-2.5">
-      <Search className="size-5 shrink-0" aria-hidden />
-      <input type="search" value={value} onChange={nothing} placeholder={dict.gallery.searchPlaceholder} className={menuSearch} />
-      {value && <Button size="icon" variant="ghost" aria-label="x"><X aria-hidden /></Button>}
-    </div>
-  );
+  const search = (value: string) => <SearchField type="search" value={value} onChange={nothing} placeholder={dict.gallery.searchPlaceholder} clear={dict.gallery.clearSearch} className="-ms-2.5 ps-2.5 has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-ink" />;
   const ingredient = (name: string, substitute: string | null) => ({ ...recipe.ingredients[0], name, substitute });
   const ingredients = (items: RecipeItems) => <Ingredients recipe={{ ...recipe, ingredients: items }} servings={1} onServings={nothing} measure="as-written" onMeasure={nothing} t={dict.recipe} />;
 
@@ -142,10 +136,10 @@ export function exhibits({ locale, dict, drinks, recipe }: WallProps): Exhibit[]
           state: "default",
           node: (
             <div>
-              <h1 className="text-[clamp(38px,5.2vw,76px)]">{recipe.name}</h1>
-              <p className="display mt-1 text-xl font-normal text-note">{recipe.altName}</p>
+              <h1 className="text-title">{recipe.name}</h1>
+              <p className="display mt-1 text-name font-normal text-note">{recipe.altName}</p>
               <p className="mt-5 max-w-[32em] text-lg">{recipe.description}</p>
-              <h2 className="mt-8 text-[28px]">{dict.recipe.ingredients}</h2>
+              <h2 className="mt-8 text-section">{dict.recipe.ingredients}</h2>
               <p className="mt-2">{dict.detail.back}</p>
               <p className="mt-1 text-note">{dict.gallery.resultCount.replace("{n}", "1234567890")}</p>
               <p className="mt-1">威士忌 45 ml，配 Campari 和 2 滴苦精，搅 30 秒。</p>
@@ -160,7 +154,7 @@ export function exhibits({ locale, dict, drinks, recipe }: WallProps): Exhibit[]
         state: code,
         node: (
           <div data-mood={code} className="w-full bg-field p-4 text-ink">
-            <p className="display text-[28px]">{dict.options.moods[code].label}</p>
+            <p className="display text-section">{dict.options.moods[code].label}</p>
             <p>{dict.questions.ready}</p>
             <p className="mt-2 border-t border-rule pt-2 text-note">{line}</p>
           </div>
@@ -198,7 +192,7 @@ export function exhibits({ locale, dict, drinks, recipe }: WallProps): Exhibit[]
       ...four(<Link href="#wall" className={ITEM}>{dict.nav.menu}</Link>),
       { state: "selected", node: <Link href="#wall" aria-current="page" className={`${ITEM} underline-offset-[0.45em] aria-[current=page]:font-semibold aria-[current=page]:underline aria-[current=page]:decoration-2`}>{dict.nav.menu}</Link> },
     ] },
-    { id: "text-link", name: "正文里的链接", specimens: four(<p>{dict.drink.publishedNote} <Link href="#wall" className="underlined">{dict.drink.viewPublic}</Link></p>) },
+    { id: "text-link", name: "正文里的链接", specimens: four(<p>{dict.drink.publishedNote} <Link href="#wall" className="underlined in-line">{dict.drink.viewPublic}</Link></p>) },
     { id: "favourite", name: "收藏按钮", specimens: [
       ...four(heart("a", false)), { state: "selected", node: heart("b", false), press: "button" },
     ] },
@@ -225,8 +219,8 @@ export function exhibits({ locale, dict, drinks, recipe }: WallProps): Exhibit[]
       { state: "selected", node: <FilterLink href="#wall" current>{dict.vocab.spirits.gin}</FilterLink> },
     ] },
     { id: "quick-note", name: "快速补充", mood: "unwind", specimens: [
-      ...four(<QuickNote note={dict.questions.quickNotes[0]} taken={false} />),
-      { state: "selected", node: <QuickNote note={dict.questions.quickNotes[0]} taken /> },
+      ...four(<div className="-ms-3"><QuickNote note={dict.questions.quickNotes[0]} taken={false} /></div>),
+      { state: "selected", node: <div className="-ms-3"><QuickNote note={dict.questions.quickNotes[0]} taken /></div> },
     ] },
     { id: "tick", name: "勾选框", specimens: [
       ...four(tick(false)), { state: "selected", node: tick(true) }, { state: "selected-focus", node: tick(true), force: "focus" },
@@ -239,16 +233,16 @@ export function exhibits({ locale, dict, drinks, recipe }: WallProps): Exhibit[]
     ] },
 
     { id: "field-order", name: "点单备注", mood: "unwind", width: "m", specimens: [
-      ...four(<textarea rows={1} placeholder={dict.questions.notesPlaceholder} className={orderNotes} />),
-      { state: "short", node: <textarea rows={1} value={cn ? "少冰" : "no ice"} onChange={nothing} className={orderNotes} /> },
-      { state: "long", node: <textarea rows={1} value={`${LONG_CN} ${LONG_EN} ${LONG_CN}`} onChange={nothing} className={orderNotes} /> },
+      ...four(<textarea rows={1} placeholder={dict.questions.notesPlaceholder} className="field" />),
+      { state: "short", node: <textarea rows={1} value={cn ? "少冰" : "no ice"} onChange={nothing} className="field" /> },
+      { state: "long", node: <textarea rows={1} value={`${LONG_CN} ${LONG_EN} ${LONG_CN}`} onChange={nothing} className="field" /> },
     ] },
     { id: "field-diary", name: "喝后笔记", width: "m", specimens: [
-      ...four(<textarea rows={2} placeholder={dict.bar.notePlaceholder} className={diaryNotes} />),
-      { state: "long", node: <textarea rows={2} value={`${LONG_CN} ${LONG_EN} ${LONG_CN}`} onChange={nothing} className={diaryNotes} /> },
+      ...four(<textarea rows={2} placeholder={dict.bar.notePlaceholder} className="field min-h-20" />),
+      { state: "long", node: <textarea rows={2} value={`${LONG_CN} ${LONG_EN} ${LONG_CN}`} onChange={nothing} className="field min-h-20" /> },
     ] },
     { id: "field-search", name: "酒单搜索", width: "m", specimens: [
-      ...four(search("")), { state: "short", node: search("gin") }, { state: "long", node: search(LONG) },
+      ...four(search(""), "input"), { state: "short", node: search("gin") }, { state: "long", node: search(LONG) },
     ] },
 
     { id: "shelf-glass", name: "吧台上的一杯", width: "s", specimens: [
@@ -322,7 +316,7 @@ export function exhibits({ locale, dict, drinks, recipe }: WallProps): Exhibit[]
     { id: "nav-order", name: "顶栏的下单按钮", specimens: four(<OrderLink href="#wall">{dict.nav.shake}</OrderLink>) },
     { id: "footer", name: "页脚", width: "xl", specimens: four(<SiteFooter locale={locale} dict={dict} />, "li a") },
     { id: "logo", name: "标志", mood: "unwind", specimens: four(<Logo locale={locale} dict={dict} />) },
-    { id: "back-link", name: "单独一行的链接", specimens: four(<Link href="#wall" className="underlined inline-flex min-h-11 items-center">{dict.detail.back}</Link>) },
+    { id: "back-link", name: "单独一行的链接", specimens: four(<Button variant="link" size="inline" render={<Link href="#wall" />}>{dict.detail.back}</Button>) },
     { id: "summary", name: "更多条件", width: "m", specimens: [
       ...four(<MoreFilters label={dict.gallery.more} chosen="">{null}</MoreFilters>),
       { state: "selected", node: <MoreFilters label={dict.gallery.more} chosen={cn ? "：低度、金酒" : ": Light, Gin"}><p>…</p></MoreFilters> },

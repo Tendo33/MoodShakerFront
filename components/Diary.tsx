@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { diaryNotes } from "@/components/ui/field";
 import { toastManager } from "@/components/ui/toast";
 import { recordDrinkMade, saveTastingNote, saveTastingRating, useTastingLog } from "@/lib/bar-store";
 import { format, type Dictionary } from "@/lib/dictionaries";
@@ -25,7 +24,7 @@ export function Diary({ drinkKey, t }: { drinkKey: string; t: Dictionary["bar"] 
 
   return (
     <section data-no-print aria-labelledby="diary-heading" className="mt-12 border-t border-rule pt-8">
-      <h2 id="diary-heading" className="text-[28px]">{t.diary}</h2>
+      <h2 id="diary-heading" className="text-section">{t.diary}</h2>
       <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-3">
         <Button
           size="sm"
@@ -56,7 +55,7 @@ export function Diary({ drinkKey, t }: { drinkKey: string; t: Dictionary["bar"] 
         onBlur={(event) => keepNote(event.target.value)}
         aria-label={t.diary}
         placeholder={t.notePlaceholder}
-        className={diaryNotes}
+        className="field mt-3 min-h-20"
       />
     </section>
   );
@@ -64,7 +63,7 @@ export function Diary({ drinkKey, t }: { drinkKey: string; t: Dictionary["bar"] 
 
 export function Stars({ rating, t, onRate }: { rating: number; t: Pick<Dictionary["bar"], "rating" | "ratingOf">; onRate?: (stars: number) => void }) {
   return (
-    <fieldset className="flex items-center">
+    <fieldset className="stars -ms-2.5 flex items-center">
       <legend className="sr-only">{t.rating}</legend>
       {[1, 2, 3, 4, 5].map((stars) => (
         <button
@@ -75,7 +74,7 @@ export function Stars({ rating, t, onRate }: { rating: number; t: Pick<Dictionar
           onClick={() => onRate?.(stars)}
           className="grid size-11 place-items-center"
         >
-          <Star className={cn("size-6 transition-colors duration-(--dur-feedback)", stars <= rating && "fill-ink")} aria-hidden />
+          <Star className={cn("size-6 transition-[fill] duration-(--dur-feedback)", stars <= rating && "fill-ink")} aria-hidden />
         </button>
       ))}
     </fieldset>

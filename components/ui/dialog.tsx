@@ -81,7 +81,7 @@ export function SheetPopup({
 }
 
 export function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props): React.ReactElement {
-  return <DialogPrimitive.Title className={cn("pe-12 text-[28px] leading-tight", className)} {...props} />;
+  return <DialogPrimitive.Title className={cn("pe-12 text-section leading-tight", className)} {...props} />;
 }
 
 export function DialogDescription({ className, ...props }: DialogPrimitive.Description.Props): React.ReactElement {
