@@ -62,6 +62,10 @@ export function OrderForm({
   const [edits, setEdits] = useState<Partial<typeof USUAL>>({});
   const order = { ...base.order, ...edits };
 
+  /** The drink this is made after: the one in the address, unless an order sent before is shown. */
+  const [resumed, setResumed] = useState<{ from?: string } | null>(null);
+  const from = resumed ? resumed.from : remix?.slug;
+
   const [sending, setSending] = useState(false);
   /** The answers a reset took away, until the next change. */
   const [before, setBefore] = useState<typeof USUAL | null>(null);
@@ -115,6 +119,7 @@ export function OrderForm({
     // What was sent, whatever this page was opened with.
     const { mood, strength, spirits, skill, style, notes } = sent.order;
     setEdits({ mood, strength, spirits, skill, style, notes });
+    setResumed({ from: sent.order.remixFromSlug });
     void follow(sent.order, sent.answer);
   });
   useEffect(() => {
@@ -131,7 +136,7 @@ export function OrderForm({
     const request: LastOrder = {
       ...order,
       spirits: order.strength === "none" ? [] : order.spirits,
-      ...(remix ? { remixFromSlug: remix.slug } : {}),
+      ...(from ? { remixFromSlug: from } : {}),
     };
     void follow(request, startLivePour(locale, request));
   }
@@ -161,7 +166,7 @@ export function OrderForm({
           {t.title}
         </h1>
         <p id="order-intro" className="mt-2.5">
-          {remix ? format(t.remix, { name: remix.name }) : base.source === "carried" ? t.carried : t.ready}
+          {remix && from === remix.slug ? format(t.remix, { name: remix.name }) : base.source === "carried" ? t.carried : t.ready}
         </p>
 
         {/* What has been sent can no longer be changed. */}

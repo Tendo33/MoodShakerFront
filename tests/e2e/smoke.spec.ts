@@ -759,6 +759,32 @@ test("a retry sends its own order while another waits, and that one is still on 
   await expect(page.locator("#notes")).toHaveValue("second");
 });
 
+test("an order waiting for its answer is sent once, and keeps the drink it was made after", async ({ page }) => {
+  await page.addInitScript(() => {
+    const send = window.fetch;
+    const sent: object[] = [];
+    Object.assign(window, { sent });
+    window.fetch = (input, init) => {
+      if (String(input) !== "/api/drinks") return send(input, init);
+      sent.push(JSON.parse(String(init!.body)));
+      return new Promise((resolve) => window.addEventListener("refuse", () => resolve(Response.json({ ok: false, error: { code: "RATE_LIMITED" } }, { status: 429 }))));
+    };
+  });
+  const sent = () => page.evaluate(() => (window as unknown as { sent: { remixFromSlug?: string }[] }).sent.map((order) => order.remixFromSlug));
+  await page.goto("/en/questions?remix=boulevardier");
+  await page.getByRole("button", { name: "Order", exact: true }).click();
+  await page.getByRole("banner").getByRole("link", { name: "Menu", exact: true }).click();
+  await expect(page).toHaveURL(/gallery/);
+  await page.getByRole("banner").getByRole("link", { name: "Make a drink", exact: true }).click();
+  await expect(page).toHaveURL(/questions$/);
+  await expect(page.getByRole("button", { name: "Order", exact: true })).toHaveAttribute("aria-busy", "true");
+  expect(await sent()).toEqual(["boulevardier"]);
+  await page.evaluate(() => window.dispatchEvent(new Event("refuse")));
+  await expect(page.getByRole("alert").filter({ hasText: "Too many orders" })).toBeVisible();
+  await page.getByRole("button", { name: "Order", exact: true }).click();
+  await expect.poll(sent).toEqual(["boulevardier", "boulevardier"]);
+});
+
 test("My Bar shows a drink once when it comes back another way, and leaves the focus where it went", async ({ page }) => {
   const drinks = ["one", "two"].map((id) => ({ id, editToken: `token-${id}`, name: { cn: id, en: id }, createdAt: new Date().toISOString() }));
   await page.addInitScript((saved) => localStorage.setItem("moodshaker:drinks", JSON.stringify(saved)), drinks);

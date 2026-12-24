@@ -110,7 +110,8 @@ export function Menu({
   const own = useMemo(() => ({ q, sort: sort === "default" ? "" : sort, mybar: myBarOn ? "1" : "" }), [q, sort, myBarOn]);
   const noted = useRef(q);
   useEffect(() => {
-    if (handOver) input.current?.focus({ preventScroll: true });
+    // Whoever has moved on to something else stays there.
+    if (handOver && document.activeElement === document.body) input.current?.focus({ preventScroll: true });
     handOver = false;
   }, []);
   useEffect(() => {

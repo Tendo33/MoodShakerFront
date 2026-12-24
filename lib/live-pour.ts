@@ -82,9 +82,9 @@ interface Sent {
   order: LastOrder;
   answer: Promise<Accepted>;
 }
-let onItsWay: Sent | null = null;
+let onItsWay: Sent[] = [];
 /** The order the server has not answered yet, if there is one. */
-export const orderOnItsWay = () => onItsWay;
+export const orderOnItsWay = () => onItsWay.at(0);
 
 /**
  * Sends an order. Resolves as soon as the server has accepted it, with the
@@ -93,11 +93,12 @@ export const orderOnItsWay = () => onItsWay;
  */
 export function startLivePour(locale: Locale, order: LastOrder): Promise<Accepted> {
   // Whoever sends the same again while the first is on its way gets the first one's answer.
-  if (onItsWay) return JSON.stringify(onItsWay.order) === JSON.stringify(order) ? onItsWay.answer : send(locale, order);
+  const same = onItsWay.find((sent) => JSON.stringify(sent.order) === JSON.stringify(order));
+  if (same) return same.answer;
   const answer = send(locale, order).finally(() => {
-    onItsWay = null;
+    onItsWay = onItsWay.filter((sent) => sent.answer !== answer);
   });
-  onItsWay = { order, answer };
+  onItsWay = [...onItsWay, { order, answer }];
   return answer;
 }
 

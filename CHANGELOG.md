@@ -33,7 +33,7 @@ All notable changes to MoodShaker are documented in this file.
 - The search stays where it is while results come and go. A half ounce is written ½, not 1/2.
 
 ### Fixed
-- Sending a failed drink again always sends that drink's order, even while another order waits for an answer; the order form opened again shows the order that is waiting.
+- Sending a failed drink again sends that drink's order even while another order waits for an answer, until the page is reloaded; the order form opened again shows the order that is waiting.
 - Publishing a drink keeps the servings, ticks and timers it was open with.
 - Turning the timer sound off lasts for the visit.
 - "Search the whole menu" also turns off "I can make" every time, and keeps what is typed meanwhile.
