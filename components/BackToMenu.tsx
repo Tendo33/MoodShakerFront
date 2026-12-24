@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useTransition } from "react";
+import { LinkPending } from "@/components/LinkPending";
 import { goingBack } from "@/components/ReturnFocus";
 import { Button } from "@/components/ui/button";
 import { localizePath, type Locale } from "@/lib/i18n";
@@ -10,6 +12,7 @@ import { cameFrom, lastMenu } from "@/lib/menu-href";
 /** Back to the menu, with the filters and the search it was left with. */
 export function BackToMenu({ locale, children }: { locale: Locale; children: React.ReactNode }) {
   const router = useRouter();
+  const [going, go] = useTransition();
   return (
     <Button
       data-no-print
@@ -27,13 +30,14 @@ export function BackToMenu({ locale, children }: { locale: Locale; children: Rea
             if (cameFrom(last)) router.back();
             else {
               goingBack(localizePath("/gallery", locale));
-              router.push(last);
+              go(() => router.push(last));
             }
           }}
         />
       }
     >
       {children}
+      {going ? <span data-pending hidden /> : <LinkPending />}
     </Button>
   );
 }

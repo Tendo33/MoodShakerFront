@@ -101,11 +101,12 @@ export function usePrivateDrink(id: string) {
     };
   }, [askServer, id, token, attempt]);
 
+  const picture = drink?.imageUrl ?? null;
   const takePhoto = useCallback(
     async (ask: ImageAsk) => {
       if (!token) return;
       setPhoto("pending");
-      const result = await ensureDrinkImageRequest(id, token, ask);
+      const result = await ensureDrinkImageRequest(id, token, ask, picture);
       // What stands there now stays until the new picture can take its place in one go.
       if (result.ok && result.data.imageUrl) await glassReady(result.data.imageUrl);
       if (!mounted.current) return;
@@ -114,7 +115,7 @@ export function usePrivateDrink(id: string) {
         setPhoto(result.ok ? "idle" : "failed");
       });
     },
-    [id, token],
+    [id, token, picture],
   );
 
   const needsPhoto = drink !== null && !drink.imageUrl;

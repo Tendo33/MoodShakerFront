@@ -10,6 +10,8 @@ import { drinks, photos, type DrinkRow } from "@/lib/db/schema";
 export const PHOTO_HEARTBEAT_MS = 10_000;
 /** One with no beat for this long lost its process. */
 export const PHOTO_STALE_MS = 45_000;
+/** Nobody waits for one this old, and its drink may have got a picture some other way since. */
+const FORGOTTEN_MS = 60 * 60_000;
 /** The first start and one takeover: a picture that takes its process down with it must not be paid for forever. */
 const MAX_STARTS = 2;
 
@@ -40,7 +42,7 @@ export async function hasUnfinishedPhotos(): Promise<boolean> {
 export async function takeOverPhotos(drinkId?: string): Promise<{ row: DrinkRow; lease: string }[]> {
   const db = getDb();
   const lost = and(running, stale, drinkId === undefined ? undefined : eq(photos.drinkId, drinkId));
-  await db.update(photos).set({ status: "failed" }).where(and(lost, gte(photos.starts, MAX_STARTS)));
+  await db.update(photos).set({ status: "failed" }).where(and(lost, or(gte(photos.starts, MAX_STARTS), sql`${photos.heartbeatAt} < now() - make_interval(secs => ${FORGOTTEN_MS / 1000})`)));
   const taken = await db
     .update(photos)
     .set({ lease: sql`gen_random_uuid()::text`, starts: sql`${photos.starts} + 1`, heartbeatAt: sql`now()` })

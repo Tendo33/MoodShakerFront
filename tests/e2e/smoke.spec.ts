@@ -151,6 +151,20 @@ test("a photograph that outlasts its request is waited for, also after a reload,
   }
 });
 
+test("a link to the menu answers at once when the menu takes its time", async ({ page }) => {
+  await page.goto("/cn");
+  const link = page.getByRole("link", { name: "看完整酒单" });
+  await link.scrollIntoViewIfNeeded();
+  await page.waitForLoadState("networkidle");
+  await page.route(/\/cn\/gallery\?.*_rsc=/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1_500));
+    await route.continue();
+  });
+  await link.click();
+  await expect(link).toHaveCSS("opacity", "0.5", { timeout: 1_000 });
+  await expect(page).toHaveURL(/\/cn\/gallery$/);
+});
+
 test("a backup file opens a private drink in a browser that never held it", async ({ page }) => {
   test.skip(!process.env.DATABASE_URL, "needs DATABASE_URL to plant a private drink");
   const sql = postgres(process.env.DATABASE_URL!, { max: 1, prepare: false });

@@ -15,10 +15,12 @@ import { consumeRateLimit } from "@/lib/db/rate-limit";
 import type { DrinkRow } from "@/lib/db/schema";
 import { logger } from "@/lib/log";
 import { Slots } from "@/lib/slots";
-import { assertStorageConfigured, deleteImages, prepareImage, uploadImage } from "@/lib/storage";
+import { assertStorageConfigured, deleteImages, download, prepareImage, uploadImage, type PreparedImage } from "@/lib/storage";
 
-/** Pictures held in memory and worked on at once. The others wait at the provider's end of the connection. */
+/** Pictures worked on at once. The others wait at the provider's end of the connection. */
 const PICTURES_AT_ONCE = 3;
+/** Pictures fetched from an address and held until worked on. Mostly waiting, so a slow host may not hold up the work. */
+const DOWNLOADS_AT_ONCE = 16;
 
 /**
  * Process-local singleflight per drink id. The pour job starts the first
@@ -28,9 +30,11 @@ const PICTURES_AT_ONCE = 3;
 const g = globalThis as unknown as {
   __moodshakerInflightImages?: Map<string, Promise<DrinkView | null>>;
   __moodshakerPictures?: Slots;
+  __moodshakerDownloads?: Slots;
 };
 const inflight = (g.__moodshakerInflightImages ??= new Map());
 const pictures = (g.__moodshakerPictures ??= new Slots(PICTURES_AT_ONCE));
+const downloads = (g.__moodshakerDownloads ??= new Slots(DOWNLOADS_AT_ONCE));
 
 /**
  * Per-IP picture budget. Every picture a visitor causes is charged here: the
@@ -88,6 +92,22 @@ async function keep<T>(write: () => Promise<T>): Promise<T> {
   }
 }
 
+/** Asks for the picture and gets it ready to be stored. */
+async function makePicture(prompt: string): Promise<PreparedImage> {
+  const made = await generateImage(prompt, (read) =>
+    pictures.run(async () => {
+      const source = await read();
+      // Only a picture that came inside the answer is here already.
+      return source.startsWith("data:") ? prepareImage(await download(source)) : { source };
+    }),
+  );
+  if (!("source" in made)) return made;
+  return downloads.run(async () => {
+    const downloaded = await download(made.source);
+    return pictures.run(() => prepareImage(downloaded));
+  });
+}
+
 /** Makes and stores the picture of a photograph this process holds the lease of. */
 async function develop(row: DrinkRow, lease: string, requestId?: string): Promise<DrinkView | null> {
   const log = logger("image", { requestId, drinkId: row.id });
@@ -95,9 +115,7 @@ async function develop(row: DrinkRow, lease: string, requestId?: string): Promis
     beatPhoto(row.id, lease).catch((error: unknown) => log.warn("Photo heartbeat failed", { error }));
   }, PHOTO_HEARTBEAT_MS);
   try {
-    const prepared = await generateImage(buildImagePrompt(row.recipe), (read) =>
-      pictures.run(async () => prepareImage(await read())),
-    );
+    const prepared = await makePicture(buildImagePrompt(row.recipe));
     const stored = await uploadImage(row.id, prepared);
     const finished = await keep(() => finishPhoto(row.id, lease, stored));
     if (!finished) {

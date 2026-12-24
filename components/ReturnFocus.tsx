@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 
 let returning: string | null = null;
 /** For a link that says "back" and has to open the page anew. */
@@ -30,7 +30,8 @@ export function ReturnFocus() {
     };
   }, []);
 
-  useEffect(() => {
+  // With the page itself: a moment later it would undo a "back" pressed as soon as the page shows.
+  useLayoutEffect(() => {
     const href = left.current.get(pathname);
     const back = returning === pathname;
     returning = null;

@@ -75,15 +75,34 @@ const IMAGE_ASK = { first: { ifMissing: true }, retake: {}, watch: { watch: true
 /** Between two questions about a photograph the server is still making. */
 const IMAGE_POLL_MS = 3_000;
 
-async function requestDrinkImage(id: string, editToken: string, ask: ImageAsk) {
-  let result = await callApi<DrinkView>(`/api/drinks/${id}/image`, { editToken, ...IMAGE_ASK[ask] });
-  let dropped = 0;
-  // A lost connection says nothing about the photograph, which goes on without it.
-  while (result.ok ? result.data.photoPending : result.code === "NETWORK" && ++dropped <= 5) {
-    if (result.ok) dropped = 0;
+/** How long a photograph is waited for without one good answer about it: longer than a deploy takes. */
+const IMAGE_PATIENCE_MS = 2 * 60_000;
+/** Answers that say nothing about the photograph: a lost connection, a proxy whose app restarts, a database that is away. */
+const NO_WORD = new Set(["NETWORK", "INTERNAL"]);
+
+/** `had` is the picture the drink has now, to tell a retake that arrived from one that got lost. */
+async function requestDrinkImage(id: string, editToken: string, ask: ImageAsk, had: string | null) {
+  const url = `/api/drinks/${id}/image`;
+  let result = await callApi<DrinkView>(url, { editToken, ...IMAGE_ASK[ask] });
+  /** The server has said that it is on it. */
+  let known = ask === "watch";
+  let heard = Date.now();
+  for (;;) {
+    if (result.ok) {
+      if (!result.data.photoPending) break;
+      known = true;
+      heard = Date.now();
+    } else {
+      // Too many questions is an answer to the first one only; after that it is about the asking.
+      if (!NO_WORD.has(result.code) && !(known && result.code === "RATE_LIMITED")) return result;
+      if (Date.now() - heard > IMAGE_PATIENCE_MS) return result;
+      if (!known && navigator.onLine === false) return result;
+    }
     await new Promise((resolve) => setTimeout(resolve, IMAGE_POLL_MS));
-    result = await callApi<DrinkView>(`/api/drinks/${id}/image`, { editToken, ...IMAGE_ASK.watch });
+    result = await callApi<DrinkView>(url, { editToken, ...IMAGE_ASK.watch });
   }
+  // Nothing is under way and nothing has changed: the request never arrived.
+  if (!known && result.data.imageUrl === had) return { ok: false as const, code: "NETWORK", status: 0 };
   return result;
 }
 
@@ -92,11 +111,12 @@ export function ensureDrinkImageRequest(
   id: string,
   editToken: string,
   ask: ImageAsk,
+  had: string | null,
 ): Promise<{ ok: true; data: DrinkView } | { ok: false; code: string; status: number }> {
   const existing = ask !== "retake" ? inflightImageRequests.get(id) : undefined;
   if (existing) return existing;
 
-  const promise = requestDrinkImage(id, editToken, ask)
+  const promise = requestDrinkImage(id, editToken, ask, had)
     .then((result) => {
       if (result.ok) updateStashedDrink(result.data);
       return result;

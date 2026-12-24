@@ -202,6 +202,8 @@
 
   .display { font-family: var(--font-display); font-weight: 900; font-synthesis: none; }
   .num { font-variant-numeric: tabular-nums; }
+  /* On its way: seen only when the page takes a moment. */
+  a:has([data-pending]) { opacity: 0.5; transition: opacity var(--dur-feedback) 0.1s !important; }
   .underlined { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.3em; }
   .underlined:hover { text-decoration-thickness: 2px; }
   .underlined:active:not(.option) { opacity: 0.7; }

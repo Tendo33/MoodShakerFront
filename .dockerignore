@@ -9,6 +9,7 @@ node_modules
 *.md
 docs
 eval-output
+bench
 tests
 playwright.config.ts
 test-results

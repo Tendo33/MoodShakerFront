@@ -12,7 +12,7 @@ import { LOCALES } from "@/lib/i18n";
 export const MAX_NOTES_LENGTH = 300;
 
 /** Postgres takes neither a zero byte nor half a character, and a pasted note can hold both. */
-const storable = (value: string) => value.replaceAll("\0", "").toWellFormed();
+const storable = (value: string) => value.replace(/\0|\p{Surrogate}/gu, "");
 
 /** What the questionnaire sends. Every field except `notes` is a closed code. */
 export const orderSchema = z.object({

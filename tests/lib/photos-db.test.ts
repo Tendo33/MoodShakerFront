@@ -82,6 +82,14 @@ describe("photographs in the database", { skip: isLocal ? false : "needs a DATAB
     assert.equal(await getPhotoState(id), "failed");
   });
 
+  it("leaves one alone that was forgotten long ago", async () => {
+    const { id } = await drink();
+    await openPhoto(id);
+    await getDb().update(photos).set({ heartbeatAt: sql`now() - interval '2 hours'` }).where(eq(photos.drinkId, id));
+    assert.deepEqual(await takeOverPhotos(id), []);
+    assert.equal(await getPhotoState(id), "failed");
+  });
+
   it("goes with its drink", async () => {
     const { id, token } = await drink();
     const lease = await openPhoto(id);

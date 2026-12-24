@@ -36,7 +36,7 @@ const OPENAI_IMAGE_ATTEMPTS = 3;
 /** Same ceiling as lib/storage.ts. A larger payload is rejected before it is stored. */
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 const MAX_RETRY_DELAY_MS = 10_000;
-/** How long one picture goes on being refused with 429 before it gives up. */
+/** How long one picture waits because of 429s, its turn in our own line not counted, before it gives up. */
 const RATE_LIMIT_PATIENCE_MS = 5 * 60_000;
 /** Pictures asked for at once, as long as the provider keeps up. */
 const MAX_IMAGE_REQUESTS = 200;
@@ -324,7 +324,7 @@ async function requestImage(provider: ImageProviderName, prompt: string): Promis
 
   let failures = 0;
   let refusals = 0;
-  let refusedSince = 0;
+  let refusedFor = 0;
   for (;;) {
     const slot = await imageRequests.take({ first: refusals + failures > 0 });
     let wait: number;
@@ -345,7 +345,6 @@ async function requestImage(provider: ImageProviderName, prompt: string): Promis
         done = true;
         return { response, limit, slot };
       }
-      if (response.status === 429) slot.slower();
       // Reads the answer, which also frees the connection.
       const failure = await readJson(response, "Image generation").then(
         () => new ProviderError("Image generation failed."),
@@ -353,11 +352,12 @@ async function requestImage(provider: ImageProviderName, prompt: string): Promis
       );
       if (!openai) throw failure;
       if (response.status === 429) {
-        refusedSince ||= Date.now();
+        slot.slower(refusals > 0);
         // An empty account is refused with 429 too, and waiting does not fill it.
-        if (failure.message.includes("insufficient_quota") || Date.now() - refusedSince > RATE_LIMIT_PATIENCE_MS) throw failure;
+        if (failure.message.includes("insufficient_quota") || refusedFor > RATE_LIMIT_PATIENCE_MS) throw failure;
         // Spread out, so those refused together do not come back together.
         wait = Math.max(retryDelayMs(response, refusals), 250) * (1 + Math.random() / 2);
+        refusedFor += wait;
         refusals += 1;
       } else if (response.status >= 500) {
         failures += 1;

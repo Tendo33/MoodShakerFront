@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
 import sharp from "sharp";
 import { chat, generateImage, ProviderError } from "@/lib/ai/provider";
-import { StorageError, prepareImage, uploadImage } from "@/lib/storage";
+import { StorageError, download, prepareImage, uploadImage } from "@/lib/storage";
 
-const storeImage = async (id: string, url: string) => uploadImage(id, await prepareImage(url));
+const storeImage = async (id: string, url: string) => uploadImage(id, await prepareImage(await download(url)));
 
 const IMAGE_ENV: Record<string, string | undefined> = {
   IMAGE_PROVIDER: undefined,

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LinkPending } from "@/components/LinkPending";
 import { MoodRoom, type RoomDrink } from "@/components/MoodRoom";
 import { RecentDrinks } from "@/components/RecentDrinks";
 import { ShelfGlass } from "@/components/ShelfGlass";
@@ -47,7 +48,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
         <section aria-labelledby="menu-heading" className="paper px-(--pad) pt-24 pb-16 max-[760px]:pt-16">
           <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
             <h2 id="menu-heading" className="text-page">{dict.home.menuTitle}</h2>
-            <Button variant="link" size="inline" render={<Link href={gallery} />}>{dict.home.viewMenu}</Button>
+            <Button variant="link" size="inline" render={<Link href={gallery} />}>{dict.home.viewMenu}<LinkPending /></Button>
           </div>
           <ul className="shelf shelf-even mt-8">
             {drinks.map((drink) => (

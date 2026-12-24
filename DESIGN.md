@@ -36,7 +36,7 @@ Corners are 4px. Hairlines separate, shadows do not: only what floats (dialogs, 
 
 What a pointer adds to the ground is `hover`, what a finger adds is `press`, and press is always the darker; on a control that is already ink they are `ink-hover` and `ink-press`. All are mixed from field and ink, on every element that changes those two. Chosen is ink with paper text, everywhere.
 
-A control that is working keeps its size, its place and the focus; the spinner stands where the words were. A copy button says "copied" on itself. A place in the header is underlined from the press, not from the arrival. No page stands in for another while it loads: an empty outline held the menu back longer than the menu itself takes.
+A control that is working keeps its size, its place and the focus; the spinner stands where the words were. A copy button says "copied" on itself. A place in the header is underlined from the press, not from the arrival, and any other link to the menu dims while it is on its way (`LinkPending`). No page stands in for another while it loads: an empty outline held the menu back longer than the menu itself takes.
 
 A toast says only what the screen does not show already. What can be taken back is done at once, and the button that did it becomes the undo, in the same place: the eyes and the focus do not move. When a control goes away with its own press, the focus goes to what took its place (`lib/focus.ts`). What cannot (deleting a poured drink) is asked about where it stands. A clock whose step is off the screen shows in the corner (`components/AwayTimer.tsx`).
 

@@ -115,7 +115,8 @@ function decodeDataImage(url: string): Buffer | null {
   return buffer;
 }
 
-async function download(url: string): Promise<Buffer> {
+/** The picture behind an address `generateImage` gave. */
+export async function download(url: string): Promise<Buffer> {
   const inline = decodeDataImage(url);
   if (inline) return inline;
   if (!isAllowedSourceUrl(url)) throw new StorageError("fetch", `Image host not allowed: ${url}`);
@@ -211,9 +212,8 @@ export interface PreparedImage {
   cutout: Buffer;
 }
 
-/** Downloads and transcodes a picture. The heavy half of storing one, in memory and in CPU. */
-export async function prepareImage(sourceUrl: string): Promise<PreparedImage> {
-  const downloaded = await download(sourceUrl);
+/** Transcodes a picture. The heavy half of storing one, in memory and in CPU. */
+export async function prepareImage(downloaded: Buffer): Promise<PreparedImage> {
   try {
     const { data, width, height } = await whitenBackgroundRaw(downloaded);
     const raw = { raw: { width, height, channels: 3 as const } };

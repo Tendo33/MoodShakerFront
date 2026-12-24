@@ -20,11 +20,12 @@ const nextConfig = {
   allowedDevOrigins: ["127.0.0.1", "localhost"],
   images: {
     // Next multiplies this by 0.625 for AVIF.
-    qualities: [100],
+    // 90 is what pages opened before 3.10 ask for; without it they lose their pictures to a deploy. Remove it in the release after.
+    qualities: [90, 100],
     // AVIF is less than half of the WebP, most of which is the cut-out's transparency.
     formats: ["image/avif", "image/webp"],
-    // A picture that changes gets a new address, so what was made once stays good. The default makes it again after four hours.
-    minimumCacheTTL: 31 * 24 * 60 * 60,
+    // A day, for the default's four hours. Photographs never change under one address, but `seeds:build cutouts` writes cut-outs anew under theirs.
+    minimumCacheTTL: 24 * 60 * 60,
     // Development only: proxies with fake-IP DNS (Clash, Surge) resolve the
     // bucket's domain into 198.18.0.0/15, which the optimizer's SSRF guard
     // rejects. Production keeps the guard.

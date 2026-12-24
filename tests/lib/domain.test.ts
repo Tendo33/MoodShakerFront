@@ -43,7 +43,7 @@ describe("order", () => {
   });
 
   it("drops what Postgres cannot store from the note, and keeps the rest", () => {
-    assert.equal(orderSchema.parse({ ...valid, notes: " less\u0000 sweet \ud800" }).notes, "less sweet \ufffd");
+    assert.equal(orderSchema.parse({ ...valid, notes: " less\u0000 sweet \ud800" }).notes, "less sweet");
   });
 
   it("deduplicates repeated spirits in the order", () => {

@@ -8,6 +8,7 @@ import { Diary } from "@/components/Diary";
 import { Glass } from "@/components/Glass";
 import { GlassDiagram } from "@/components/GlassDiagram";
 import { Ingredients } from "@/components/Ingredients";
+import { LinkPending } from "@/components/LinkPending";
 import { Method } from "@/components/Method";
 import { PantryStatus } from "@/components/PantryStatus";
 import { Button } from "@/components/ui/button";
@@ -113,7 +114,7 @@ export function RecipeSheet({
         )}
         <p className="mt-6 max-[760px]:mt-4 max-[760px]:leading-11">
           {tags.map(({ href, label }, index) => (
-            <span key={href}>{index > 0 && comma}<Link className="underlined in-line max-[760px]:py-2.5" href={`${gallery}?${href}`}>{label}</Link></span>
+            <span key={href}>{index > 0 && comma}<Link className="underlined in-line max-[760px]:py-2.5" href={`${gallery}?${href}`}>{label}<LinkPending /></Link></span>
           ))}
         </p>
         <p className="mt-1 max-[760px]:mt-0">

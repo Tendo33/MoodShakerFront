@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
-import { afterEach, beforeEach, describe, it } from "node:test";
+import { afterEach, beforeEach, describe, it, mock } from "node:test";
 import sharp from "sharp";
 import { generateImage, ProviderError } from "@/lib/ai/provider";
-import { prepareImage, uploadImage } from "@/lib/storage";
+import { Slots } from "@/lib/slots";
+import { download, prepareImage, uploadImage } from "@/lib/storage";
 
-const storeImage = async (id: string, url: string) => uploadImage(id, await prepareImage(url));
+const storeImage = async (id: string, url: string) => uploadImage(id, await prepareImage(await download(url)));
 
 const ENV: Record<string, string> = {
   IMAGE_PROVIDER: "openai",
@@ -40,6 +41,24 @@ async function drinkDataUrl() {
 }
 
 describe("when the image provider limits how many run at once", () => {
+  // First: the limit it is about is shared by the whole file.
+  it("one refusal on a quiet site does not hold up the pictures that follow", { timeout: 10_000 }, async () => {
+    let calls = 0;
+    let now = 0;
+    let peak = 0;
+    globalThis.fetch = (async () => {
+      calls += 1;
+      if (calls === 1) return json(429, { error: "busy" }, { "retry-after": "0" });
+      peak = Math.max(peak, (now += 1));
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      now -= 1;
+      return json(200, { data: [{ url: "https://images.example.test/out.png" }] });
+    }) as typeof fetch;
+    await generateImage("a drink");
+    await Promise.all(Array.from({ length: 12 }, () => generateImage("a drink")));
+    assert.equal(peak, 12);
+  });
+
   it("finishes every picture by asking for fewer at a time", { timeout: 60_000 }, async () => {
     let now = 0;
     globalThis.fetch = (async () => {
@@ -54,6 +73,23 @@ describe("when the image provider limits how many run at once", () => {
 
     const results = await Promise.allSettled(Array.from({ length: 32 }, () => generateImage("a drink")));
     assert.equal(results.filter((r) => r.status === "fulfilled").length, 32);
+  });
+
+  it("settles on a provider that takes only one at a time, without asking it over and over", { timeout: 60_000 }, async () => {
+    let now = 0;
+    let refused = 0;
+    globalThis.fetch = (async () => {
+      if (now >= 1) {
+        refused += 1;
+        return json(429, { error: "busy" }, { "retry-after": "0" });
+      }
+      now += 1;
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      now -= 1;
+      return json(200, { data: [{ url: "https://images.example.test/out.png" }] });
+    }) as typeof fetch;
+    await Promise.all(Array.from({ length: 12 }, () => generateImage("a drink")));
+    assert.ok(refused <= 24, `${refused} refusals for 12 pictures`);
   });
 
   it("gives up at once when the account has no quota left", async () => {
@@ -91,5 +127,33 @@ describe("when storage stops answering", () => {
     await assert.rejects(storeImage("refused-test", await drinkDataUrl()), /upload failed: 403/);
     await new Promise((resolve) => setTimeout(resolve, 300));
     assert.equal(puts, 3, "one for each file");
+  });
+});
+
+describe("Slots", () => {
+  const busy = async (slots: Slots, count: number) => Promise.all(Array.from({ length: count }, () => slots.take()));
+  /** How many get in without waiting. */
+  const room = async (slots: Slots, tries: number) => {
+    let inside = 0;
+    for (let i = 0; i < tries; i += 1) void slots.take().then(() => (inside += 1));
+    await new Promise((resolve) => setImmediate(resolve));
+    return inside;
+  };
+
+  it("goes down when many are refused, and comes back when the refusals stop", async () => {
+    mock.timers.enable({ apis: ["Date"] });
+    try {
+      const slots = new Slots(100);
+      for (let round = 0; round < 8; round += 1) {
+        const taken = await busy(slots, round === 0 ? 30 : 4);
+        for (const slot of taken) slot.slower();
+        for (const slot of taken) slot.release();
+      }
+      mock.timers.tick(60_000);
+      const held = await room(slots, 100);
+      assert.ok(held >= 40, `${held} at once a minute later`);
+    } finally {
+      mock.timers.reset();
+    }
   });
 });
