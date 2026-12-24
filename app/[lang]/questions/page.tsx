@@ -1,7 +1,7 @@
 import { OrderForm } from "@/components/OrderForm";
 import { getPublishedDrink, listPublishedDrinks } from "@/lib/db/drinks";
 import { format, getDictionary } from "@/lib/dictionaries";
-import { localize } from "@/lib/domain/recipe";
+import { localize } from "@/lib/domain/recipe-view";
 import {
   isMood,
   STOCKABLE_SPIRITS,

@@ -7,7 +7,7 @@ import { CopyButton } from "@/components/CopyButton";
 import { Segment } from "@/components/Segment";
 import { Button } from "@/components/ui/button";
 import { format, type Dictionary } from "@/lib/dictionaries";
-import type { RecipeView } from "@/lib/domain/recipe";
+import type { RecipeView } from "@/lib/domain/recipe-view";
 import { estimatePourVolume, formatMeasure, MEASURE_KEYS, parseNumericAmount, SERVING_OPTIONS, type Measure } from "@/lib/measures";
 import { useVisitState } from "@/lib/visit-state";
 import { useWakeLock, useWakeLockSupported } from "@/lib/wake-lock";

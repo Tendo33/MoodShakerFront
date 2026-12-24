@@ -5,11 +5,19 @@ All notable changes to MoodShaker are documented in this file.
 ## [Unreleased]
 
 ### Added
+- A photograph in progress is kept in the database (`photos`, one additive migration): after a restart the next process finishes it, and the page goes on waiting for it. The image route answers within 25 seconds and can be asked again with `watch: true` at no cost.
 - **Undo** after removing a saved drink, clearing the shelf, resetting the order or logging a drink as made, right where it was done.
 - A search that finds nothing still offers the ways into the menu.
 - `/[lang]/specimens`, in development only: every element in every state. `tests/lib/style-tokens.test.ts` fails on colours, letter sizes and pixel spacing written outside `globals.css`.
 
 ### Changed
+- When the image provider answers 429, fewer pictures are asked for at once and the rest wait their turn, up to five minutes. Before, they failed after two retries.
+- At most three photographs are processed in memory at a time, and cutting one out takes about half the time.
+- The home page's Chinese headings come from one 15 KB font; the full Chinese fonts load after the page works. Glasses are sent as AVIF, and a large glass is fetched once and reused from page to page.
+- The menu opens without an empty outline first (`gallery/loading.tsx` is gone), and its place in the header is underlined from the press.
+- Pages load 14 to 27 KB less script: the animation library comes only where something moves, and the browser gets the small build of zod.
+- The container starts Node with a 4 MB young heap, which keeps some 80 MB less memory after a visit to every page.
+- A new photograph takes the drawn glass's place only once it can be painted.
 - Every control answers the pointer, the finger and the keyboard the same way, and keeps its size and the focus while it loads.
 - One scale of type, one icon line, one kind of list row and one kind of recipe step, where there were several.
 - Copy buttons say "Copied" on themselves; toasts that repeated the screen are gone.
@@ -33,6 +41,9 @@ All notable changes to MoodShaker are documented in this file.
 - The search stays where it is while results come and go. A half ounce is written ½, not 1/2.
 
 ### Fixed
+- A note with a zero byte or half a character, and a drink id no drink can have, no longer answer 500.
+- A photograph finished while the database is away for a few seconds is kept.
+- An upload to R2 that hung kept its photograph, and every retry of it, waiting for good. It now times out and is sent again.
 - Sending a failed drink again sends that drink's order even while another order waits for an answer, until the page is reloaded; the order form opened again shows the order that is waiting.
 - Publishing a drink keeps the servings, ticks and timers it was open with.
 - Turning the timer sound off lasts for the visit.

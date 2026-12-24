@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { Search, Wine } from "lucide-react";
 import { openSearch } from "@/components/SearchPalette";
@@ -18,6 +18,12 @@ export function OrderLink({ href, className, children }: { href: string; classNa
   return <Button size="sm" className={cn("px-5", className)} render={<Link href={href} />}>{children}</Button>;
 }
 
+/** A place in the header. It is underlined from the press on, not only once the page is in. */
+function Place({ children }: { children: React.ReactNode }) {
+  const { pending } = useLinkStatus();
+  return <span className={cn("underline-offset-[0.45em] group-aria-[current=page]:underline group-aria-[current=page]:decoration-2", pending && "underline decoration-2")}>{children}</span>;
+}
+
 /** The header's own links. Everything fits on one line down to 320px. */
 export function SiteNav({ locale, dict }: { locale: Locale; dict: Pick<Dictionary, "nav" | "bar"> }) {
   const pathname = usePathname();
@@ -33,7 +39,7 @@ export function SiteNav({ locale, dict }: { locale: Locale; dict: Pick<Dictionar
 
   return (
     <nav className="-me-3 flex items-center max-[760px]:-me-2">
-      <Link href={menu} aria-current={pathname === menu ? "page" : undefined} className={`${ITEM} underline-offset-[0.45em] aria-[current=page]:font-semibold aria-[current=page]:underline aria-[current=page]:decoration-2`}>{dict.nav.menu}</Link>
+      <Link href={menu} aria-current={pathname === menu ? "page" : undefined} className={`group ${ITEM} aria-[current=page]:font-semibold`}><Place>{dict.nav.menu}</Place></Link>
       <button
         type="button"
         aria-label={kept > 0 ? `${dict.bar.button} (${kept})` : dict.bar.button}

@@ -1,7 +1,7 @@
 import { Fragment } from "react";
 import { StepTimer } from "@/components/StepTimer";
 import type { Dictionary } from "@/lib/dictionaries";
-import type { RecipeView } from "@/lib/domain/recipe";
+import type { RecipeView } from "@/lib/domain/recipe-view";
 import { mentionedIngredients } from "@/lib/domain/steps";
 import { extractSeconds, type Countdowns } from "@/lib/timers";
 import { phrases } from "@/lib/phrases";

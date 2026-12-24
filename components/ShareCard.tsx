@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogDescription, DialogFooter, DialogPopup, DialogTitle } from "@/components/ui/dialog";
 import { toastManager } from "@/components/ui/toast";
 import type { Dictionary } from "@/lib/dictionaries";
-import type { RecipeView } from "@/lib/domain/recipe";
+import type { RecipeView } from "@/lib/domain/recipe-view";
 import type { Mood } from "@/lib/domain/vocabulary";
 
 /** Draws the drink as a card to keep or send, shown before it is saved. */

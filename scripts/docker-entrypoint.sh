@@ -17,4 +17,6 @@ done
 node ./dist-scripts/seed.cjs
 # Docker sets HOSTNAME to the container ID at runtime; bind 0.0.0.0 explicitly
 # so both container port publishing and localhost healthcheck succeed.
-HOSTNAME=0.0.0.0 exec node ./server.js
+# The young heap is kept to 4 MB: Node lets it grow to several times that and then
+# hardly gives it back. After a visit to every page that is some 80 MB less.
+HOSTNAME=0.0.0.0 exec node --max-semi-space-size=4 ./server.js

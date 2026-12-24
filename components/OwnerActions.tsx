@@ -9,7 +9,7 @@ import { toastManager } from "@/components/ui/toast";
 import { callApi } from "@/lib/client";
 import type { DrinkView } from "@/lib/db/drinks";
 import type { Dictionary } from "@/lib/dictionaries";
-import type { RecipeView } from "@/lib/domain/recipe";
+import type { RecipeView } from "@/lib/domain/recipe-view";
 import { localizePath, type Locale } from "@/lib/i18n";
 
 /** What the guest who poured a drink can do with it: a card, the public menu, another photograph. */

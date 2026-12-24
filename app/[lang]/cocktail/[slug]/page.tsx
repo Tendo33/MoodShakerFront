@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { findSimilarPublishedDrinks, getPublishedDrink } from "@/lib/db/drinks";
 import { format, getDictionary } from "@/lib/dictionaries";
 import { closestStrongGlass } from "@/lib/domain/order";
-import { localize } from "@/lib/domain/recipe";
+import { localize } from "@/lib/domain/recipe-view";
 import { drinkLine } from "@/lib/drink-line";
 import { isLocale, localizePath, type Locale } from "@/lib/i18n";
 import { pageMetadata, recipeJsonLd, serializeJsonLd } from "@/lib/seo";

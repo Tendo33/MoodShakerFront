@@ -1,8 +1,8 @@
 "use client";
 
-import { cutoutUrl } from "@/lib/cutout";
+import { cutoutUrl, fullSizeUrl } from "@/lib/cutout";
 import type { Dictionary } from "@/lib/dictionaries";
-import type { RecipeView } from "@/lib/domain/recipe";
+import type { RecipeView } from "@/lib/domain/recipe-view";
 import type { Mood } from "@/lib/domain/vocabulary";
 import { DARK as INK, DEFAULT_MOOD, PAPER, ROOMS } from "@/lib/moods";
 
@@ -69,7 +69,7 @@ function loadImage(src: string): Promise<HTMLImageElement | null> {
     image.onload = () => resolve(image);
     image.onerror = () => resolve(null);
     // Through the optimizer, so it is same-origin and the canvas can be exported.
-    image.src = `/_next/image?url=${encodeURIComponent(src)}&w=1080&q=90`;
+    image.src = fullSizeUrl(src);
   });
 }
 

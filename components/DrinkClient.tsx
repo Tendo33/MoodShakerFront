@@ -13,7 +13,7 @@ import { usePrivateDrink } from "@/components/usePrivateDrink";
 import { parseLastOrder, readLastOrderRaw } from "@/lib/client";
 import type { Dictionary } from "@/lib/dictionaries";
 import { EMPTY_PARTIAL } from "@/lib/domain/partial";
-import { localize } from "@/lib/domain/recipe";
+import { localize } from "@/lib/domain/recipe-view";
 import { localizePath, type Locale } from "@/lib/i18n";
 import { settlePour, startLivePour } from "@/lib/live-pour";
 
@@ -87,10 +87,10 @@ export function DrinkClient({
               ) : photo === "failed" ? (
                 <>
                   <p role="alert">{t.imageFailed}</p>
-                  <Button variant="link" size="inline" onClick={() => void takePhoto(true)}>{t.retryImage}</Button>
+                  <Button variant="link" size="inline" onClick={() => void takePhoto("retake")}>{t.retryImage}</Button>
                 </>
               ) : (
-                <Button variant="link" size="inline" onClick={() => void takePhoto(true)}>{t.takePhoto}</Button>
+                <Button variant="link" size="inline" onClick={() => void takePhoto("retake")}>{t.takePhoto}</Button>
               )}
             </div>
           )}
@@ -102,7 +102,7 @@ export function DrinkClient({
               locale={locale}
               dict={dict}
               photographing={photo === "pending"}
-              onRetake={() => void takePhoto(true)}
+              onRetake={() => void takePhoto("retake")}
               onChange={replaceDrink}
             />
           }

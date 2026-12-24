@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { orderSchema } from "@/lib/domain/order";
-import { localize, recipeSchema } from "@/lib/domain/recipe";
+import { recipeSchema } from "@/lib/domain/recipe";
+import { localize } from "@/lib/domain/recipe-view";
 import { buildSlug } from "@/lib/domain/slug";
 import { cn } from "@/lib/dictionaries/cn";
 import { en } from "@/lib/dictionaries/en";
@@ -39,6 +40,10 @@ describe("order", () => {
     assert.equal(orderSchema.safeParse({ ...valid, mood: "angry" }).success, false);
     assert.equal(orderSchema.safeParse({ ...valid, spirits: ["absinthe"] }).success, false);
     assert.equal(orderSchema.safeParse({ ...valid, notes: "x".repeat(301) }).success, false);
+  });
+
+  it("drops what Postgres cannot store from the note, and keeps the rest", () => {
+    assert.equal(orderSchema.parse({ ...valid, notes: " less\u0000 sweet \ud800" }).notes, "less sweet \ufffd");
   });
 
   it("deduplicates repeated spirits in the order", () => {

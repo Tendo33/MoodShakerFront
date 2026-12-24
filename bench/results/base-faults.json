@@ -1,0 +1,166 @@
+{
+ "app": "/tmp/ms-bench/base",
+ "rows": [
+  {
+   "name": "fault provider-503-30%",
+   "total": 100,
+   "conc": 8,
+   "ok": 96,
+   "successPct": 96,
+   "codes": {
+    "200": 96,
+    "502": 4
+   },
+   "wallS": 15.97,
+   "perSec": 6.01,
+   "p50": 623,
+   "p95": 3829.9,
+   "p99": 3972.4,
+   "healthP50": 1.3,
+   "healthP99": 170.6,
+   "lagMaxMs": 171,
+   "idleMB": 127,
+   "peakMB": 426,
+   "settledMB": 379,
+   "healthFailed": 0,
+   "serverAlive": true,
+   "exit": null,
+   "cpuMsPerImage": 291,
+   "upstream": {
+    "image": 143,
+    "imageNow": 0,
+    "imagePeak": 8,
+    "image429": 0,
+    "image5xx": 47,
+    "put": 288,
+    "put5xx": 0,
+    "del": 0,
+    "chat": 0,
+    "objects": 288
+   },
+   "logSample": [
+    "{\"time\":\"2026-12-24T04:12:50.710Z\",\"level\":\"error\",\"scope\":\"image\",\"message\":\"Image failed\",\"requestId\":\"05a72cc65f3f4062\",\"error\":{\"name\":\"ProviderError\",\"message\":\"Image generation failed (503): {\\\"error\\\":\\\"down\\\"}\",\"stack\":\"ProviderError: Image generation failed (503): {\\\"error\\\":\\\"down\\\"}\\n    at r (/private/tmp/ms-bench/base/.next/standalone/.next/server/chunks/lib_1yufbeyq_-hjh._.js:82:3942",
+    "{\"time\":\"2026-12-24T04:12:55.090Z\",\"level\":\"error\",\"scope\":\"image\",\"message\":\"Image failed\",\"requestId\":\"f22b52bab9cb410d\",\"error\":{\"name\":\"ProviderError\",\"message\":\"Image generation failed (503): {\\\"error\\\":\\\"down\\\"}\",\"stack\":\"ProviderError: Image generation failed (503): {\\\"error\\\":\\\"down\\\"}\\n    at r (/private/tmp/ms-bench/base/.next/standalone/.next/server/chunks/lib_1yufbeyq_-hjh._.js:82:3942"
+   ]
+  },
+  {
+   "name": "fault r2-503-20%",
+   "total": 100,
+   "conc": 8,
+   "ok": 100,
+   "successPct": 100,
+   "codes": {
+    "200": 100
+   },
+   "wallS": 12.1,
+   "perSec": 8.27,
+   "p50": 935.4,
+   "p95": 1136.5,
+   "p99": 1186.2,
+   "healthP50": 1.2,
+   "healthP99": 429.8,
+   "lagMaxMs": 219,
+   "idleMB": 127,
+   "peakMB": 462,
+   "settledMB": 402,
+   "healthFailed": 0,
+   "serverAlive": true,
+   "exit": null,
+   "cpuMsPerImage": 296,
+   "upstream": {
+    "image": 100,
+    "imageNow": 0,
+    "imagePeak": 8,
+    "image429": 0,
+    "image5xx": 0,
+    "put": 391,
+    "put5xx": 91,
+    "del": 0,
+    "chat": 0,
+    "objects": 300
+   },
+   "logSample": []
+  },
+  {
+   "name": "fault provider-cap-4",
+   "total": 64,
+   "conc": 32,
+   "ok": 20,
+   "successPct": 31.3,
+   "codes": {
+    "200": 20,
+    "502": 44
+   },
+   "wallS": 7.64,
+   "perSec": 2.62,
+   "p50": 3039.7,
+   "p95": 4405.9,
+   "p99": 4476.2,
+   "healthP50": 2.7,
+   "healthP99": 253.4,
+   "lagMaxMs": 118,
+   "idleMB": 127,
+   "peakMB": 450,
+   "settledMB": 450,
+   "healthFailed": 0,
+   "serverAlive": true,
+   "exit": null,
+   "cpuMsPerImage": 106,
+   "upstream": {
+    "image": 172,
+    "imageNow": 0,
+    "imagePeak": 5,
+    "image429": 152,
+    "image5xx": 0,
+    "put": 60,
+    "put5xx": 0,
+    "del": 0,
+    "chat": 0,
+    "objects": 60
+   },
+   "logSample": [
+    "{\"time\":\"2026-12-24T04:13:28.508Z\",\"level\":\"error\",\"scope\":\"image\",\"message\":\"Image failed\",\"requestId\":\"0553b6ab63e84b62\",\"error\":{\"name\":\"ProviderError\",\"message\":\"Image generation failed (429): {\\\"error\\\":\\\"busy\\\"}\",\"stack\":\"ProviderError: Image generation failed (429): {\\\"error\\\":\\\"busy\\\"}\\n    at r (/private/tmp/ms-bench/base/.next/standalone/.next/server/chunks/lib_1yufbeyq_-hjh._.js:82:3942",
+    "{\"time\":\"2026-12-24T04:13:28.509Z\",\"level\":\"error\",\"scope\":\"image\",\"message\":\"Image failed\",\"requestId\":\"317e9f01bf3c43ce\",\"error\":{\"name\":\"ProviderError\",\"message\":\"Image generation failed (429): {\\\"error\\\":\\\"busy\\\"}\",\"stack\":\"ProviderError: Image generation failed (429): {\\\"error\\\":\\\"busy\\\"}\\n    at r (/private/tmp/ms-bench/base/.next/standalone/.next/server/chunks/lib_1yufbeyq_-hjh._.js:82:3942"
+   ]
+  },
+  {
+   "name": "fault r2-hang-5%",
+   "total": 60,
+   "conc": 8,
+   "ok": 54,
+   "successPct": 90,
+   "codes": {
+    "200": 54,
+    "TimeoutError": 6
+   },
+   "wallS": 51.61,
+   "perSec": 1.05,
+   "p50": 824.3,
+   "p95": 45000.5,
+   "p99": 45000.7,
+   "healthP50": 0.9,
+   "healthP99": 61,
+   "lagMaxMs": 420,
+   "idleMB": 127,
+   "peakMB": 490,
+   "settledMB": 360,
+   "healthFailed": 0,
+   "serverAlive": true,
+   "exit": null,
+   "cpuMsPerImage": 340,
+   "upstream": {
+    "image": 60,
+    "imageNow": 0,
+    "imagePeak": 8,
+    "image429": 0,
+    "image5xx": 0,
+    "put": 180,
+    "put5xx": 0,
+    "del": 0,
+    "chat": 0,
+    "objects": 174
+   },
+   "logSample": []
+  }
+ ]
+}

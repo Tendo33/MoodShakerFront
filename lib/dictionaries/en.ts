@@ -23,7 +23,6 @@ export const en: Dictionary = {
   home: {
     title: "What's the mood tonight?",
     moods: "Tonight's mood",
-    pictured: "Pictured: {name}",
     cta: "Make a drink",
     menuTitle: "The menu",
     viewMenu: "See the whole menu",
@@ -35,7 +34,6 @@ export const en: Dictionary = {
   },
   questions: {
     title: "What are you drinking?",
-    ready: "The usual options are selected. Order now or change them.",
     carried: "Filled in from your last order.",
     remix: "A new drink inspired by {name}.",
     remixStarter: "Inspired by {name}, with a twist",
@@ -182,7 +180,7 @@ export const en: Dictionary = {
     missingBody: "Private recipes open only in the browser that poured them. On another device, or after clearing browsing data, import a backup you exported earlier.",
     loadFailedTitle: "Couldn't open this drink",
     loadFailedBody: "The connection may have dropped. The recipe is still there, so try again.",
-    imagePending: "The photo is being taken and will appear here",
+    imagePending: "Taking the photo",
     imageFailed: "The photo didn't come out.",
     retryImage: "Take another",
     takePhoto: "Photograph it",

@@ -1,7 +1,8 @@
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, Gloock, Noto_Sans_SC, Noto_Serif_SC } from "next/font/google";
+import { Bricolage_Grotesque, Gloock } from "next/font/google";
+import localFont from "next/font/local";
 import { headers } from "next/headers";
-import { MotionRoot } from "@/components/MotionRoot";
+import { ChineseFonts } from "@/components/ChineseFonts";
 import { ToastProvider } from "@/components/ui/toast";
 import { DEFAULT_LOCALE, HTML_LANG, isLocale } from "@/lib/i18n";
 import { PAPER } from "@/lib/moods";
@@ -12,20 +13,14 @@ const gloock = Gloock({ subsets: ["latin"], weight: "400", variable: "--font-glo
 
 const bricolage = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-bricolage", display: "swap" });
 
-/** Headlines in Chinese. One weight, because every heading uses the same one. */
-const notoSerifSC = Noto_Serif_SC({
+/** The site's own Chinese headings, and no other character: see lib/headline-glyphs.ts. */
+const headlineSC = localFont({
+  src: "./fonts/headline-sc.woff2",
   weight: "900",
   preload: false,
-  variable: "--font-noto-serif-sc",
+  variable: "--font-headline-sc",
   display: "swap",
-});
-
-/** For systems without PingFang or YaHei. */
-const notoSansSC = Noto_Sans_SC({
-  weight: ["400", "600"],
-  preload: false,
-  variable: "--font-noto-sans-sc",
-  display: "swap",
+  adjustFontFallback: false,
 });
 
 export const metadata: Metadata = {
@@ -48,12 +43,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html
       lang={HTML_LANG[isLocale(locale) ? locale : DEFAULT_LOCALE]}
       data-scroll-behavior="smooth"
-      className={`${gloock.variable} ${bricolage.variable} ${notoSerifSC.variable} ${notoSansSC.variable}`}
+      className={`${gloock.variable} ${bricolage.variable} ${headlineSC.variable}`}
     >
       <body>
-        <MotionRoot>
-          <ToastProvider position="bottom-right">{children}</ToastProvider>
-        </MotionRoot>
+        <ChineseFonts />
+        <ToastProvider position="bottom-right">{children}</ToastProvider>
       </body>
     </html>
   );

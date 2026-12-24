@@ -5,6 +5,9 @@ import type { DrinkRow } from "@/lib/db/schema";
 import { accessSchema, type Access } from "@/lib/domain/order";
 import { createRequestId, fail, isSameOrigin, readJson } from "@/lib/http";
 
+/** Every id there is or was. Postgres refuses to even look up some others. */
+const DRINK_ID = /^[a-z0-9-]{1,64}$/;
+
 /**
  * Shared front half of every route that acts on a private drink: same-origin
  * check, edit token from the body, ownership. An unknown id and a wrong token
@@ -33,6 +36,7 @@ export async function authorizeDrink(
   }
 
   const { id } = await params;
+  if (!DRINK_ID.test(id)) return { ok: false, response: fail("NOT_FOUND", 404, requestId) };
   const row = await getOwnedDrink(id, parsed.data.editToken);
   if (!row) {
     const answer = await options.onMissing?.(id, parsed.data.editToken, requestId);

@@ -101,7 +101,7 @@
   --radius-full: 999px;
 
   --font-sans: var(--font-bricolage, system-ui), "PingFang SC", "Microsoft YaHei", var(--font-noto-sans-sc, sans-serif), sans-serif;
-  --font-display: var(--font-gloock, Georgia), var(--font-noto-serif-sc, "Songti SC"), "Songti SC", serif;
+  --font-display: var(--font-gloock, Georgia), var(--font-headline-sc, "Songti SC"), var(--font-noto-serif-sc, "Songti SC"), "Songti SC", serif;
 
   /* Only what floats has one. */
   --shadow-*: initial;

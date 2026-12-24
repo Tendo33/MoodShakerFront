@@ -160,7 +160,7 @@ export type IngredientBearingDrink = {
  * - `DrinkSummary` (`ingredients: { name: string }[]`)
  * - `DrinkRow` (`recipe.ingredients: { name: { cn, en } }[]`)
  */
-export function extractIngredientNames(drink: IngredientBearingDrink): string[] {
+function extractIngredientNames(drink: IngredientBearingDrink): string[] {
   const names: string[] = [];
   if (Array.isArray(drink.ingredients)) {
     for (const item of drink.ingredients) {

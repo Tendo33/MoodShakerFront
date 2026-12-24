@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { DrinkRow } from "@/lib/db/schema";
-import { localize } from "@/lib/domain/recipe";
+import { localize } from "@/lib/domain/recipe-view";
 import type { Mood } from "@/lib/domain/vocabulary";
 import { listPublishedDrinks } from "@/lib/db/drinks";
 import { localizePath, type Locale } from "@/lib/i18n";

@@ -16,6 +16,7 @@
     "db:init": "pnpm db:migrate && pnpm db:seed",
     "eval:recipes": "node --conditions=react-server --env-file=.env --env-file=.env.local --import tsx scripts/eval-recipes.ts",
     "seeds:build": "node --conditions=react-server --env-file=.env --env-file=.env.local --import tsx scripts/build-seeds.ts",
+    "font:headlines": "tsx scripts/build-headline-font.ts",
     "cutouts:backfill": "node --conditions=react-server --env-file=.env --env-file=.env.local --import tsx scripts/backfill-cutouts.ts"
   },
   "dependencies": {

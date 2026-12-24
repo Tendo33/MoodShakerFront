@@ -157,6 +157,8 @@ flowchart LR
 
 ### API 接口一览
 
+生图请求最多等 25 秒：到时照片还没好，返回 200 并带 `photoPending: true`，之后以 `watch: true` 再问即可，不会重复生成或计费。进行中的照片记在 `photos` 表里，服务重启后由新进程接着做完。
+
 除 `POST /api/drinks` 可协商为 SSE 外，所有酒相关接口均收发 JSON。读取私有酒、生成图片与上架/撤下均需在请求体中携带 `editToken`；错误响应统一格式为 `{ error: { code, requestId } }`（常见错误码：`IMAGE_REQUIRED`、`RATE_LIMITED`、`INTERNAL`）。
 
 | Method | Path | 用途 |
@@ -198,7 +200,7 @@ IMAGE_API_KEY=""
 IMAGE_MODEL="gpt-image-2.6"
 ```
 
-在 `openai` 模式下，请求体包含 `model`、`prompt`、`size`（`1024x1024`）、`quality`（`high`）与 `n`（`1`）。客户端超时等待 120 秒，遇到 429 或 5xx 重试两次（超时不重试）。无论返回 `b64_json` 还是临时 URL，都会经相同路径转 WebP 并存入 R2；下载外链仅允许 `IMAGE_API_URL` 同源主机、内置硅基流动主机或 `IMAGE_FETCH_HOST_ALLOWLIST` 中的主机。
+在 `openai` 模式下，请求体包含 `model`、`prompt`、`size`（`1024x1024`）、`quality`（`high`）与 `n`（`1`）。客户端超时等待 120 秒（超时不重试）；5xx 或断线最多共试三次；遇到 429 会降低同时请求数并排队重试，最长五分钟，账户额度用尽（`insufficient_quota`）则立即失败。无论返回 `b64_json` 还是临时 URL，都会经相同路径转 WebP 并存入 R2；下载外链仅允许 `IMAGE_API_URL` 同源主机、内置硅基流动主机或 `IMAGE_FETCH_HOST_ALLOWLIST` 中的主机。
 
 </details>
 
@@ -223,6 +225,7 @@ pnpm build         # 生产构建
 | `pnpm seeds:build [n …]` | 重新生成示例酒单配方与照片，写入 `scripts/seed-data.ts` 与 `public/drinks/`（产生模型费用） |
 | `pnpm seeds:build cutouts` | 不调用模型，从已有照片重新抠图，原图不变 |
 | `pnpm cutouts:backfill` | 列出 R2 中缺少抠图的旧照片；加 `--write` 才会抠图并上传到 `R2_BUCKET`，原图不变 |
+| `pnpm font:headlines` | 按中文词典里的标题重新生成标题字体子集；改了中文标题后运行（会访问 Google Fonts） |
 | `pnpm db:generate` | 根据 Drizzle schema 在 `drizzle/` 生成版本化 SQL 迁移 |
 | `pnpm db:init` | 依次执行 `pnpm db:migrate` 与 `pnpm db:seed` |
 

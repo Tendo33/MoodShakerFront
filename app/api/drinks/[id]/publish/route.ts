@@ -6,16 +6,19 @@ import { logger } from "@/lib/log";
 
 type Context = { params: Promise<{ id: string }> };
 
+/** What both directions check first. The limit comes before the token, so guessing one does not reach the drinks. */
+async function admit(request: Request, params: Context["params"], requestId: string): ReturnType<typeof authorizeDrink> {
+  if (!isSameOrigin(request)) return { ok: false, response: fail("FORBIDDEN_ORIGIN", 403, requestId) };
+  const gate = await consumeRateLimit(`publish-auth:${getClientIp(request)}`, 60, 60_000);
+  if (!gate.allowed) return { ok: false, response: fail("RATE_LIMITED", 429, requestId, rateLimitHeaders(gate)) };
+  return authorizeDrink(request, params);
+}
+
 /** Puts a private drink on the public menu. Limited per IP: the cost is public rows, not compute. */
 export async function POST(request: Request, { params }: Context) {
   let requestId = createRequestId();
   try {
-    if (!isSameOrigin(request)) return fail("FORBIDDEN_ORIGIN", 403, requestId);
-
-    const authGate = await consumeRateLimit(`publish-auth:${getClientIp(request)}`, 60, 60_000);
-    if (!authGate.allowed) return fail("RATE_LIMITED", 429, requestId, rateLimitHeaders(authGate));
-
-    const auth = await authorizeDrink(request, params);
+    const auth = await admit(request, params, requestId);
     if (!auth.ok) return auth.response;
     requestId = auth.requestId;
 
@@ -38,12 +41,7 @@ export async function POST(request: Request, { params }: Context) {
 export async function DELETE(request: Request, { params }: Context) {
   let requestId = createRequestId();
   try {
-    if (!isSameOrigin(request)) return fail("FORBIDDEN_ORIGIN", 403, requestId);
-
-    const authGate = await consumeRateLimit(`publish-auth:${getClientIp(request)}`, 60, 60_000);
-    if (!authGate.allowed) return fail("RATE_LIMITED", 429, requestId, rateLimitHeaders(authGate));
-
-    const auth = await authorizeDrink(request, params);
+    const auth = await admit(request, params, requestId);
     if (!auth.ok) return auth.response;
     requestId = auth.requestId;
 

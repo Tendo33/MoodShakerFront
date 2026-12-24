@@ -52,6 +52,8 @@ export interface DrinkView {
   mood: Mood | null;
   /** The guest asked for strong and only had sparkling wine. */
   closestStrong: boolean;
+  /** The image route's answer while the photograph is still being made: ask again. */
+  photoPending?: true;
 }
 
 export function toView(row: DrinkRow): DrinkView {
@@ -100,11 +102,11 @@ export async function createDrink(order: Order, recipe: Recipe) {
  */
 export const POUR_DEADLINE_MS = 5 * 60_000;
 /** A pending pour this old is failed even if nothing marked it: a minute past the job's deadline. */
-export const POUR_STALE_MS = POUR_DEADLINE_MS + 60_000;
+const POUR_STALE_MS = POUR_DEADLINE_MS + 60_000;
 /** How often a running job bumps `heartbeat_at`. */
 export const POUR_HEARTBEAT_MS = 10_000;
 /** A pending pour with no beat for this long lost its job (process restart, crash). */
-export const POUR_HEARTBEAT_STALE_MS = 45_000;
+const POUR_HEARTBEAT_STALE_MS = 45_000;
 /** Failed and abandoned pours are swept after a day. */
 const POUR_KEEP_MS = 24 * 60 * 60_000;
 
@@ -229,16 +231,6 @@ export async function deleteOwnedPour(id: string, token: string): Promise<boolea
 export async function getOwnedDrink(id: string, token: string): Promise<DrinkRow | null> {
   const [row] = await getDb().select().from(drinks).where(eq(drinks.id, id)).limit(1);
   return row && tokenMatches(row, token) ? row : null;
-}
-
-export async function setDrinkImage(id: string, imageUrl: string, thumbnailUrl: string) {
-  const [row] = await getDb()
-    .update(drinks)
-    .set({ imageUrl, thumbnailUrl })
-    .where(eq(drinks.id, id))
-    .returning();
-  if (row?.publishedAt) invalidatePublishedCatalog();
-  return row ?? null;
 }
 
 const UNIQUE_VIOLATION = "23505";

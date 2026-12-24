@@ -2,21 +2,35 @@ import "server-only";
 
 import { buildImagePrompt } from "@/lib/ai/prompts";
 import { generateImage } from "@/lib/ai/provider";
-import { setDrinkImage, toView, type DrinkView } from "@/lib/db/drinks";
+import { toView, type DrinkView } from "@/lib/db/drinks";
+import {
+  beatPhoto,
+  failPhoto,
+  finishPhoto,
+  openPhoto,
+  PHOTO_HEARTBEAT_MS,
+  takeOverPhotos,
+} from "@/lib/db/photos";
 import { consumeRateLimit } from "@/lib/db/rate-limit";
 import type { DrinkRow } from "@/lib/db/schema";
 import { logger } from "@/lib/log";
-import { assertStorageConfigured, deleteImages, storeImage } from "@/lib/storage";
+import { Slots } from "@/lib/slots";
+import { assertStorageConfigured, deleteImages, prepareImage, uploadImage } from "@/lib/storage";
+
+/** Pictures held in memory and worked on at once. The others wait at the provider's end of the connection. */
+const PICTURES_AT_ONCE = 3;
 
 /**
  * Process-local singleflight per drink id. The pour job starts the first
- * photograph itself; a browser asking for it meanwhile joins the same task
- * instead of paying for a second picture or racing to overwrite the URL.
+ * photograph itself; a browser asking for it meanwhile joins the same task.
+ * Between processes the `photos` table does the same.
  */
 const g = globalThis as unknown as {
   __moodshakerInflightImages?: Map<string, Promise<DrinkView | null>>;
+  __moodshakerPictures?: Slots;
 };
 const inflight = (g.__moodshakerInflightImages ??= new Map());
+const pictures = (g.__moodshakerPictures ??= new Slots(PICTURES_AT_ONCE));
 
 /**
  * Per-IP picture budget. Every picture a visitor causes is charged here: the
@@ -47,40 +61,86 @@ export function inflightDrinkImage(id: string): Promise<DrinkView | null> | unde
   return inflight.get(id);
 }
 
-/**
- * Photographs a drink from its stored recipe and stores the picture. Resolves
- * to null when the row disappeared meanwhile. Any failure leaves the row
- * untouched and rejects; a denied charge rejects with ImageBudgetError.
- */
-export function photographDrink(row: DrinkRow, { requestId, charge }: PhotographOptions = {}): Promise<DrinkView | null> {
-  const existing = inflight.get(row.id);
-  if (existing) return existing;
+/** The drink as it is, with word that its photograph is still being made. */
+export function pendingView(row: DrinkRow): DrinkView {
+  return { ...toView(row), photoPending: true };
+}
 
-  const task = (async (): Promise<DrinkView | null> => {
-    // Fail before paying for a picture there is nowhere to keep.
-    assertStorageConfigured();
-    if (charge && !(await charge())) throw new ImageBudgetError();
-    const sourceUrl = await generateImage(buildImagePrompt(row.recipe));
-    const stored = await storeImage(row.id, sourceUrl);
-    const updated = await setDrinkImage(row.id, stored.imageUrl, stored.thumbnailUrl);
-    if (!updated) {
-      // The drink was deleted while it was being photographed; nothing will ever point at these files.
+function share(id: string, work: () => Promise<DrinkView | null>): Promise<DrinkView | null> {
+  const existing = inflight.get(id);
+  if (existing) return existing;
+  const task = work().finally(() => {
+    if (inflight.get(id) === task) inflight.delete(id);
+  });
+  inflight.set(id, task);
+  return task;
+}
+
+/** The picture is paid for and uploaded: a database that is away for a moment is waited for, for less long than the lease lasts. */
+async function keep<T>(write: () => Promise<T>): Promise<T> {
+  for (let wait = 500; ; wait *= 2) {
+    try {
+      return await write();
+    } catch (error) {
+      if (wait > 16_000) throw error;
+      await new Promise((resolve) => setTimeout(resolve, wait));
+    }
+  }
+}
+
+/** Makes and stores the picture of a photograph this process holds the lease of. */
+async function develop(row: DrinkRow, lease: string, requestId?: string): Promise<DrinkView | null> {
+  const log = logger("image", { requestId, drinkId: row.id });
+  const heartbeat = setInterval(() => {
+    beatPhoto(row.id, lease).catch((error: unknown) => log.warn("Photo heartbeat failed", { error }));
+  }, PHOTO_HEARTBEAT_MS);
+  try {
+    const prepared = await generateImage(buildImagePrompt(row.recipe), (read) =>
+      pictures.run(async () => prepareImage(await read())),
+    );
+    const stored = await uploadImage(row.id, prepared);
+    const finished = await keep(() => finishPhoto(row.id, lease, stored));
+    if (!finished) {
+      // Deleted, or taken over, while it was being photographed: nothing will ever point at these files.
       void deleteImages([stored.imageUrl, stored.thumbnailUrl]);
       return null;
     }
+    // Only after the new URLs are committed.
+    if (finished.replaced.length > 0) void deleteImages(finished.replaced);
+    log.info("Image stored");
+    return toView(finished.row);
+  } catch (error) {
+    await failPhoto(row.id, lease).catch((failError: unknown) => log.error("Could not mark photo failed", { error: failError }));
+    throw error;
+  } finally {
+    clearInterval(heartbeat);
+  }
+}
 
-    // Only after the new URLs are committed, and never the URL that was just written.
-    const replaced = [row.imageUrl, row.thumbnailUrl].filter(
-      (url): url is string => Boolean(url) && url !== stored.imageUrl && url !== stored.thumbnailUrl,
-    );
-    if (replaced.length > 0) void deleteImages(replaced);
-
-    logger("image", requestId ? { requestId } : undefined).info("Image stored", { drinkId: row.id });
-    return toView(updated);
-  })().finally(() => {
-    if (inflight.get(row.id) === task) inflight.delete(row.id);
+/**
+ * Photographs a drink from its stored recipe and stores the picture. Resolves
+ * to null when the row disappeared meanwhile, and to a pending view while
+ * another process is on it. Any failure leaves the row untouched and rejects;
+ * a denied charge rejects with ImageBudgetError.
+ */
+export function photographDrink(row: DrinkRow, { requestId, charge }: PhotographOptions = {}): Promise<DrinkView | null> {
+  return share(row.id, async () => {
+    // Fail before paying for a picture there is nowhere to keep.
+    assertStorageConfigured();
+    if (charge && !(await charge())) throw new ImageBudgetError();
+    const lease = await openPhoto(row.id);
+    if (!lease) return pendingView(row);
+    return develop(row, lease, requestId);
   });
+}
 
-  inflight.set(row.id, task);
-  return task;
+/** Goes on with photographs whose process died, one drink's or all. They were charged for when they were first asked for. */
+export async function resumePhotographs(drinkId?: string): Promise<void> {
+  assertStorageConfigured();
+  for (const { row, lease } of await takeOverPhotos(drinkId)) {
+    logger("image").info("Photograph taken over", { drinkId: row.id });
+    share(row.id, () => develop(row, lease)).catch((error: unknown) => {
+      logger("image").warn("Resumed photograph failed", { drinkId: row.id, error });
+    });
+  }
 }

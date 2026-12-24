@@ -19,7 +19,12 @@ const nextConfig = {
   pageExtensions: process.env.NODE_ENV === "production" ? ["tsx", "ts"] : ["dev.tsx", "tsx", "ts"],
   allowedDevOrigins: ["127.0.0.1", "localhost"],
   images: {
-    qualities: [75, 85, 90, 92, 95],
+    // Next multiplies this by 0.625 for AVIF.
+    qualities: [100],
+    // AVIF is less than half of the WebP, most of which is the cut-out's transparency.
+    formats: ["image/avif", "image/webp"],
+    // A picture that changes gets a new address, so what was made once stays good. The default makes it again after four hours.
+    minimumCacheTTL: 31 * 24 * 60 * 60,
     // Development only: proxies with fake-IP DNS (Clash, Surge) resolve the
     // bucket's domain into 198.18.0.0/15, which the optimizer's SSRF guard
     // rejects. Production keeps the guard.

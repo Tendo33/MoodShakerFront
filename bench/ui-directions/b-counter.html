@@ -1,0 +1,22 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>B 吧台</title>
+<style>
+*{box-sizing:border-box;margin:0}body{--tint:#8bc79e;background:#fffdf6;color:#17130f;font:16px/1.5 "PingFang SC",sans-serif;height:100svh;overflow:hidden;display:grid;grid-template-rows:64px 1fr auto}
+header,footer{padding:0 52px;display:flex;align-items:center;justify-content:space-between}header b{font:400 24px Gloock,Georgia,serif}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+main{position:relative;min-height:0;overflow:hidden}
+.row{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center}
+.g{position:absolute;bottom:0;left:50%;height:100%;width:34vw;display:grid;grid-template-rows:100%;align-items:end;justify-items:center;transition:transform .5s cubic-bezier(.2,.8,.2,1),opacity .3s;transform:translateX(calc(-50% + var(--o)*23vw)) scale(var(--s));transform-origin:50% 100%}
+.g img{max-width:100%;max-height:92%;display:block;object-fit:contain;object-position:bottom}
+.line{height:5px;background:var(--tint);transition:background .4s}
+footer{height:210px;align-items:center}
+h1{font:900 76px/1 "Noto Serif SC","Songti SC",serif}
+.go{background:#17130f;color:#fffdf6;border-radius:4px;padding:15px 34px;font-weight:600;font-size:18px;transition:scale .12s}.go:active{scale:.97}
+@media(max-width:760px){header,footer{padding:0 18px}.g{width:74vw;transform:translateX(calc(-50% + var(--o)*56vw)) scale(var(--s))}h1{font-size:54px}footer{height:150px}}
+</style><header><b>MoodShaker</b><span>酒单　我的吧台　EN</span></header>
+<main><div class="row"></div></main><div><div class="line"></div><footer><h1></h1><button class="go">就这杯心情</button></footer></div>
+<script>
+const M=[["放松","gin-tonic","#8bc79e"],["庆祝","ruby-grapefruit-fizz","#f7b64a"],["低落","hot-toddy","#98b6ee"],["浪漫","dusk-berries","#eb9db4"],["提神","moscow-mule","#cfdd5c"],["独处","boulevardier","#b5a8d6"]];
+let at=0;const row=document.querySelector(".row");M.forEach(([n,f],i)=>{const b=document.createElement("button");b.className="g";b.ariaLabel=n;b.innerHTML=`<img src="img/${f}.webp" alt="">`;b.onclick=()=>set(i);row.append(b)});
+function set(i){at=(i+6)%6;[...row.children].forEach((g,k)=>{let o=k-at;if(o>3)o-=6;if(o<-2)o+=6;g.style.setProperty("--o",o);g.style.setProperty("--s",o?.46:1);g.style.opacity=Math.abs(o)>2?0:1;g.style.zIndex=o?0:1});document.querySelector("h1").textContent=M[at][0];document.body.style.setProperty("--tint",M[at][2])}
+onkeydown=e=>{if(e.key=="ArrowRight")set(at+1);if(e.key=="ArrowLeft")set(at-1)};let x0;row.onpointerdown=e=>x0=e.clientX;row.onpointerup=e=>{const d=e.clientX-x0;if(Math.abs(d)>40)set(at+(d<0?1:-1))};set(+location.hash.slice(1)||0);
+</script></html>

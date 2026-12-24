@@ -7,7 +7,7 @@ import {
   serializeJsonLd,
   toIsoDuration,
 } from "@/lib/seo";
-import { localize } from "@/lib/domain/recipe";
+import { localize } from "@/lib/domain/recipe-view";
 import { sampleRecipe } from "../fixtures/recipe";
 
 describe("seo", () => {

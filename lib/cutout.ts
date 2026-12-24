@@ -10,3 +10,11 @@
 export function cutoutUrl(photographUrl: string): string {
   return photographUrl.replace(/(?:-full|-thumb)?\.webp$/, "-cut.webp");
 }
+
+/**
+ * A picture at its full size, through the optimizer. Every place that shows a glass large uses this one
+ * address: a cut-out is seldom wider than 600 px, so a choice of sizes only downloaded the same pixels again.
+ */
+export function fullSizeUrl(src: string): string {
+  return `/_next/image?url=${encodeURIComponent(src)}&w=1080&q=100`;
+}

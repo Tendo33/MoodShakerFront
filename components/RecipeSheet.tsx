@@ -13,7 +13,7 @@ import { PantryStatus } from "@/components/PantryStatus";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogPopup, DialogTitle } from "@/components/ui/dialog";
 import { format, type Dictionary } from "@/lib/dictionaries";
-import type { RecipeView } from "@/lib/domain/recipe";
+import type { RecipeView } from "@/lib/domain/recipe-view";
 import type { Mood } from "@/lib/domain/vocabulary";
 import { localizePath, type Locale } from "@/lib/i18n";
 import { DEFAULT_MOOD } from "@/lib/moods";
@@ -91,7 +91,7 @@ export function RecipeSheet({
           <div className="min-h-0 flex-1">
             {imageUrl ? (
               <button type="button" onClick={() => setZoomed(true)} aria-label={format(t.zoom, { name: recipe.name })} className="size-full cursor-zoom-in">
-                <Glass src={imageUrl} alt={recipe.name} sizes="(min-width: 761px) 42vw, 90vw" priority onLost={() => setLost(photograph)} />
+                <Glass src={imageUrl} alt={recipe.name} priority onLost={() => setLost(photograph)} />
               </button>
             ) : (
               <GlassDiagram glass={recipe.servingGlass} items={recipe.ingredients} t={dict.pour} />
@@ -189,7 +189,7 @@ export function RecipeSheet({
           {/* The glass alone and as tall as the screen allows: never smaller than on the page. */}
           <DialogPopup mood={mood ?? DEFAULT_MOOD} closeLabel={dict.bar.close} className="row-span-3 row-start-1 h-full max-w-5xl overflow-hidden p-4 max-sm:row-start-2 max-sm:row-span-1 max-sm:h-[70svh]">
             <DialogTitle className="sr-only">{recipe.name}</DialogTitle>
-            <Glass src={imageUrl} alt={recipe.name} sizes="(min-width: 1024px) 1024px, 100vw" />
+            <Glass src={imageUrl} alt={recipe.name} />
           </DialogPopup>
         </Dialog>
       )}

@@ -1,0 +1,84 @@
+{
+  "baseSpirit": "gin",
+  "alcoholLevel": "low",
+  "flavorProfiles": [
+    "refreshing",
+    "bitter",
+    "zesty"
+  ],
+  "appearance": "Clear, sparkling, lots of ice, lime wheel",
+  "cn": {
+    "name": "黄昏金汤力",
+    "description": "一杯带着柑橘香的金汤力。",
+    "matchReason": "清爽，适合放松的夜晚。",
+    "servingGlass": "高球杯",
+    "timeRequired": "3 分钟",
+    "ingredients": [
+      {
+        "name": "金酒",
+        "amount": 30,
+        "unit": "ml",
+        "substitute": null
+      },
+      {
+        "name": "汤力水",
+        "amount": "加满",
+        "unit": null,
+        "substitute": null
+      }
+    ],
+    "tools": [
+      {
+        "name": "吧勺",
+        "alternative": "筷子"
+      }
+    ],
+    "steps": [
+      {
+        "description": "杯中加冰和金酒。",
+        "tips": "冰要多。"
+      },
+      {
+        "description": "倒入汤力水。",
+        "tips": null
+      }
+    ]
+  },
+  "en": {
+    "name": "Dusk Gin & Tonic",
+    "description": "A gin and tonic with a citrus lift.",
+    "matchReason": "Crisp and easy for a slow evening.",
+    "servingGlass": "Highball glass",
+    "timeRequired": "3 min",
+    "ingredients": [
+      {
+        "name": "Gin",
+        "amount": "30",
+        "unit": "ml",
+        "substitute": null
+      },
+      {
+        "name": "Tonic water",
+        "amount": "to top",
+        "unit": null,
+        "substitute": null
+      }
+    ],
+    "tools": [
+      {
+        "name": "Bar spoon",
+        "alternative": "Chopstick"
+      }
+    ],
+    "steps": [
+      {
+        "description": "Fill with ice, add gin.",
+        "tips": "Use plenty of ice."
+      },
+      {
+        "description": "Top with tonic.",
+        "tips": null
+      }
+    ]
+  }
+}

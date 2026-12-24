@@ -1,15 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { startTransition, useCallback, useEffect, useRef, useState } from "react";
+import { glassReady } from "@/components/Glass";
 import {
   callApi,
   ensureDrinkImageRequest,
   getSessionEditToken,
-  hasInflightDrinkImage,
   peekPouredDrink,
   removeSavedDrink,
   saveDrink,
   updateStashedDrink,
+  type ImageAsk,
   useSavedDrinks,
 } from "@/lib/client";
 import type { DrinkView } from "@/lib/db/drinks";
@@ -22,7 +23,7 @@ type Answer = "asking" | "pending" | "pourFailed" | "missing" | "failed";
 export type PrivatePhase = "loading" | "live" | "waiting" | "pourFailed" | "missing" | "failed" | "ready";
 export type PhotoState = "idle" | "pending" | "failed";
 
-/** The page's first photograph is asked for once per tab; after that only a click asks again. */
+/** The page asks for its first photograph once per tab. After that it only waits for one in progress, and a click asks again. */
 function firstPhotoAsk(id: string): boolean {
   const key = `moodshaker:image-tried:${id}`;
   try {
@@ -101,13 +102,17 @@ export function usePrivateDrink(id: string) {
   }, [askServer, id, token, attempt]);
 
   const takePhoto = useCallback(
-    async (forceNew: boolean) => {
+    async (ask: ImageAsk) => {
       if (!token) return;
       setPhoto("pending");
-      const result = await ensureDrinkImageRequest(id, token, { forceNew });
+      const result = await ensureDrinkImageRequest(id, token, ask);
+      // What stands there now stays until the new picture can take its place in one go.
+      if (result.ok && result.data.imageUrl) await glassReady(result.data.imageUrl);
       if (!mounted.current) return;
-      if (result.ok) setDrink(result.data);
-      setPhoto(result.ok ? "idle" : "failed");
+      startTransition(() => {
+        if (result.ok) setDrink(result.data);
+        setPhoto(result.ok ? "idle" : "failed");
+      });
     },
     [id, token],
   );
@@ -117,7 +122,7 @@ export function usePrivateDrink(id: string) {
     if (!needsPhoto || !token) return;
     // The server started the first photograph with the pour; this joins it.
     const timer = window.setTimeout(() => {
-      if (hasInflightDrinkImage(id) || firstPhotoAsk(id)) void takePhoto(false);
+      void takePhoto(firstPhotoAsk(id) ? "first" : "watch");
     });
     return () => window.clearTimeout(timer);
   }, [needsPhoto, token, id, takePhoto]);

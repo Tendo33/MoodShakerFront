@@ -73,6 +73,23 @@ export const pours = pgTable(
   (table) => [index("pours_created_at_idx").on(table.createdAt)],
 );
 
+/**
+ * The photograph a drink is waiting for, one at most. It is written before the
+ * picture is asked for, so a restart half-way does not lose it: another
+ * process takes over once the heartbeat stops. Deleted when the picture is in.
+ */
+export const photos = pgTable("photos", {
+  drinkId: text("drink_id")
+    .primaryKey()
+    .references(() => drinks.id, { onDelete: "cascade" }),
+  status: text("status").$type<"running" | "failed">().notNull().default("running"),
+  /** Who is working on it. A new one is written on every takeover, so a process that was given up on cannot store its late picture. */
+  lease: text("lease").notNull(),
+  /** How often it was started. Each start may cost a picture. */
+  starts: integer("starts").notNull().default(1),
+  heartbeatAt: timestamp("heartbeat_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const rateLimits = pgTable(
   "rate_limits",
   {

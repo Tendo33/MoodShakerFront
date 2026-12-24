@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { HTML_LANG, LOCALES, localizePath, type Locale } from "@/lib/i18n";
-import type { RecipeView } from "@/lib/domain/recipe";
+import type { RecipeView } from "@/lib/domain/recipe-view";
 
 export const SITE_URL = (process.env.SITE_URL || "https://moodshaker.de").replace(/\/$/, "");
 

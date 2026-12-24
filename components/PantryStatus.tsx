@@ -5,7 +5,7 @@ import { assessRecipePantry, togglePantrySpirit, usePantry } from "@/lib/bar-sto
 import { format, type Dictionary } from "@/lib/dictionaries";
 import { STOCKABLE_SPIRITS, type StockableSpirit } from "@/lib/domain/vocabulary";
 import { keepFocusIn } from "@/lib/focus";
-import type { RecipeView } from "@/lib/domain/recipe";
+import type { RecipeView } from "@/lib/domain/recipe-view";
 import type { Locale } from "@/lib/i18n";
 
 /** Whether the bottles at home are enough, in a sentence, and what is still missing. */

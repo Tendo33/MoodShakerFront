@@ -4,14 +4,12 @@ import Link from "next/link";
 import { useEffect, useState, ViewTransition } from "react";
 import { Glass, preloadGlass } from "@/components/Glass";
 import { Button } from "@/components/ui/button";
-import { format, type Dictionary } from "@/lib/dictionaries";
+import type { Dictionary } from "@/lib/dictionaries";
 import { MOODS, type Mood } from "@/lib/domain/vocabulary";
 import { localizePath, type Locale } from "@/lib/i18n";
 import { DEFAULT_MOOD } from "@/lib/moods";
 
 export type RoomDrink = { slug: string; name: string; imageUrl: string };
-
-const SIZES = "(min-width: 761px) 40vw, 74vw";
 
 /** Roughly how wide a word is, in average letters, so every English mood fills the same space. */
 function wordWidth(word: string): number {
@@ -39,7 +37,7 @@ export function MoodRoom({
   const pieces = locale === "cn" ? [...word] : [word];
 
   useEffect(() => {
-    for (const code of MOODS) if (code !== DEFAULT_MOOD && drinks[code]) preloadGlass(drinks[code].imageUrl, SIZES);
+    for (const code of MOODS) if (code !== DEFAULT_MOOD && drinks[code]) preloadGlass(drinks[code].imageUrl);
   }, [drinks]);
 
   return (
@@ -56,7 +54,7 @@ export function MoodRoom({
         {drink && (
           <ViewTransition name="glass">
             <div className="stage-glass">
-              <Glass key={drink.slug} src={drink.imageUrl} alt="" sizes={SIZES} priority backed className={changed ? "drop-in" : undefined} />
+              <Glass key={drink.slug} src={drink.imageUrl} alt="" priority backed className={changed ? "drop-in" : undefined} />
             </div>
           </ViewTransition>
         )}
@@ -66,7 +64,7 @@ export function MoodRoom({
         <div aria-live="polite" className="max-w-[19em] text-lg leading-relaxed max-[760px]:max-w-none max-[760px]:text-sm">
           {drink && (
             <p>
-              <Link className="underlined in-line" href={localizePath(`/cocktail/${drink.slug}`, locale)}>{format(t.pictured, { name: drink.name })}</Link>
+              <Link className="underlined in-line" href={localizePath(`/cocktail/${drink.slug}`, locale)}>{drink.name}</Link>
             </p>
           )}
         </div>

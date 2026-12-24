@@ -80,7 +80,7 @@ const tint = (name: string) => TINTS.find(([pattern]) => pattern.test(name))?.[1
 
 const TOP_UP = /加满|补满|注满|^(?:to )?top(?: up)?$|to (?:top|fill)|top (?:up|with)/i;
 
-export const isTopUp = (amount: string) => TOP_UP.test(amount.trim());
+const isTopUp = (amount: string) => TOP_UP.test(amount.trim());
 
 const ML_PER: [RegExp, number][] = [
   [/^(?:ml|毫升)$/i, 1],

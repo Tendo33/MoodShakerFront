@@ -1,7 +1,9 @@
 "use client";
 
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, useReducedMotion } from "motion/react";
+import * as m from "motion/react-m";
 import { useId } from "react";
+import { MotionRoot } from "@/components/MotionRoot";
 import { format, type Dictionary } from "@/lib/dictionaries";
 import { glassLayers, glassShape, shortName } from "@/lib/glass";
 import { DUR, EASE_OUT } from "@/lib/motion";
@@ -58,42 +60,44 @@ export function GlassDiagram({
           </pattern>
         </defs>
         <g clipPath={`url(#${id}bowl)`}>
-          <AnimatePresence initial={false}>
-            {layers.map((layer, index) => (
-              <motion.g key={layer.key} exit={{ opacity: 0, transition: { duration: DUR.exit } }}>
-                {/* A unit of overlap, so no seam shows between two layers; the lowest goes under the line of the glass. */}
-                <motion.rect
-                  x={0}
-                  width={ACROSS}
-                  fill={layer.tint}
-                  fillOpacity={layer.ml === null ? 0.35 : 1}
-                  initial={{ attrY: layer.y + layer.height, height: 0 }}
-                  animate={{ attrY: layer.y, height: layer.height + (index === 0 ? 4 : 1) }}
-                  transition={pour}
-                />
-                {layer.ml === null && (
-                  <motion.rect
+          <MotionRoot>
+            <AnimatePresence initial={false}>
+              {layers.map((layer, index) => (
+                <m.g key={layer.key} exit={{ opacity: 0, transition: { duration: DUR.exit } }}>
+                  {/* A unit of overlap, so no seam shows between two layers; the lowest goes under the line of the glass. */}
+                  <m.rect
                     x={0}
                     width={ACROSS}
-                    fill={`url(#${id}open)`}
+                    fill={layer.tint}
+                    fillOpacity={layer.ml === null ? 0.35 : 1}
                     initial={{ attrY: layer.y + layer.height, height: 0 }}
-                    animate={{ attrY: layer.y, height: layer.height }}
+                    animate={{ attrY: layer.y, height: layer.height + (index === 0 ? 4 : 1) }}
                     transition={pour}
                   />
-                )}
-                <motion.line
-                  x1={0}
-                  x2={ACROSS}
-                  stroke="var(--ink)"
-                  strokeWidth={1}
-                  strokeDasharray={layer.ml === null ? "7 7" : undefined}
-                  initial={{ y1: layer.y + layer.height, y2: layer.y + layer.height }}
-                  animate={{ y1: layer.y, y2: layer.y }}
-                  transition={pour}
-                />
-              </motion.g>
-            ))}
-          </AnimatePresence>
+                  {layer.ml === null && (
+                    <m.rect
+                      x={0}
+                      width={ACROSS}
+                      fill={`url(#${id}open)`}
+                      initial={{ attrY: layer.y + layer.height, height: 0 }}
+                      animate={{ attrY: layer.y, height: layer.height }}
+                      transition={pour}
+                    />
+                  )}
+                  <m.line
+                    x1={0}
+                    x2={ACROSS}
+                    stroke="var(--ink)"
+                    strokeWidth={1}
+                    strokeDasharray={layer.ml === null ? "7 7" : undefined}
+                    initial={{ y1: layer.y + layer.height, y2: layer.y + layer.height }}
+                    animate={{ y1: layer.y, y2: layer.y }}
+                    transition={pour}
+                  />
+                </m.g>
+              ))}
+            </AnimatePresence>
+          </MotionRoot>
         </g>
         <path d={shape.path} fill="none" stroke="var(--ink)" strokeWidth="4" strokeLinejoin="round" strokeLinecap="round" />
       </svg>

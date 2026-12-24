@@ -156,7 +156,7 @@ export function exhibits({ locale, dict, drinks, recipe }: WallProps): Exhibit[]
         node: (
           <div data-mood={code} className="w-full bg-field p-4 text-ink">
             <p className="display text-section">{dict.options.moods[code].label}</p>
-            <p>{dict.questions.ready}</p>
+            <p>{dict.questions.carried}</p>
             <p className="mt-2 border-t border-rule pt-2 text-note">{line}</p>
           </div>
         ),

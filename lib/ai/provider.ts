@@ -1,5 +1,7 @@
 import "server-only";
 
+import { Slots, SlotsFullError, type Slot } from "@/lib/slots";
+
 /**
  * OpenAI-compatible chat and image endpoints.
  *
@@ -11,7 +13,9 @@ import "server-only";
  *
  * IMAGE_PROVIDER=openai (c2a and other OpenAI Images gateways) is the
  * exception. Those calls often run for most of a minute and occasionally come
- * back 429 or 5xx, so they wait longer and retry those two statuses.
+ * back 429 or 5xx, so they wait longer and retry those two statuses. A 5xx
+ * counts against the attempts, because the picture may have been paid for. A
+ * 429 was never started and costs nothing: fewer run at once, and it waits.
  */
 
 // DeepSeek-V3.2 writes about 16 tokens a second; a bilingual recipe is ~1,500.
@@ -32,6 +36,13 @@ const OPENAI_IMAGE_ATTEMPTS = 3;
 /** Same ceiling as lib/storage.ts. A larger payload is rejected before it is stored. */
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 const MAX_RETRY_DELAY_MS = 10_000;
+/** How long one picture goes on being refused with 429 before it gives up. */
+const RATE_LIMIT_PATIENCE_MS = 5 * 60_000;
+/** Pictures asked for at once, as long as the provider keeps up. */
+const MAX_IMAGE_REQUESTS = 200;
+
+const g = globalThis as unknown as { __moodshakerImageRequests?: Slots };
+const imageRequests = (g.__moodshakerImageRequests ??= new Slots(MAX_IMAGE_REQUESTS));
 
 export class ProviderError extends Error {
   constructor(message: string, readonly status: number | null = null) {
@@ -39,6 +50,9 @@ export class ProviderError extends Error {
     this.name = "ProviderError";
   }
 }
+
+/** No answer came at all, so it may be worth asking once more. */
+class ConnectionError extends ProviderError {}
 
 export interface ChatMessage {
   role: "system" | "user" | "assistant";
@@ -65,14 +79,6 @@ function env(name: string): string {
   return value;
 }
 
-interface PostPolicy {
-  maxAttempts: number;
-  /** Retry 429 and 5xx. Connection drops are retried either way. Timeouts are not. */
-  retryHttp: boolean;
-}
-
-const NO_HTTP_RETRY: PostPolicy = { maxAttempts: 2, retryHttp: false };
-
 function retryDelayMs(response: Response, attempt: number): number {
   const header = response.headers.get("retry-after")?.trim();
   if (header) {
@@ -92,55 +98,58 @@ function isCallerAborted(error: unknown, callerSignal?: AbortSignal): boolean {
   return Boolean(callerSignal?.aborted || (error instanceof Error && error.name === "AbortError"));
 }
 
+/** A time limit that can be paused, for an answer whose body is read later than its headers. */
+interface Clock {
+  signal: AbortSignal;
+  start: () => void;
+  stop: () => void;
+}
+
+function clock(ms: number): Clock {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const start = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => controller.abort(new DOMException(`Timed out after ${ms}ms`, "TimeoutError")), ms);
+    timer.unref();
+  };
+  start();
+  return { signal: controller.signal, start, stop: () => clearTimeout(timer) };
+}
+
+/** One POST. Only a dropped connection is sent again, up to `attempts`. The clock is still running when it answers. */
 async function postJson(
   url: string,
   apiKey: string,
   body: unknown,
   timeoutMs: number,
-  policy: PostPolicy = NO_HTTP_RETRY,
-  callerSignal?: AbortSignal,
-) {
-  let lastError: unknown;
-
-  for (let attempt = 0; attempt < policy.maxAttempts; attempt += 1) {
+  { attempts = 2, callerSignal }: { attempts?: number; callerSignal?: AbortSignal } = {},
+): Promise<{ response: Response; limit: Clock }> {
+  for (let attempt = 1; ; attempt += 1) {
     if (callerSignal?.aborted) {
       throw callerSignal.reason instanceof Error
         ? callerSignal.reason
         : new DOMException("Request aborted", "AbortError");
     }
-    const timeoutSignal = AbortSignal.timeout(timeoutMs);
-    const signal = callerSignal ? AbortSignal.any([timeoutSignal, callerSignal]) : timeoutSignal;
+    const limit = clock(timeoutMs);
     try {
       const response = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
         body: JSON.stringify(body),
-        signal,
+        signal: callerSignal ? AbortSignal.any([limit.signal, callerSignal]) : limit.signal,
       });
-      const retryable = response.status === 429 || response.status >= 500;
-      if (policy.retryHttp && retryable && attempt < policy.maxAttempts - 1) {
-        await response.body?.cancel().catch(() => undefined);
-        await delay(retryDelayMs(response, attempt));
-        continue;
-      }
-      return response;
+      return { response, limit };
     } catch (error) {
-      if (isCallerAborted(error, callerSignal)) {
-        throw error;
-      }
+      limit.stop();
+      if (isCallerAborted(error, callerSignal)) throw error;
       if (error instanceof Error && error.name === "TimeoutError") {
         throw new ProviderError(`Request timed out after ${timeoutMs}ms.`);
       }
-      lastError = error;
-      if (attempt < policy.maxAttempts - 1) {
-        await delay(200);
-      }
+      if (attempt >= attempts) throw new ConnectionError(`Connection failed: ${error instanceof Error ? error.message : "unknown"}`);
+      await delay(200);
     }
   }
-
-  throw new ProviderError(
-    `Connection failed: ${lastError instanceof Error ? lastError.message : "unknown"}`,
-  );
 }
 
 async function readJson(response: Response, what: string): Promise<unknown> {
@@ -226,7 +235,7 @@ export const chat: ChatFn = async ({ messages, jsonSchema, signal, onDelta }) =>
   const baseUrl = env("OPENAI_BASE_URL").replace(/\/+$/, "");
   const strict = process.env.OPENAI_SUPPORTS_JSON_SCHEMA === "true";
 
-  const response = await postJson(
+  const { response } = await postJson(
     `${baseUrl}/chat/completions`,
     env("OPENAI_API_KEY"),
     {
@@ -243,8 +252,7 @@ export const chat: ChatFn = async ({ messages, jsonSchema, signal, onDelta }) =>
       }),
     },
     CHAT_TIMEOUT_MS,
-    NO_HTTP_RETRY,
-    signal,
+    { callerSignal: signal },
   );
 
   let content: string | undefined;
@@ -276,7 +284,7 @@ function imageModel(provider: ImageProviderName): string {
   return provider === "openai" ? "gpt-image-2.6" : "Qwen/Qwen-Image";
 }
 
-/** OpenAI Images `b64_json`, as a data URL `storeImage` already knows how to persist. */
+/** OpenAI Images `b64_json`, as a data URL `prepareImage` already knows how to persist. */
 function imageDataUrl(b64: string): string {
   const cleaned = b64.replace(/\s+/g, "");
   if (!/^[A-Za-z0-9+/]+={0,2}$/.test(cleaned) || cleaned.length % 4 === 1) {
@@ -291,56 +299,137 @@ function imageDataUrl(b64: string): string {
   return `data:image/png;base64,${padded}`;
 }
 
-/**
- * A URL the caller stores itself.
- *
- * SiliconFlow, and an OpenAI response that already has `url`, return the
- * provider's temporary HTTPS address. `b64_json` comes back as a `data:` URL
- * so `storeImage` can run the same WebP → R2 path it uses for that address.
- * Node's fetch reads the data URL too (`pnpm seeds:build`).
- */
-export async function generateImage(prompt: string): Promise<string> {
-  const provider = imageProvider();
+/** Asks for one picture and answers once the provider has it, retrying what is worth retrying. The caller releases the slot. */
+async function requestImage(provider: ImageProviderName, prompt: string): Promise<{ response: Response; limit: Clock; slot: Slot }> {
   const openai = provider === "openai";
-  const response = await postJson(
-    env("IMAGE_API_URL"),
-    env("IMAGE_API_KEY"),
-    openai
-      ? {
-          model: imageModel(provider),
-          prompt,
-          size: "1024x1024",
-          quality: "high",
-          n: 1,
-        }
-      : {
-          model: imageModel(provider),
-          prompt,
-          negative_prompt: SILICONFLOW_NEGATIVE_PROMPT,
-          image_size: "1024x1024",
-          batch_size: 1,
-          num_inference_steps: 20,
-          guidance_scale: 7.5,
-        },
-    openai ? OPENAI_IMAGE_TIMEOUT_MS : SILICONFLOW_IMAGE_TIMEOUT_MS,
-    openai ? { maxAttempts: OPENAI_IMAGE_ATTEMPTS, retryHttp: true } : NO_HTTP_RETRY,
-  );
+  const body = openai
+    ? {
+        model: imageModel(provider),
+        prompt,
+        size: "1024x1024",
+        quality: "high",
+        n: 1,
+      }
+    : {
+        model: imageModel(provider),
+        prompt,
+        negative_prompt: SILICONFLOW_NEGATIVE_PROMPT,
+        image_size: "1024x1024",
+        batch_size: 1,
+        num_inference_steps: 20,
+        guidance_scale: 7.5,
+      };
+  const url = env("IMAGE_API_URL");
+  const key = env("IMAGE_API_KEY");
 
-  if (openai) {
-    const data = (await readJson(response, "Image generation")) as {
-      data?: { url?: string; b64_json?: string }[];
-    };
+  let failures = 0;
+  let refusals = 0;
+  let refusedSince = 0;
+  for (;;) {
+    const slot = await imageRequests.take({ first: refusals + failures > 0 });
+    let wait: number;
+    let done = false;
+    try {
+      const { response, limit } = await postJson(
+        url,
+        key,
+        body,
+        openai ? OPENAI_IMAGE_TIMEOUT_MS : SILICONFLOW_IMAGE_TIMEOUT_MS,
+        // Counted here together with the 5xx, so the two never multiply.
+        { attempts: openai ? 1 : 2 },
+      );
+      if (response.ok) {
+        slot.faster();
+        // It may stand in line before it is read, and must not run out of time there: it is paid for.
+        limit.stop();
+        done = true;
+        return { response, limit, slot };
+      }
+      if (response.status === 429) slot.slower();
+      // Reads the answer, which also frees the connection.
+      const failure = await readJson(response, "Image generation").then(
+        () => new ProviderError("Image generation failed."),
+        (error: unknown) => error as Error,
+      );
+      if (!openai) throw failure;
+      if (response.status === 429) {
+        refusedSince ||= Date.now();
+        // An empty account is refused with 429 too, and waiting does not fill it.
+        if (failure.message.includes("insufficient_quota") || Date.now() - refusedSince > RATE_LIMIT_PATIENCE_MS) throw failure;
+        // Spread out, so those refused together do not come back together.
+        wait = Math.max(retryDelayMs(response, refusals), 250) * (1 + Math.random() / 2);
+        refusals += 1;
+      } else if (response.status >= 500) {
+        failures += 1;
+        if (failures >= OPENAI_IMAGE_ATTEMPTS) throw failure;
+        wait = retryDelayMs(response, failures - 1);
+      } else {
+        throw failure;
+      }
+    } catch (error) {
+      if (!openai || !(error instanceof ConnectionError) || ++failures >= OPENAI_IMAGE_ATTEMPTS) throw error;
+      wait = 200;
+    } finally {
+      // The one path that keeps the slot is the finished picture.
+      if (!done) slot.release();
+    }
+    await delay(wait);
+  }
+}
+
+/** The address in a finished answer: the provider's own, or a data URL made from `b64_json`. */
+async function readImage(provider: ImageProviderName, response: Response): Promise<string> {
+  const data = (await readJson(response, "Image generation")) as {
+    images?: { url?: string }[];
+    data?: { url?: string; b64_json?: string }[];
+  };
+  if (provider === "openai") {
     const image = data.data?.[0];
     if (typeof image?.b64_json === "string" && image.b64_json.trim()) return imageDataUrl(image.b64_json);
     if (typeof image?.url === "string" && image.url.trim()) return image.url.trim();
     throw new ProviderError("Image generation returned no image.");
   }
-
-  const data = (await readJson(response, "Image generation")) as {
-    images?: { url?: string }[];
-    data?: { url?: string }[];
-  };
   const url = data.images?.[0]?.url ?? data.data?.[0]?.url;
   if (!url) throw new ProviderError("Image generation returned no image URL.");
   return url;
+}
+
+/**
+ * Generates a picture and answers with a URL the caller stores itself.
+ *
+ * SiliconFlow, and an OpenAI response that already has `url`, return the
+ * provider's temporary HTTPS address. `b64_json` comes back as a `data:` URL
+ * so `prepareImage` can run the same WebP → R2 path it uses for that address.
+ * Node's fetch reads the data URL too (`pnpm seeds:build`).
+ *
+ * `receive` decides when the picture itself, about a megabyte, is read into
+ * memory: until it calls `read`, a finished picture waits on the connection.
+ */
+export function generateImage(prompt: string): Promise<string>;
+export function generateImage<T>(prompt: string, receive: (read: () => Promise<string>) => Promise<T>): Promise<T>;
+export async function generateImage<T>(
+  prompt: string,
+  receive: (read: () => Promise<string>) => Promise<T | string> = (read) => read(),
+): Promise<T | string> {
+  const provider = imageProvider();
+  let answer: Awaited<ReturnType<typeof requestImage>>;
+  try {
+    answer = await requestImage(provider, prompt);
+  } catch (error) {
+    if (error instanceof SlotsFullError) throw new ProviderError("Too many pictures are waiting already.", 503);
+    throw error;
+  }
+  const { response, limit, slot } = answer;
+  const read = () => {
+    limit.start();
+    return readImage(provider, response).finally(() => {
+      limit.stop();
+      slot.release();
+    });
+  };
+  try {
+    return await receive(read);
+  } finally {
+    slot.release();
+  }
 }

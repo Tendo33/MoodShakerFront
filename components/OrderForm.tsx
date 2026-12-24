@@ -2,9 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore, ViewTransition } from "react";
-import { Glass } from "@/components/Glass";
+import { Glass, preloadGlass } from "@/components/Glass";
 import { Button } from "@/components/ui/button";
 import { toastManager } from "@/components/ui/toast";
+import { cutoutUrl, fullSizeUrl } from "@/lib/cutout";
 import { setPantrySpirits, usePantry } from "@/lib/bar-store";
 import { parseLastOrder, readLastOrderRaw, type LastOrder } from "@/lib/client";
 import { format, type Dictionary } from "@/lib/dictionaries";
@@ -142,39 +143,44 @@ export function OrderForm({
   }
 
   const image = moodImages[order.mood];
+  const preloadMood = (code: Mood) => {
+    if (moodImages[code] && window.matchMedia("(min-width: 761px)").matches) preloadGlass(moodImages[code]);
+  };
   const sameAsPantry = order.spirits.length === pantry.length && order.spirits.every((spirit) => pantry.includes(spirit));
   const toggleSpirit = (spirit: StockableSpirit) =>
     change({ spirits: order.spirits.includes(spirit) ? order.spirits.filter((item) => item !== spirit) : [...order.spirits, spirit] });
+  // The usual answers show as picked; only where other ones came from needs saying.
+  const intro = remix && from === remix.slug ? format(t.remix, { name: remix.name }) : base.source === "carried" ? t.carried : null;
   const separator = locale === "cn" ? "、" : ", ";
   const quickNotes = remix ? t.remixQuickNotes : t.quickNotes;
 
   return (
     <section data-room={order.mood} className="split">
+      {/* The glass is not shown on a phone, so it is not fetched there either. */}
+      {image && <link rel="preload" as="image" href={fullSizeUrl(cutoutUrl(image))} media="(min-width: 761px)" />}
       {/* The form is barely longer than the screen, so the two scroll as one page. */}
       <div className="side static max-[760px]:hidden">
         {image && (
           <ViewTransition name="glass">
             <div className="size-full">
-              <Glass key={image} src={image} alt="" sizes="40vw" priority className="drop-in" />
+              <Glass key={image} src={image} alt="" className="drop-in" />
             </div>
           </ViewTransition>
         )}
       </div>
 
-      <form onSubmit={submit} className="min-w-0" aria-describedby="order-intro">
+      <form onSubmit={submit} className="min-w-0" aria-describedby={intro ? "order-intro" : undefined}>
         <h1 tabIndex={-1} className="text-shelf outline-none">
           {t.title}
         </h1>
-        <p id="order-intro" className="mt-2.5">
-          {remix && from === remix.slug ? format(t.remix, { name: remix.name }) : base.source === "carried" ? t.carried : t.ready}
-        </p>
+        {intro && <p id="order-intro" className="mt-2.5">{intro}</p>}
 
         {/* What has been sent can no longer be changed. */}
         <div inert={sending}>
         <Row label={t.mood}>
           <div className="moods">
             {MOODS.map((code) => (
-              <label key={code} className="mood-word relative">
+              <label key={code} className="mood-word relative" onPointerEnter={() => preloadMood(code)}>
                 <input
                   type="radio"
                   name="mood"

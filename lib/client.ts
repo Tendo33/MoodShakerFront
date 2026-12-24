@@ -11,7 +11,7 @@ import {
 } from "@/lib/backup";
 import { getBarBackupPayload, mergeBarBackupPayload } from "@/lib/bar-store";
 import type { DrinkView } from "@/lib/db/drinks";
-import { orderSchema, type Order } from "@/lib/domain/order";
+import { savedOrderSchema, type Order } from "@/lib/domain/order";
 import type { RecipePartial } from "@/lib/domain/partial";
 
 /**
@@ -65,20 +65,38 @@ export function getSessionEditToken(id: string): string | null {
 }
 
 /**
- * Singleflight image request for the drink page. The server starts the first
- * photograph as soon as the pour is stored, so the automatic request is sent
- * with `ifMissing`: it joins that task, or returns the drink when it already has
- * a picture. `forceNew` is a retake and always asks for a new picture.
+ * `first` is the automatic request: the server starts the first photograph as
+ * soon as the pour is stored, so it joins that task, or returns the drink when
+ * it already has a picture. `retake` always asks for a new one. `watch` only
+ * waits for one in progress.
  */
+export type ImageAsk = "first" | "retake" | "watch";
+const IMAGE_ASK = { first: { ifMissing: true }, retake: {}, watch: { watch: true } } as const;
+/** Between two questions about a photograph the server is still making. */
+const IMAGE_POLL_MS = 3_000;
+
+async function requestDrinkImage(id: string, editToken: string, ask: ImageAsk) {
+  let result = await callApi<DrinkView>(`/api/drinks/${id}/image`, { editToken, ...IMAGE_ASK[ask] });
+  let dropped = 0;
+  // A lost connection says nothing about the photograph, which goes on without it.
+  while (result.ok ? result.data.photoPending : result.code === "NETWORK" && ++dropped <= 5) {
+    if (result.ok) dropped = 0;
+    await new Promise((resolve) => setTimeout(resolve, IMAGE_POLL_MS));
+    result = await callApi<DrinkView>(`/api/drinks/${id}/image`, { editToken, ...IMAGE_ASK.watch });
+  }
+  return result;
+}
+
+/** Singleflight image request for the drink page. */
 export function ensureDrinkImageRequest(
   id: string,
   editToken: string,
-  { forceNew = false }: { forceNew?: boolean } = {},
+  ask: ImageAsk,
 ): Promise<{ ok: true; data: DrinkView } | { ok: false; code: string; status: number }> {
-  const existing = !forceNew ? inflightImageRequests.get(id) : undefined;
+  const existing = ask !== "retake" ? inflightImageRequests.get(id) : undefined;
   if (existing) return existing;
 
-  const promise = callApi<DrinkView>(`/api/drinks/${id}/image`, forceNew ? { editToken } : { editToken, ifMissing: true })
+  const promise = requestDrinkImage(id, editToken, ask)
     .then((result) => {
       if (result.ok) updateStashedDrink(result.data);
       return result;
@@ -91,10 +109,6 @@ export function ensureDrinkImageRequest(
 
   inflightImageRequests.set(id, promise);
   return promise;
-}
-
-export function hasInflightDrinkImage(id: string): boolean {
-  return inflightImageRequests.has(id);
 }
 
 /**
@@ -188,7 +202,7 @@ export function readLastOrderRaw(): string | null {
 export function parseLastOrder(raw: string | null): LastOrder | null {
   if (!raw) return null;
   try {
-    const parsed = orderSchema.omit({ locale: true }).safeParse(JSON.parse(raw));
+    const parsed = savedOrderSchema.safeParse(JSON.parse(raw));
     return parsed.success ? parsed.data : null;
   } catch {
     return null;

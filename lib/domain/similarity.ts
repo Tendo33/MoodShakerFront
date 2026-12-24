@@ -66,7 +66,7 @@ function keyIngredients(recipe: Pick<Recipe, "ingredients">): Set<string> {
  * Balances flavour overlap, mood alignment, base spirit kinship, strength proximity,
  * and shared distinctive ingredients so detail-page recommendations feel curated.
  */
-export function scoreDrinkSimilarity(source: ComparableDrink, candidate: ComparableDrink): {
+function scoreDrinkSimilarity(source: ComparableDrink, candidate: ComparableDrink): {
   score: number;
   sharedFlavors: FlavorProfile[];
   sameMood: boolean;

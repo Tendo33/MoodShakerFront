@@ -1,5 +1,7 @@
+"use client";
+
 import Link from "next/link";
-import { Glass } from "@/components/Glass";
+import { Glass, preloadGlass } from "@/components/Glass";
 import type { Mood } from "@/lib/domain/vocabulary";
 import { glassShape } from "@/lib/glass";
 import { DEFAULT_MOOD } from "@/lib/moods";
@@ -32,7 +34,13 @@ export function ShelfGlass({
 }) {
   return (
     <li className="relative">
-      <Link href={href} onClick={onClick} className="block pt-8">
+      <Link
+        href={href}
+        onClick={onClick}
+        // Pointing at it is reason enough: its own page then opens with the glass already there.
+        onPointerEnter={imageUrl ? () => preloadGlass(imageUrl) : undefined}
+        className="block pt-8"
+      >
         <span className="shelf-stand" data-mood={mood ?? DEFAULT_MOOD}>
           {imageUrl && (
             <span className="shelf-glass" style={{ height: `${glassShape(glass).stands}%` }}>

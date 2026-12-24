@@ -1,0 +1,22 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>C 倒酒</title>
+<style>
+*{box-sizing:border-box;margin:0}body{--f:#8bc79e;--i:#10281c;--l:42%;background:#fffdf6;color:var(--i);font:16px/1.5 "PingFang SC",sans-serif;height:100svh;overflow:hidden;position:relative;transition:color .35s;touch-action:none;user-select:none}
+.fill{position:absolute;inset:auto 0 0;height:var(--l);background:var(--f);transition:background .5s,height .45s cubic-bezier(.2,.8,.2,1)}body.drag .fill,body.drag .edge{transition:background .5s}
+.edge{position:absolute;inset:auto 0 var(--l);height:44px;margin-bottom:-22px;cursor:ns-resize;transition:bottom .45s cubic-bezier(.2,.8,.2,1);z-index:3;border:0;background:none;width:100%}
+.edge i{position:absolute;inset:21px 0 auto;height:2px;background:var(--i)}.edge b{position:absolute;right:52px;bottom:26px;font:900 52px/1 "Noto Serif SC","Songti SC",serif}
+header{position:relative;z-index:2;height:64px;padding:0 52px;display:flex;align-items:center;justify-content:space-between}header b{font:400 24px Gloock,Georgia,serif}
+.glass{position:absolute;left:50%;bottom:14vh;height:68vh;translate:-50%;z-index:2;pointer-events:none;max-width:70vw;object-fit:contain;object-position:bottom}
+.moods{position:absolute;left:52px;top:17vh;z-index:4;display:grid;justify-items:start}.moods button,.go{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
+.moods button{font:900 40px/1.45 "Noto Serif SC","Songti SC",serif;opacity:.28;transition:opacity .16s,font-size .3s}.moods [aria-pressed=true]{opacity:1;font-size:84px;line-height:1.15}
+.go{position:absolute;right:52px;bottom:36px;z-index:4;background:var(--i);color:#fffdf6;border-radius:4px;padding:15px 40px;font-weight:600;font-size:18px;transition:scale .12s,background .35s}.go:active{scale:.97}
+@media(max-width:760px){header{padding:0 18px}.moods{left:18px;top:74px}.moods button{font-size:22px}.moods [aria-pressed=true]{font-size:52px}.edge b{right:18px;font-size:32px}.glass{height:50vh;bottom:13vh;left:58%}.go{left:18px;right:18px;bottom:20px}}
+</style><header><b>MoodShaker</b><span>酒单　我的吧台　EN</span></header><div class="fill"></div><div class="moods"></div><img class="glass" alt=""><button class="edge" role="slider" aria-label="酒精度"><i></i><b></b></button><button class="go">下单</button>
+<script>
+const M=[["放松","gin-tonic","#8bc79e","#10281c"],["庆祝","ruby-grapefruit-fizz","#f7b64a","#391a03"],["低落","hot-toddy","#98b6ee","#101d3d"],["浪漫","dusk-berries","#eb9db4","#3f0a1f"],["提神","moscow-mule","#cfdd5c","#263008"],["独处","boulevardier","#b5a8d6","#1f1438"]],L=["无酒精","低度","中度","高度"],Y=[24,42,60,78],S=document.body.style,box=document.querySelector(".moods"),e=document.querySelector(".edge");
+M.forEach(([n],i)=>{const b=document.createElement("button");b.textContent=n;b.onclick=()=>mood(i);box.append(b)});
+function mood(i){[...box.children].forEach((b,k)=>b.ariaPressed=k==i);S.setProperty("--f",M[i][2]);S.setProperty("--i",M[i][3]);document.querySelector(".glass").src=`img/${M[i][1]}.webp`}
+let lv=1;function level(i){lv=Math.max(0,Math.min(3,i));S.setProperty("--l",Y[lv]+"%");e.querySelector("b").textContent=L[lv];e.ariaValueText=L[lv]}
+const near=p=>Y.reduce((a,y,i)=>Math.abs(y-p)<Math.abs(Y[a]-p)?i:a,0);let on=0;
+e.onpointerdown=v=>{on=1;e.setPointerCapture(v.pointerId);document.body.classList.add("drag")};e.onpointermove=v=>{if(!on)return;const p=Math.max(18,Math.min(82,100-v.clientY/innerHeight*100));S.setProperty("--l",p+"%");e.querySelector("b").textContent=L[near(p)]};e.onpointerup=v=>{on=0;document.body.classList.remove("drag");level(near(100-v.clientY/innerHeight*100))};e.onkeydown=v=>{if(v.key=="ArrowUp")level(lv+1);if(v.key=="ArrowDown")level(lv-1)};
+const h=location.hash.slice(1).split(",");mood(+h[0]||0);level(h[1]?+h[1]:1);
+</script></html>

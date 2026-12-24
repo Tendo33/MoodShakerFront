@@ -21,7 +21,7 @@ They live in `app/globals.css` and are mirrored in `lib/moods.ts`; `tests/lib/mo
 ## Type
 
 - Display: Gloock for Latin, Noto Serif SC 900 for Chinese (`.display`): headings, drink names, mood words and big amounts. Answers to choose from are text, not display, or everything on the order page would shout.
-- Text: Bricolage Grotesque, then the system's Chinese sans, then Noto Sans SC. 18px for what is read (the recipe, a main button), 15px for everything around it, 13px for a count on an icon. Fields are 16px, so an iPhone does not zoom into them.
+- Text: Bricolage Grotesque, then the system's Chinese sans, then Noto Sans SC. Our own Chinese headings are drawn from one small file that comes with the page (`app/fonts/headline-sc.woff2`); the full Chinese fonts follow once the page works, and drink names use them. After changing a Chinese heading run `pnpm font:headlines`; a test fails until you do. 18px for what is read (the recipe, a main button), 15px for everything around it, 13px for a count on an icon. Fields are 16px, so an iPhone does not zoom into them.
 - Every size is a `--text-*` token: `xs sm base lg` for text; `name` (a drink in a row), `mark` (the wordmark), `section`, then `shelf`, `title`, `page`, `step` and `pour`, which grow with the screen. There are no others.
 - Amounts and times use tabular figures (`.num`) and roll with NumberFlow when servings or units change. In an ingredient list (`.amounts`) the figures share a right edge and the units a left one.
 - An English mood is one word as wide as the screen, never split the way 放/松 is. The glass stands in front of it and covers only the feet of the letters, so the word still reads. On a phone the word sits above the glass.
@@ -36,7 +36,7 @@ Corners are 4px. Hairlines separate, shadows do not: only what floats (dialogs, 
 
 What a pointer adds to the ground is `hover`, what a finger adds is `press`, and press is always the darker; on a control that is already ink they are `ink-hover` and `ink-press`. All are mixed from field and ink, on every element that changes those two. Chosen is ink with paper text, everywhere.
 
-A control that is working keeps its size, its place and the focus; the spinner stands where the words were. A copy button says "copied" on itself.
+A control that is working keeps its size, its place and the focus; the spinner stands where the words were. A copy button says "copied" on itself. A place in the header is underlined from the press, not from the arrival. No page stands in for another while it loads: an empty outline held the menu back longer than the menu itself takes.
 
 A toast says only what the screen does not show already. What can be taken back is done at once, and the button that did it becomes the undo, in the same place: the eyes and the focus do not move. When a control goes away with its own press, the focus goes to what took its place (`lib/focus.ts`). What cannot (deleting a poured drink) is asked about where it stands. A clock whose step is off the screen shows in the corner (`components/AwayTimer.tsx`).
 
@@ -56,6 +56,8 @@ Each photograph has a second file beside it, `…-cut.webp`: the drink alone, fo
 - The page showing through a mug's handle is opened. It is told from overexposed ice by its outline: a gap is smooth, ice is ragged.
 - New pictures are cut when they are stored. `pnpm seeds:build cutouts` cuts the house drinks again; `pnpm cutouts:backfill` adds the file to older pictures in the bucket.
 - If the cut is missing the page falls back to the photograph multiplied onto the room's colour, then to the drawn glass.
+
+A large glass has one address, whatever the screen (`fullSizeUrl`), so the glass you pressed is the glass already there on the next page. A finished photograph takes the drawn glass's place only when it can be painted at once.
 
 The drawn glass (`GlassDiagram`, `lib/glass.ts`) shows what is really in it while a drink is written or made. Layers are to scale in millilitres. "To top" has no millilitres, so it is hatched up to a dashed line and never given a proportion.
 

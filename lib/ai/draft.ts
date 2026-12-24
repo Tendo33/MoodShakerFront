@@ -43,7 +43,7 @@ export function foreignWords(text: string, locale: Locale): Set<string> {
   );
 }
 
-export const draftSchema = z
+const draftSchema = z
   .object({
     baseSpirit: z.enum(BASE_SPIRITS),
     alcoholLevel: z.enum(ALCOHOL_LEVELS),

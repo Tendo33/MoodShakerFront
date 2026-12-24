@@ -22,7 +22,6 @@ export const cn = {
   home: {
     title: "今晚想要什么心情？",
     moods: "今晚的心情",
-    pictured: "图中：{name}",
     cta: "调一杯",
     menuTitle: "酒单",
     viewMenu: "看完整酒单",
@@ -34,7 +33,6 @@ export const cn = {
   },
   questions: {
     title: "今晚喝什么？",
-    ready: "常用选项已经选好，可以直接下单。",
     carried: "已填入上一单的选择。",
     remix: "以「{name}」为灵感，另写一杯。",
     remixStarter: "以「{name}」为灵感，想微调风味",
@@ -181,7 +179,7 @@ export const cn = {
     missingBody: "私人配方只能在调出它的浏览器里打开。换了设备或清除过浏览数据，导入之前导出的备份就能找回。",
     loadFailedTitle: "配方打不开",
     loadFailedBody: "可能是网络问题。配方没有丢，请再试一次。",
-    imagePending: "照片正在拍，好了会换上来",
+    imagePending: "正在拍照",
     imageFailed: "照片没拍成。",
     retryImage: "再拍一次",
     takePhoto: "给这杯拍照",

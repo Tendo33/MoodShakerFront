@@ -1,7 +1,7 @@
 import { Wall } from "@/components/specimens/Wall";
 import { listPublishedDrinks } from "@/lib/db/drinks";
 import { getDictionary } from "@/lib/dictionaries";
-import { localize } from "@/lib/domain/recipe";
+import { localize } from "@/lib/domain/recipe-view";
 import { isLocale } from "@/lib/i18n";
 import { summarize } from "@/lib/summaries";
 

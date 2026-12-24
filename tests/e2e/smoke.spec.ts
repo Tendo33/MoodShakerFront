@@ -106,6 +106,51 @@ test("a private drink goes on the menu once photographed, and comes off again", 
   }
 });
 
+test("a photograph that outlasts its request is waited for, also after a reload, and asked for once", async ({ page }) => {
+  test.skip(!process.env.DATABASE_URL, "needs DATABASE_URL to plant a private drink");
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1, prepare: false });
+  const id = `e2ew${Date.now().toString(36)}`;
+  const editToken = `token-${id}`;
+  try {
+    await sql`
+      insert into drinks (id, edit_token_hash, "order", recipe, base_spirit, mood, alcohol_level, flavor_profiles)
+      select ${id}, ${createHash("sha256").update(editToken).digest("hex")}, "order", recipe, base_spirit, mood, alcohol_level, flavor_profiles
+      from drinks where id = 'seed-boulevardier'`;
+    const [seed] = await sql`select image_url, thumbnail_url, recipe from drinks where id = 'seed-boulevardier'`;
+    await page.addInitScript(
+      (saved) => localStorage.setItem("moodshaker:drinks", JSON.stringify([saved])),
+      { id, editToken, name: { cn: "花花公子", en: "Boulevardier" }, createdAt: new Date().toISOString() },
+    );
+    let ready = false;
+    const asked: Record<string, unknown>[] = [];
+    await page.route(`**/api/drinks/${id}/image`, (route) => {
+      asked.push(route.request().postDataJSON());
+      const drink = { id, recipe: seed.recipe, slug: null, published: false, mood: "blue", closestStrong: false };
+      return route.fulfill({
+        json: {
+          ok: true,
+          data: ready
+            ? { ...drink, imageUrl: seed.image_url, thumbnailUrl: seed.thumbnail_url }
+            : { ...drink, imageUrl: null, thumbnailUrl: null, photoPending: true },
+        },
+      });
+    });
+
+    await page.goto(`/en/drink/${id}`);
+    await expect(page.getByText("Taking the photo")).toBeVisible();
+    await page.reload();
+    await expect(page.getByText("Taking the photo")).toBeVisible();
+    ready = true;
+    await expect(page.getByRole("img", { name: "Boulevardier" })).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText("Taking the photo")).toBeHidden();
+    expect(asked[0]).toEqual({ editToken, ifMissing: true });
+    expect(asked.slice(1).every((body) => body.watch === true)).toBe(true);
+  } finally {
+    await sql`delete from drinks where id = ${id}`;
+    await sql.end();
+  }
+});
+
 test("a backup file opens a private drink in a browser that never held it", async ({ page }) => {
   test.skip(!process.env.DATABASE_URL, "needs DATABASE_URL to plant a private drink");
   const sql = postgres(process.env.DATABASE_URL!, { max: 1, prepare: false });

@@ -64,7 +64,7 @@ const defaultDeps: PourDeps = {
   heartbeatMs: POUR_HEARTBEAT_MS,
 };
 
-export function pourErrorCode(error: unknown): PourErrorCode {
+function pourErrorCode(error: unknown): PourErrorCode {
   if (error instanceof ProviderError) return "PROVIDER_FAILED";
   // The job's own deadline: the bartender took too long, which the guest sees as unavailable.
   if (error instanceof Error && error.name === "TimeoutError") return "PROVIDER_FAILED";

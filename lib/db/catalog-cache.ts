@@ -97,7 +97,7 @@ function pushIndex(map: Map<string, DrinkRow[]>, key: string, row: DrinkRow) {
 }
 
 /** Builds a lowercased bilingual haystack covering names, ingredients, flavours, mood, spirit, and glass. */
-export function buildSearchText(row: DrinkRow): string {
+function buildSearchText(row: DrinkRow): string {
   const { recipe } = row;
   const moodKey = (row.order?.mood ?? row.mood) as Mood;
   const spiritKey = row.baseSpirit as BaseSpirit;

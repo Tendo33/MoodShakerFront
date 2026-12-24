@@ -4,7 +4,7 @@ import comments from "@eslint-community/eslint-plugin-eslint-comments";
 
 const eslintConfig = [
   {
-    ignores: [".next/**", "node_modules/**", "coverage/**", "dist/**", ".history/**"],
+    ignores: [".next/**", ".claude/**", "bench/**", "eval-output/**", "node_modules/**", "coverage/**", "dist/**", ".history/**"],
   },
   ...nextCoreWebVitals,
   ...nextTypeScript,

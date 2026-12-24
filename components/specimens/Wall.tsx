@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import type { Dictionary } from "@/lib/dictionaries";
-import type { RecipeView } from "@/lib/domain/recipe";
+import type { RecipeView } from "@/lib/domain/recipe-view";
 import type { Mood } from "@/lib/domain/vocabulary";
 import type { Locale } from "@/lib/i18n";
 import type { DrinkSummary } from "@/lib/summaries";

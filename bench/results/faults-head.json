@@ -1,0 +1,94 @@
+{
+ "app": "/tmp/ms-bench/head",
+ "illegal": {
+  "notJson": 400,
+  "empty": 400,
+  "array": 400,
+  "nul": 400,
+  "noToken": 400,
+  "tokenNumber": 400,
+  "tokenLong": 400,
+  "tokenWrong": 404,
+  "tokenNulByte": 404,
+  "flagNotBoolean": 400,
+  "huge": 400,
+  "otherOrigin": 403,
+  "idUnknown": 404,
+  "idSql": 404,
+  "idLong": 404,
+  "idNulByte": 500,
+  "modelCalls": 0
+ },
+ "badPicture": {
+  "html": [
+   502,
+   200
+  ],
+  "empty": [
+   502,
+   200
+  ],
+  "nodata": [
+   502,
+   200
+  ],
+  "text": [
+   502,
+   200
+  ],
+  "truncated": [
+   502,
+   200
+  ],
+  "offsite": [
+   502,
+   200
+  ]
+ },
+ "modelHangs10pct": {
+  "answers": {
+   "200": 54,
+   "502": 6
+  },
+  "pictures": 54,
+  "of": 60,
+  "model": 60,
+  "wallS": 122,
+  "healthyMs": 5891,
+  "afterwards": {
+   "200": 20
+  }
+ },
+ "callersHangUp": {
+  "pictures": 20,
+  "of": 20,
+  "model": 20
+ },
+ "sigterm": {
+  "answers": {
+   "200": 5
+  },
+  "pictures": 5,
+  "of": 5,
+  "exitAfterMs": null
+ },
+ "twoProcesses": {
+  "drinks": 10,
+  "modelCalls": 20,
+  "filesWritten": 60,
+  "filesDeleted": 0
+ },
+ "databaseGone5s": {
+  "answers": {
+   "500": 10
+  },
+  "askedWhileGone": 500,
+  "firstAfterwards": 200,
+  "retry": {
+   "200": 10
+  },
+  "pictures": 10,
+  "of": 10,
+  "serverAlive": true
+ }
+}

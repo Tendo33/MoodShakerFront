@@ -1,18 +1,20 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence } from "motion/react";
+import * as m from "motion/react-m";
 import { Volume2, VolumeX } from "lucide-react";
 import { AmountRow } from "@/components/AmountRow";
 import { Glass } from "@/components/Glass";
 import { GlassDiagram } from "@/components/GlassDiagram";
 import { StepText } from "@/components/Method";
+import { MotionRoot } from "@/components/MotionRoot";
 import { Segment } from "@/components/Segment";
 import { StepTimer } from "@/components/StepTimer";
 import { Button } from "@/components/ui/button";
 import { recordDrinkMade, undoDrinkMade } from "@/lib/bar-store";
 import { format, type Dictionary } from "@/lib/dictionaries";
-import type { RecipeView } from "@/lib/domain/recipe";
+import type { RecipeView } from "@/lib/domain/recipe-view";
 import { poursByStep } from "@/lib/domain/steps";
 import type { Mood } from "@/lib/domain/vocabulary";
 import { shortName } from "@/lib/glass";
@@ -182,84 +184,86 @@ export function GuidedMix({
 
         <div className={cn("min-h-0 py-3 max-[760px]:h-[24svh]", listing ? "max-[760px]:[@media(max-height:640px)]:hidden" : "max-[760px]:[@media(max-height:500px)]:hidden")}>
           {finished && imageUrl ? (
-            <Glass src={imageUrl} alt={recipe.name} sizes="(min-width: 761px) 32vw, 60vw" className="drop-in" />
+            <Glass src={imageUrl} alt={recipe.name} className="drop-in" />
           ) : (
             <GlassDiagram glass={recipe.servingGlass} items={inGlass} labels={false} t={dict.pour} />
           )}
         </div>
 
         <div ref={page} className="-mx-1.5 flex min-h-0 min-w-0 flex-col overflow-x-clip overflow-y-auto overscroll-contain px-1.5 py-1.5 max-[760px]:row-start-3" aria-live="polite">
-          <AnimatePresence mode="wait" initial={false} onExitComplete={keepFocus}>
-            <motion.div
-              key={listing ? "list" : at}
-              initial={{ opacity: 0, x: 24 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, transition: { duration: DUR.exit, ease: EASE_IN } }}
-              transition={{ duration: DUR.print, ease: EASE_OUT }}
-              className="my-auto max-[760px]:mt-0"
-            >
-              {listing ? (
-                <div className="max-w-2xl">
-                  <Segment
-                    label={dict.recipe.servings}
-                    value={servings}
-                    onChange={onServings}
-                    options={SERVING_OPTIONS.map((n) => ({ value: n, label: format(dict.recipe.servingOption, { n }) }))}
-                  />
-                  <ul className="amounts mt-2">
-                    {names.map((name, index) => {
-                      const item = measured(index);
-                      return <AmountRow key={index} name={name} amount={item.amount} unit={item.unit} />;
-                    })}
-                  </ul>
-                </div>
-              ) : finished ? (
-                <>
-                  <h2 className="text-pour">{t.cheersTitle}</h2>
-                  <div className="mt-8 flex flex-wrap gap-3">
-                    <Button
-                      variant="quiet"
-                      onClick={() => {
-                        if ((logged ? undoDrinkMade : recordDrinkMade)(drinkKey) !== null) setLogged(!logged);
-                      }}
-                    >
-                      {logged ? dict.bar.loggedMade : dict.bar.madeIt}
-                    </Button>
-                    <Button variant="quiet" onClick={() => go(0)}>{t.restart}</Button>
-                  </div>
-                </>
-              ) : (
-                <>
-                  {pours[at].length > 0 && (
-                    <ul className="mb-7 flex flex-wrap gap-x-10 gap-y-3 max-[760px]:mb-4 max-[760px]:gap-x-7">
-                      {pours[at].map((index) => {
+          <MotionRoot>
+            <AnimatePresence mode="wait" initial={false} onExitComplete={keepFocus}>
+              <m.div
+                key={listing ? "list" : at}
+                initial={{ opacity: 0, x: 24 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, transition: { duration: DUR.exit, ease: EASE_IN } }}
+                transition={{ duration: DUR.print, ease: EASE_OUT }}
+                className="my-auto max-[760px]:mt-0"
+              >
+                {listing ? (
+                  <div className="max-w-2xl">
+                    <Segment
+                      label={dict.recipe.servings}
+                      value={servings}
+                      onChange={onServings}
+                      options={SERVING_OPTIONS.map((n) => ({ value: n, label: format(dict.recipe.servingOption, { n }) }))}
+                    />
+                    <ul className="amounts mt-2">
+                      {names.map((name, index) => {
                         const item = measured(index);
-                        const long = item.amount.length > 5;
-                        return (
-                          <li key={index}>
-                            <span className={`display num block leading-none ${long ? "text-title" : "text-pour"}`}>
-                              {asFigures(item.amount)}
-                              {item.unit && <small className="ms-2 font-sans text-name font-semibold">{item.unit}</small>}
-                            </span>
-                            <span className="mt-1 block text-lg font-semibold">{shortName(item.name)}</span>
-                          </li>
-                        );
+                        return <AmountRow key={index} name={name} amount={item.amount} unit={item.unit} />;
                       })}
                     </ul>
-                  )}
-                  <h2 className="max-w-[22em] text-step leading-[1.34]">
-                    <StepText large text={step.description} names={names} />
-                  </h2>
-                  {step.tips && <p className="mt-4 max-w-[34em] text-lg">{step.tips}</p>}
-                  {seconds !== null && (
-                    <div className="mt-6">
-                      <StepTimer seconds={seconds} timer={countdown(at, seconds)} t={dict.recipe} size="default" />
+                  </div>
+                ) : finished ? (
+                  <>
+                    <h2 className="text-pour">{t.cheersTitle}</h2>
+                    <div className="mt-8 flex flex-wrap gap-3">
+                      <Button
+                        variant="quiet"
+                        onClick={() => {
+                          if ((logged ? undoDrinkMade : recordDrinkMade)(drinkKey) !== null) setLogged(!logged);
+                        }}
+                      >
+                        {logged ? dict.bar.loggedMade : dict.bar.madeIt}
+                      </Button>
+                      <Button variant="quiet" onClick={() => go(0)}>{t.restart}</Button>
                     </div>
-                  )}
-                </>
-              )}
-            </motion.div>
-          </AnimatePresence>
+                  </>
+                ) : (
+                  <>
+                    {pours[at].length > 0 && (
+                      <ul className="mb-7 flex flex-wrap gap-x-10 gap-y-3 max-[760px]:mb-4 max-[760px]:gap-x-7">
+                        {pours[at].map((index) => {
+                          const item = measured(index);
+                          const long = item.amount.length > 5;
+                          return (
+                            <li key={index}>
+                              <span className={`display num block leading-none ${long ? "text-title" : "text-pour"}`}>
+                                {asFigures(item.amount)}
+                                {item.unit && <small className="ms-2 font-sans text-name font-semibold">{item.unit}</small>}
+                              </span>
+                              <span className="mt-1 block text-lg font-semibold">{shortName(item.name)}</span>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                    <h2 className="max-w-[22em] text-step leading-[1.34]">
+                      <StepText large text={step.description} names={names} />
+                    </h2>
+                    {step.tips && <p className="mt-4 max-w-[34em] text-lg">{step.tips}</p>}
+                    {seconds !== null && (
+                      <div className="mt-6">
+                        <StepTimer seconds={seconds} timer={countdown(at, seconds)} t={dict.recipe} size="default" />
+                      </div>
+                    )}
+                  </>
+                )}
+              </m.div>
+            </AnimatePresence>
+          </MotionRoot>
           {/* Fades what goes on below the edge; at the end it lies on nothing. */}
           <div aria-hidden className="pointer-events-none sticky -bottom-1.5 h-8 shrink-0 bg-linear-to-t from-field to-transparent" />
         </div>

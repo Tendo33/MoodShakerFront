@@ -16,6 +16,14 @@ import { cutForField, whitenBackgroundRaw } from "@/lib/image-levels";
 
 const FETCH_TIMEOUT_MS = 15_000;
 const MAX_SOURCE_BYTES = 10 * 1024 * 1024;
+/** One try at an upload or a delete. These are a few hundred kilobytes at most. */
+const R2_TIMEOUT_MS = 10_000;
+const R2_ATTEMPTS = 11;
+/** No new try is started after this long. */
+const R2_PATIENCE_MS = 60_000;
+
+// sharp keeps up to 50 MB of decoded pictures for reuse, and no picture is ever processed twice here.
+sharp.cache(false);
 
 export class StorageError extends Error {
   constructor(
@@ -134,9 +142,42 @@ async function download(url: string): Promise<Buffer> {
   return buffer;
 }
 
-async function put(key: string, body: Buffer): Promise<string> {
+/**
+ * One signed request to R2, repeated when it hangs, drops or answers 429 or 5xx.
+ *
+ * aws4fetch only signs. Its own `fetch` hands the signal over inside a Request,
+ * where Node lets it be garbage-collected: the timeout then never fires, and an
+ * upload that hangs holds its photograph, and every retry of it, for good.
+ */
+async function send(key: string, init: { method: string; headers?: Record<string, string>; body?: Uint8Array<ArrayBuffer> }): Promise<void> {
   const { config, aws } = getClient();
-  const response = await aws.fetch(objectUrl(config, key), {
+  const giveUpAt = Date.now() + R2_PATIENCE_MS;
+  for (let attempt = 1; ; attempt += 1) {
+    let problem: string;
+    try {
+      const signed = await aws.sign(objectUrl(config, key), init);
+      const response = await fetch(signed.url, {
+        method: init.method,
+        headers: signed.headers,
+        body: init.body,
+        cache: "no-store",
+        signal: AbortSignal.timeout(R2_TIMEOUT_MS),
+      });
+      await response.body?.cancel().catch(() => undefined);
+      if (response.ok) return;
+      problem = String(response.status);
+      if (response.status !== 429 && response.status < 500) throw new StorageError("upload", `R2 upload failed: ${problem}`);
+    } catch (error) {
+      if (error instanceof StorageError) throw error;
+      problem = error instanceof Error ? error.message : "unknown";
+    }
+    if (attempt >= R2_ATTEMPTS || Date.now() > giveUpAt) throw new StorageError("upload", `R2 upload failed: ${problem}`);
+    await new Promise((resolve) => setTimeout(resolve, Math.random() * Math.min(50 * 2 ** attempt, 5_000)));
+  }
+}
+
+async function put(key: string, body: Buffer): Promise<string> {
+  await send(key, {
     method: "PUT",
     body: new Uint8Array(body),
     // Explicit: R2 answers 411 when the body arrives chunked, which happened
@@ -146,10 +187,8 @@ async function put(key: string, body: Buffer): Promise<string> {
       "Content-Length": String(body.byteLength),
       "Cache-Control": "public, max-age=31536000, immutable",
     },
-    cache: "no-store",
   });
-  if (!response.ok) throw new StorageError("upload", `R2 upload failed: ${response.status}`);
-  return `${config.publicBaseUrl}/${key}`;
+  return `${getClient().config.publicBaseUrl}/${key}`;
 }
 
 /** Throws when R2 is not configured. Call before paying for an image that could not be stored. */
@@ -165,32 +204,31 @@ export async function storeCutout(photographUrl: string, cutout: Buffer): Promis
   return put(cutoutUrl(photographUrl.slice(prefix.length)), cutout);
 }
 
-/**
- * Downloads, transcodes and uploads the photograph at both sizes and its
- * cut-out. Rejects rather than returning a temporary URL.
- */
-export async function storeImage(drinkId: string, sourceUrl: string) {
-  const downloaded = await download(sourceUrl);
+/** A photograph ready to be stored: both sizes and the cut-out, as WebP. */
+export interface PreparedImage {
+  full: Buffer;
+  thumb: Buffer;
+  cutout: Buffer;
+}
 
-  let full: Buffer;
-  let thumb: Buffer;
-  let cutout: Buffer;
+/** Downloads and transcodes a picture. The heavy half of storing one, in memory and in CPU. */
+export async function prepareImage(sourceUrl: string): Promise<PreparedImage> {
+  const downloaded = await download(sourceUrl);
   try {
-    const raw = await whitenBackgroundRaw(downloaded);
-    const resize = (width: number, quality: number) =>
-      sharp(raw.data, { raw: { width: raw.width, height: raw.height, channels: 3 } })
-        .resize({ width, withoutEnlargement: true })
-        .webp({ quality, alphaQuality: 92 })
-        .toBuffer();
-    const cut = sharp(raw.data, { raw: { width: raw.width, height: raw.height, channels: 3 } })
-      .png({ compressionLevel: 1 })
-      .toBuffer()
-      .then(cutForField);
-    [full, thumb, cutout] = await Promise.all([resize(1024, 80), resize(400, 65), cut]);
+    const { data, width, height } = await whitenBackgroundRaw(downloaded);
+    const raw = { raw: { width, height, channels: 3 as const } };
+    const resize = (to: number, quality: number, effort: number) =>
+      sharp(data, raw).resize({ width: to, withoutEnlargement: true }).webp({ quality, effort }).toBuffer();
+    // The large one costs half as much at effort 2, and one point of quality makes up for it.
+    const [full, thumb, cutout] = await Promise.all([resize(1024, 81, 2), resize(400, 65, 4), cutForField(data, raw)]);
+    return { full, thumb, cutout };
   } catch (error) {
     throw new StorageError("process", error instanceof Error ? error.message : "transcode failed");
   }
+}
 
+/** Uploads a prepared photograph. Rejects rather than returning a URL that does not work. */
+export async function uploadImage(drinkId: string, { full, thumb, cutout }: PreparedImage) {
   const digest = createHash("sha256").update(full).digest("hex").slice(0, 16);
   const key = `drinks/${drinkId}/${digest}-full.webp`;
   const [imageUrl, thumbnailUrl] = await Promise.all([
@@ -215,10 +253,6 @@ export async function deleteImages(urls: (string | null)[]): Promise<void> {
 
   await Promise.all(
     [...new Set([...ours, ...ours.map(cutoutUrl)])]
-      .map((url) =>
-        current.aws
-          .fetch(objectUrl(current.config, url.slice(prefix.length)), { method: "DELETE" })
-          .catch(() => undefined),
-      ),
+      .map((url) => send(url.slice(prefix.length), { method: "DELETE" }).catch(() => undefined)),
   );
 }

@@ -1,15 +1,21 @@
 "use client";
 
-import Image, { getImageProps } from "next/image";
+import Image from "next/image";
 import { useState } from "react";
 import { preload } from "react-dom";
-import { cutoutUrl } from "@/lib/cutout";
+import { cutoutUrl, fullSizeUrl } from "@/lib/cutout";
 import { cn } from "@/lib/utils";
 
-/** Fetches a glass before it is shown, at the size it will be shown. */
-export function preloadGlass(src: string, sizes: string) {
-  const { props } = getImageProps({ src: cutoutUrl(src), alt: "", fill: true, sizes, quality: 90 });
-  preload(props.src, { as: "image", imageSrcSet: props.srcSet, imageSizes: props.sizes });
+/** Fetches a large glass before it is shown. */
+export function preloadGlass(src: string) {
+  preload(fullSizeUrl(cutoutUrl(src)), { as: "image" });
+}
+
+/** Settles once a large glass can be painted at once, or is not worth waiting for any longer. Never rejects. */
+export async function glassReady(src: string): Promise<void> {
+  const image = new window.Image();
+  image.src = fullSizeUrl(cutoutUrl(src));
+  await Promise.race([image.decode().catch(() => undefined), new Promise((resolve) => setTimeout(resolve, 6_000))]);
 }
 
 /**
@@ -28,7 +34,8 @@ export function Glass({
 }: {
   src: string;
   alt: string;
-  sizes: string;
+  /** For a small glass, as in `next/image`. Without it the glass is large and loads at its full size. */
+  sizes?: string;
   priority?: boolean;
   /** Lays the room's colour behind the glass, so words behind it do not show through. */
   backed?: boolean;
@@ -45,7 +52,7 @@ export function Glass({
     if (whole) onLost?.();
   };
   // Same origin through the optimizer: a mask from another origin would need CORS headers.
-  const mask = backed && !whole ? `url("${getImageProps({ src: cut, alt: "", width: 640, height: 960 }).props.src}")` : null;
+  const mask = backed && !whole ? `url("${fullSizeUrl(cut)}")` : null;
 
   if (missing.includes(src)) return null;
   return (
@@ -61,11 +68,12 @@ export function Glass({
         ))}
       <Image
         key={shown}
-        src={shown}
+        src={sizes ? shown : fullSizeUrl(shown)}
         alt={alt}
         fill
         sizes={sizes}
-        quality={90}
+        unoptimized={!sizes}
+        quality={100}
         priority={priority}
         className={cn("object-contain object-bottom", whole && "mix-blend-multiply")}
         onError={lose}
