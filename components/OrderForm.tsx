@@ -24,6 +24,13 @@ const readDraft = () => {
     return null;
   }
 };
+const keepDraft = (order: typeof USUAL) => {
+  try {
+    sessionStorage.setItem(DRAFT_KEY, JSON.stringify(order));
+  } catch {
+    // The form still works; it just will not survive a reload.
+  }
+};
 const nothing = () => null;
 
 /** The whole order on one screen, with the usual answers already picked. */
@@ -75,18 +82,14 @@ export function OrderForm({
     // Passing Next's own state back keeps the router out of it: otherwise it starts a view transition,
     // and React drops whatever is typed while that one is starting.
     if (patch.mood && mood) window.history.replaceState(window.history.state, "", window.location.pathname);
-    try {
-      sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ ...base.order, ...next }));
-    } catch {
-      // The form still works; it just will not survive a reload.
-    }
+    keepDraft({ ...base.order, ...next });
   }
 
   /** Waits for the server to take an order, sent just now or before the guest looked elsewhere and came back. */
-  async function follow(sent: NonNullable<ReturnType<typeof orderOnItsWay>>) {
+  async function follow(order: LastOrder, answer: ReturnType<typeof startLivePour>) {
     setSending(true);
     setError(null);
-    const result = await sent;
+    const result = await answer;
     const failure = result.ok
       ? null
       : result.code === "RATE_LIMITED"
@@ -95,6 +98,7 @@ export function OrderForm({
           ? t.errors.unavailable
           : t.errors.generic;
     if (!here.current) {
+      if (failure) keepDraft(order);
       // Gone to another page: nobody is dragged back, but nor is a failure kept from them.
       if (failure && window.location.pathname !== localizePath("/questions", locale)) toastManager.add({ id: "order-failed", title: failure, type: "error" });
       return;
@@ -107,7 +111,11 @@ export function OrderForm({
   }
   const resume = useEffectEvent(() => {
     const sent = orderOnItsWay();
-    if (sent) void follow(sent);
+    if (!sent) return;
+    // What was sent, whatever this page was opened with.
+    const { mood, strength, spirits, skill, style, notes } = sent.order;
+    setEdits({ mood, strength, spirits, skill, style, notes });
+    void follow(sent.order, sent.answer);
   });
   useEffect(() => {
     here.current = true;
@@ -125,7 +133,7 @@ export function OrderForm({
       spirits: order.strength === "none" ? [] : order.spirits,
       ...(remix ? { remixFromSlug: remix.slug } : {}),
     };
-    void follow(startLivePour(locale, request));
+    void follow(request, startLivePour(locale, request));
   }
 
   const image = moodImages[order.mood];
@@ -259,7 +267,6 @@ export function OrderForm({
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
             <Button type="submit" loading={sending} className="max-[760px]:flex-1">
               {t.submit}
-              {sending && <span role="status" className="sr-only">{t.submitting}</span>}
             </Button>
             <Button
               variant="link"
@@ -273,7 +280,7 @@ export function OrderForm({
             >
               {before ? t.resetUndo : t.reset}
             </Button>
-            <span role="status" className="sr-only">{before && t.resetDone}</span>
+            <span role="status" className="sr-only">{sending ? t.submitting : before && t.resetDone}</span>
           </div>
         </div>
       </form>

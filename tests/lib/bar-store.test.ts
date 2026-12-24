@@ -143,6 +143,24 @@ describe("bar-store", () => {
     assert.deepEqual(getBarBackupPayload().pantry, []);
   });
 
+  it("puts a drink back within the limit, and owns up when nothing can be kept", () => {
+    const { favorites } = getBarBackupPayload();
+    const many = Array.from({ length: 60 }, (_, index) => ({ slug: `d${index}`, name: "D", mood: null, baseSpirit: "gin" as const, alcoholLevel: "low" as const, imageUrl: null, savedAt: "2026-01-01" }));
+    setFavorites(many);
+    insertFavorite({ ...many[0], slug: "back" }, 1);
+    assert.deepEqual(getBarBackupPayload().favorites.map((item) => item.slug).slice(0, 2), ["d0", "back"]);
+    assert.equal(getBarBackupPayload().favorites.length, 60);
+    setFavorites(favorites);
+
+    const write = localStorage.setItem;
+    localStorage.setItem = () => {
+      throw new Error("full");
+    };
+    assert.equal(recordDrinkMade("slug:full"), null);
+    assert.equal(setPantrySpirits(["gin"]), false);
+    localStorage.setItem = write;
+  });
+
   it("records tasting counts, trims notes, clamps ratings, and merges backups without duplicates", () => {
     assert.equal(recordDrinkMade("slug:negroni"), 1);
     assert.equal(recordDrinkMade("slug:negroni"), 2);

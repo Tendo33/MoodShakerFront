@@ -6,10 +6,9 @@ import { Search, Wine } from "lucide-react";
 import { openSearch } from "@/components/SearchPalette";
 import { openMyBarDrawer, useFavorites } from "@/lib/bar-store";
 import { Button } from "@/components/ui/button";
-import { useSavedDrinks } from "@/lib/client";
 import type { Dictionary } from "@/lib/dictionaries";
 import { HTML_LANG, LOCALE_COOKIE, localizePath, type Locale } from "@/lib/i18n";
-import { useFailedPours } from "@/lib/live-pour";
+import { usePours } from "@/lib/live-pour";
 import { cn } from "@/lib/utils";
 import { carryVisit } from "@/lib/visit-state";
 
@@ -23,7 +22,8 @@ export function OrderLink({ href, className, children }: { href: string; classNa
 export function SiteNav({ locale, dict }: { locale: Locale; dict: Pick<Dictionary, "nav" | "bar"> }) {
   const pathname = usePathname();
   const favorites = useFavorites().length;
-  const poured = (useSavedDrinks()?.length ?? 0) + useFailedPours().length;
+  const pours = usePours();
+  const poured = pours.poured.length + pours.failed.length;
   const kept = favorites + poured;
   const other: Locale = locale === "cn" ? "en" : "cn";
   const menu = localizePath("/gallery", locale);

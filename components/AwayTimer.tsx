@@ -15,7 +15,7 @@ export function AwayTimer({ step, clock, done, label, onClick }: { step: number;
 }
 
 /** Which of these clocks' steps are on the screen. One that ran out and was seen there starts over once it is left, as in guided mixing. */
-export function useClocksInView(calling: readonly number[], watching: boolean, onLeave: (step: number) => void): ReadonlySet<number> {
+export function useClocksInView(calling: readonly number[], watching: boolean, onLeave: (steps: readonly number[]) => void): ReadonlySet<number> {
   const [inView, setInView] = useState<ReadonlySet<number>>(new Set());
   const leave = useEffectEvent(onLeave);
   const steps = [...calling].sort((a, b) => a - b).join();
@@ -23,11 +23,13 @@ export function useClocksInView(calling: readonly number[], watching: boolean, o
     if (!watching || !steps) return;
     const seen = new Set<number>();
     const observer = new IntersectionObserver((entries) => {
+      const left: number[] = [];
       for (const { target, isIntersecting } of entries) {
         const step = Number(target.id.slice("timer-".length));
         if (isIntersecting) seen.add(step);
-        else if (seen.delete(step)) leave(step);
+        else if (seen.delete(step)) left.push(step);
       }
+      if (left.length > 0) leave(left);
       setInView(new Set(seen));
     });
     for (const step of steps.split(",")) {

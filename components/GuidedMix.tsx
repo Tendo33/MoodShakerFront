@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Volume2, VolumeX } from "lucide-react";
-import { AmountRow, asFigures } from "@/components/AmountRow";
+import { AmountRow } from "@/components/AmountRow";
 import { Glass } from "@/components/Glass";
 import { GlassDiagram } from "@/components/GlassDiagram";
 import { StepText } from "@/components/Method";
@@ -16,7 +16,7 @@ import type { RecipeView } from "@/lib/domain/recipe";
 import { poursByStep } from "@/lib/domain/steps";
 import type { Mood } from "@/lib/domain/vocabulary";
 import { shortName } from "@/lib/glass";
-import { formatMeasure, SERVING_OPTIONS, type Measure } from "@/lib/measures";
+import { asFigures, formatMeasure, SERVING_OPTIONS, type Measure } from "@/lib/measures";
 import { DUR, EASE_IN, EASE_OUT } from "@/lib/motion";
 import { extractSeconds, formatClock, type Countdowns } from "@/lib/timers";
 import { cn } from "@/lib/utils";
@@ -99,12 +99,13 @@ export function GuidedMix({
   const letGo = (event: React.MouseEvent) => {
     if (event.detail > 0) dialog.current?.focus({ preventScroll: true });
   };
-  const go = (next: number) => {
+  const go = (wanted: number) => {
+    const next = Math.max(0, Math.min(wanted, total));
     // A clock that ran out has been seen once its step is left.
     if (!listing && seconds !== null && next !== at && countdown(at, seconds).finished) countdown(at, seconds).reset();
-    if (next >= total && !finished) arrived.current = performance.now();
+    if (next === total && !finished) arrived.current = performance.now();
     setListing(false);
-    setAt(Math.max(0, Math.min(next, total)));
+    setAt(next);
   };
 
   function onKeyDown(event: React.KeyboardEvent) {
@@ -219,9 +220,7 @@ export function GuidedMix({
                     <Button
                       variant="quiet"
                       onClick={() => {
-                        if (logged) undoDrinkMade(drinkKey);
-                        else recordDrinkMade(drinkKey);
-                        setLogged(!logged);
+                        if ((logged ? undoDrinkMade : recordDrinkMade)(drinkKey) !== null) setLogged(!logged);
                       }}
                     >
                       {logged ? dict.bar.loggedMade : dict.bar.madeIt}

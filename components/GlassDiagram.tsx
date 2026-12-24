@@ -5,10 +5,13 @@ import { useId } from "react";
 import { format, type Dictionary } from "@/lib/dictionaries";
 import { glassLayers, glassShape, shortName } from "@/lib/glass";
 import { DUR, EASE_OUT } from "@/lib/motion";
+import { cn } from "@/lib/utils";
 
 const BOX = { x: 50, y: 20, height: 450 };
 /** Wide enough for the widest line across a glass; the bowl clips it. */
 const ACROSS = 360;
+/** How far apart two names stand, in the glass's box, before one of them may take a second line. */
+const TWO_LINES = 40;
 
 /** The glass in section, filling with whatever has been written so far. */
 export function GlassDiagram({
@@ -29,6 +32,8 @@ export function GlassDiagram({
   const layers = glassLayers(shape, items);
   const bowl = `${shape.path.split(" M")[0]} Z`;
   const names = layers.map((layer) => (layer.ml === null ? format(t.topUp, { name: shortName(layer.name) }) : shortName(layer.name)));
+  /** Two lines only where the neighbours leave room for them. */
+  const roomy = (index: number) => [layers[index - 1], layers[index + 1]].every((next) => !next || Math.abs(next.labelY - layers[index].labelY) >= TWO_LINES);
   // The mug needs room for its handle; every other glass fits the narrower box.
   const width = shape.kind === "mug" ? 305 : 260;
   const aspect = width / BOX.height;
@@ -102,7 +107,7 @@ export function GlassDiagram({
               style={{ top: `${((layer.labelY - BOX.y) / BOX.height) * 100}%`, translate: "0 -50%" }}
             >
               <span className="h-px w-5 shrink-0 bg-ink" />
-              <span className="line-clamp-2 min-w-0">{names[index]}</span>
+              <span className={cn("min-w-0", roomy(index) ? "line-clamp-2" : "line-clamp-1")}>{names[index]}</span>
             </li>
           ))}
         </ul>

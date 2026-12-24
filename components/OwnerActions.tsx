@@ -64,8 +64,8 @@ export function OwnerActions({
           onClick={() => (drink.published ? setAsking(true) : void setPublished(true))}
         >
           {drink.published ? t.withdraw : t.publish}
-          {busy && <span role="status" className="sr-only">{drink.published ? t.withdrawing : t.publishing}</span>}
         </Button>
+        <span role="status" className="sr-only">{busy && (drink.published ? t.withdrawing : t.publishing)}</span>
         {drink.imageUrl && (
           <Button size="sm" variant="quiet" loading={photographing} onClick={onRetake}>
             {t.retakePhoto}

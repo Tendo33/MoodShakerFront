@@ -26,6 +26,11 @@ export function parseNumericAmount(raw: string): number | null {
   return null;
 }
 
+const FIGURES: Record<string, string> = { "1/2": "½", "1/4": "¼", "3/4": "¾" };
+/** "1 1/2" as a bartender writes it, so the one and the half do not read as eleven. "About 1/2" keeps its space. */
+export const asFigures = (amount: string) =>
+  amount.replace(/(?:(\d)\s+)?\b(1\/2|1\/4|3\/4)\b/g, (_, whole: string | undefined, part: string) => `${whole ?? ""}${FIGURES[part]}`);
+
 /**
  * Scales numeric ingredient amounts by servings and converts ml/cl volumes into
  * ounces or tablespoons when requested. Non-numeric cues (e.g. "Top up") stay untouched.

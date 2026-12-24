@@ -37,13 +37,14 @@ let sent: string | null = null;
 /** Whether the menu's own filters led to this address. Whatever was typed while it was on its way then stays. */
 export const sentByFilter = (address: URLSearchParams) => sent === address.toString();
 export const arrived = () => void (sent = null);
+export const expect = (address: URLSearchParams) => void (sent = address.toString());
 
 /** A filter's address with the search and the order as they stand, for the filter to go to at once. */
 export function withMenuState(href: string): string {
   const now = new URLSearchParams(window.location.search);
   const url = new URL(href, window.location.origin);
   for (const name of OWN) if (now.get(name)) url.searchParams.set(name, now.get(name)!);
-  sent = url.searchParams.toString();
+  expect(url.searchParams);
   return url.pathname + url.search;
 }
 

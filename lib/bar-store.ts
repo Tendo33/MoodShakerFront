@@ -163,7 +163,7 @@ export function toggleFavorite(drink: Omit<FavoriteDrink, "savedAt">): boolean {
 /** Puts a drink back where it stood, among whatever was saved since. */
 export function insertFavorite(drink: FavoriteDrink, index: number): void {
   const current = readFavoritesSnapshot();
-  if (!current.some((item) => item.slug === drink.slug)) setFavorites(current.toSpliced(index, 0, drink));
+  if (!current.some((item) => item.slug === drink.slug)) setFavorites(current.toSpliced(index, 0, drink).slice(0, MAX_FAVORITES));
 }
 
 export function setFavorites(next: FavoriteDrink[]): void {
@@ -186,7 +186,8 @@ export function togglePantrySpirit(spirit: StockableSpirit): void {
   setPantrySpirits(next);
 }
 
-export function setPantrySpirits(spirits: readonly StockableSpirit[]): void {
+/** Whether the shelf is now kept. */
+export function setPantrySpirits(spirits: readonly StockableSpirit[]): boolean {
   const next = Array.from(new Set(spirits.filter((item) => VALID_SPIRITS.has(item))));
   try {
     const raw = JSON.stringify(next);
@@ -194,12 +195,14 @@ export function setPantrySpirits(spirits: readonly StockableSpirit[]): void {
     cachedPantryRaw = raw;
     cachedPantryList = next;
     emitChange();
+    return true;
   } catch {
-    // Safe to ignore.
+    return false;
   }
 }
 
-function countMade(key: string, by: 1 | -1): number {
+/** The new count, or null when the browser refuses to keep it. */
+function countMade(key: string, by: 1 | -1): number | null {
   const current = readTastingLogSnapshot();
   const { madeCount = 0, lastMadeAt, ...rest } = current[key] ?? {};
   const count = Math.max(0, madeCount + by);
@@ -213,10 +216,10 @@ function countMade(key: string, by: 1 | -1): number {
     cachedLogRaw = raw;
     cachedLogMap = next;
     emitChange();
+    return count;
   } catch {
-    // Safe to ignore.
+    return null;
   }
-  return count;
 }
 
 export const recordDrinkMade = (key: string) => countMade(key, 1);

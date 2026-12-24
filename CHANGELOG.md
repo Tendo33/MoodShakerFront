@@ -32,6 +32,15 @@ All notable changes to MoodShaker are documented in this file.
 - The enlarged photograph is larger than the one on the page.
 - The search stays where it is while results come and go. A half ounce is written ½, not 1/2.
 
+### Fixed
+- Sending a failed drink again always sends that drink's order, even while another order waits for an answer; the order form opened again shows the order that is waiting.
+- Publishing a drink keeps the servings, ticks and timers it was open with.
+- Turning the timer sound off lasts for the visit.
+- "Search the whole menu" also turns off "I can make" every time, and keeps what is typed meanwhile.
+- A sort order chosen just before opening a drink is there on the way back.
+- My Bar no longer lists a drink twice after a backup is read in, and offers Undo only for what the browser could store.
+- Names beside the drawn glass no longer overlap.
+
 ## [3.9.1] - 2026-12-23
 
 ### Fixed

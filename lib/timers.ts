@@ -128,7 +128,12 @@ export function useCountdowns([clocks, setClocks]: readonly [Clocks, (next: Cloc
     .filter(([, clock]) => clock.endAt !== null || clock.left === 0)
     .sort(([, a], [, b]) => (a.endAt ?? 0) - (b.endAt ?? 0))
     .map(([key]) => Number(key));
-  return { countdown, calling };
+  /** Those of these that ran out start over, together: one after the other, each would bring the last one back. */
+  function dismiss(keys: readonly number[]) {
+    const rest = Object.entries(clocks).filter(([key, clock]) => clock.endAt !== null || clock.left > 0 || !keys.includes(Number(key)));
+    if (rest.length < Object.keys(clocks).length) setClocks(Object.fromEntries(rest));
+  }
+  return { countdown, calling, dismiss };
 }
 
 export type Countdowns = ReturnType<typeof useCountdowns>;

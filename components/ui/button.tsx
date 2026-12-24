@@ -47,7 +47,7 @@ export function Button({ className, variant, size, render, children, loading = f
     type: render ? undefined : ("button" as const),
     children: loading ? (
       <>
-        <span className="contents text-transparent">{children}</span>
+        <span className="inline-flex min-w-0 items-center justify-center gap-2 opacity-0">{children}</span>
         <LoaderCircle className="absolute inset-0 m-auto animate-spin" aria-hidden />
       </>
     ) : (

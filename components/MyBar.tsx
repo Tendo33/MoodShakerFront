@@ -24,15 +24,16 @@ import {
   type FavoriteDrink,
   type TastingEntry,
 } from "@/lib/bar-store";
+import type { SavedDrink } from "@/lib/backup";
 import { fetchCatalog } from "@/lib/catalog-client";
-import { callApi, removeSavedDrink, useSavedDrinks } from "@/lib/client";
+import { callApi, removeSavedDrink } from "@/lib/client";
 import { format, type Dictionary } from "@/lib/dictionaries";
 import { computePantryInsight } from "@/lib/domain/similarity";
 import { STOCKABLE_SPIRITS, type StockableSpirit } from "@/lib/domain/vocabulary";
 import { drinkLine } from "@/lib/drink-line";
 import { keepFocusIn } from "@/lib/focus";
 import { localizePath, type Locale } from "@/lib/i18n";
-import { settlePour, tellOnce, useFailedPours, type FailedPour } from "@/lib/live-pour";
+import { settlePour, tellOnce, usePours, type FailedPour } from "@/lib/live-pour";
 import { askCanMake } from "@/lib/menu-href";
 import type { DrinkSummary } from "@/lib/summaries";
 
@@ -58,8 +59,7 @@ export function MyBar({ locale, dict, catalog }: { locale: Locale; dict: Labels;
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<BarTab>("favorites");
   const favorites = useFavorites();
-  const poured = useSavedDrinks() ?? [];
-  const failed = useFailedPours();
+  const { poured, failed } = usePours();
   const router = useRouter();
   const pantry = usePantry();
   const close = () => setOpen(false);
@@ -151,7 +151,9 @@ function Favorites({ favorites, locale, dict, close }: { favorites: FavoriteDrin
   const t = dict.bar;
   const log = useTastingLog();
   // What is taken away stays in its row until My Bar is closed, with the way back where the bin was.
-  const [gone, setGone] = useState<{ drink: FavoriteDrink; row: number }[]>([]);
+  const [taken, setTaken] = useState<{ drink: FavoriteDrink; row: number }[]>([]);
+  // What is saved is not gone, whoever put it back: the undo here, a backup, another tab.
+  const gone = taken.filter((item) => !favorites.some((drink) => drink.slug === item.drink.slug));
   const rows = [...favorites];
   for (const { drink, row } of [...gone].sort((a, b) => a.row - b.row)) rows.splice(row, 0, drink);
 
@@ -183,7 +185,7 @@ function Favorites({ favorites, locale, dict, close }: { favorites: FavoriteDrin
       <ul>
         {rows.map((drink, row) => {
           const name = nameIn(drink, locale);
-          const taken = gone.some((item) => item.drink === drink);
+          const away = gone.some((item) => item.drink === drink);
           return (
             <DrinkRow
               key={drink.slug}
@@ -192,28 +194,26 @@ function Favorites({ favorites, locale, dict, close }: { favorites: FavoriteDrin
               image={drink.imageUrl}
               mood={drink.mood}
               onClick={close}
-              gone={taken}
+              gone={away}
               action={
                 <Button
-                  size={taken ? "sm" : "icon"}
+                  size={away ? "sm" : "icon"}
                   variant="ghost"
                   className="min-w-11 px-2.5"
-                  aria-label={format(taken ? t.putBack : t.removeSaved, { name })}
+                  aria-label={format(away ? t.putBack : t.removeSaved, { name })}
                   onClick={() => {
-                    if (taken) {
-                      insertFavorite(drink, row - gone.filter((item) => item.row < row).length);
-                      setGone(gone.filter((item) => item.drink !== drink));
-                    } else {
+                    if (away) insertFavorite(drink, row - gone.filter((item) => item.row < row).length);
+                    else {
                       toggleFavorite(drink);
-                      setGone([...gone, { drink, row }]);
+                      setTaken([...gone, { drink, row }]);
                     }
                   }}
                 >
-                  {taken ? t.undo : <Trash2 aria-hidden />}
+                  {away ? t.undo : <Trash2 aria-hidden />}
                 </Button>
               }
             >
-              <span className="block text-sm text-note">{taken ? t.removedSaved : drinkLine(drink, dict, locale)}</span>
+              <span className="block text-sm text-note">{away ? t.removedSaved : drinkLine(drink, dict, locale)}</span>
               <Logged entry={log[drink.slug]} t={t} />
             </DrinkRow>
           );
@@ -224,21 +224,22 @@ function Favorites({ favorites, locale, dict, close }: { favorites: FavoriteDrin
   );
 }
 
-function Poured({ poured, failed, locale, dict, close }: { poured: NonNullable<ReturnType<typeof useSavedDrinks>>; locale: Locale; dict: Labels; failed: FailedPour[]; close: () => void }) {
+function Poured({ poured, failed, locale, dict, close }: { poured: SavedDrink[]; locale: Locale; dict: Labels; failed: FailedPour[]; close: () => void }) {
   const t = dict.bar;
   const log = useTastingLog();
   const [asking, setAsking] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
 
-  async function remove(drink: (typeof poured)[number], name: string) {
+  async function remove(drink: (typeof poured)[number], name: string, row: Element | null) {
     setDeleting(true);
     const result = await callApi<unknown>(`/api/drinks/${drink.id}`, { editToken: drink.editToken }, "DELETE");
     setDeleting(false);
     // The browser's key goes only once the server has let go of the drink, or never had it.
     if (result.ok || result.code === "NOT_FOUND") {
-      passFocusOn(document.activeElement?.closest("li") ?? null);
+      // Whoever has moved on to another row stays there.
+      if (row?.contains(document.activeElement)) passFocusOn(row);
       removeSavedDrink(drink.id);
-      setAsking(null);
+      setAsking((now) => (now === drink.id ? null : now));
       toastManager.add({ title: format(t.deleted, { name }), type: "info" });
     } else {
       toastManager.add({ title: t.deleteFailed, type: "error" });
@@ -299,7 +300,7 @@ function Poured({ poured, failed, locale, dict, close }: { poured: NonNullable<R
                       <p role="alert">{format(t.deleteConfirm, { name })}</p>
                       <div className="mt-3 flex gap-2.5">
                         <Button size="sm" variant="quiet" disabled={deleting} onClick={() => setAsking(null)}>{t.deleteKeep}</Button>
-                        <Button size="sm" variant="destructive" loading={deleting} onClick={() => void remove(drink, name)}>{t.deleteDo}</Button>
+                        <Button size="sm" variant="destructive" loading={deleting} onClick={(event) => void remove(drink, name, event.currentTarget.closest("li"))}>{t.deleteDo}</Button>
                       </div>
                     </div>
                   )
@@ -359,8 +360,7 @@ function Shelf({ catalog, locale, dict, close }: { catalog: DrinkSummary[]; loca
           )}
           {/* One button both ways, so the focus stays on it. */}
           <Button key="clear" variant="link" size="inline" onClick={() => {
-            setPantrySpirits(pantry.length > 0 ? [] : cleared);
-            setCleared(pantry);
+            if (setPantrySpirits(pantry.length > 0 ? [] : cleared)) setCleared(pantry);
           }}>{pantry.length > 0 ? t.pantryClear : t.undo}</Button>
         </div>
       )}

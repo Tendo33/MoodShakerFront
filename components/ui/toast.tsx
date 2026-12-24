@@ -157,7 +157,7 @@ function Toasts({
                     />
                   </div>
                 </div>
-                <Toast.Action className="underlined shrink-0 cursor-pointer font-semibold empty:hidden" data-slot="toast-action" />
+                <Toast.Action className="underlined -my-3 min-h-11 shrink-0 cursor-pointer font-semibold empty:hidden" data-slot="toast-action" />
               </Toast.Content>
             </Toast.Root>
           );

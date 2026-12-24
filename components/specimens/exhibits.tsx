@@ -7,7 +7,7 @@ import { ChevronDown, Copy, Heart, Search, Star, Trash2, Wine, X } from "lucide-
 import { AmountRow } from "@/components/AmountRow";
 import { BackupPanel } from "@/components/BackupPanel";
 import { Stars } from "@/components/Diary";
-import { FavoriteButton } from "@/components/FavoriteButton";
+import { HeartButton } from "@/components/FavoriteButton";
 import { Glass } from "@/components/Glass";
 import { GlassDiagram } from "@/components/GlassDiagram";
 import { GuidedMix } from "@/components/GuidedMix";
@@ -58,7 +58,7 @@ export function exhibits({ locale, dict, drinks, recipe }: WallProps): Exhibit[]
   const cn = locale === "cn";
   const LONG = cn ? LONG_CN : LONG_EN;
   const drink = drinks.find((item) => item.slug === "gin-tonic") ?? drinks[0];
-  const other = drinks.find((item) => item.slug === "hot-toddy") ?? drinks[1];
+  const other = drinks.find((item) => item.slug === "hot-toddy") ?? drinks[1] ?? drink;
   const line = drinkLine(drink, dict, locale);
 
   const button = (props: ButtonProps, label: string, icon?: React.ReactNode): Specimen[] => [
@@ -111,10 +111,12 @@ export function exhibits({ locale, dict, drinks, recipe }: WallProps): Exhibit[]
   const poured = (name: string, extra?: React.ReactNode, below?: React.ReactNode) => (
     <ul><DrinkRow href="#wall" name={name} mood="romantic" action={remove} below={below}>{extra}</DrinkRow></ul>
   );
+  // Not the real button: a wall of samples must not write in the bar of whoever looks at it.
+  const heart = (saved: boolean, compact: boolean) => <HeartButton saved={saved} compact={compact} name={drink.name} t={dict.bar} />;
   const shelf = (name: string, image: string | null = drink.imageUrl) => (
     <ul className="shelf !grid-cols-1">
       <ShelfGlass href="#wall" name={name} line={line} glass={drink.servingGlass} imageUrl={image} mood={drink.mood}
-        corner={<FavoriteButton compact t={dict.bar} drink={{ slug: `specimen-${name}`, name, mood: drink.mood, baseSpirit: drink.baseSpirit, alcoholLevel: drink.alcoholLevel, imageUrl: null }} />} />
+        corner={heart(false, true)} />
     </ul>
   );
   const option = (active: boolean, name = drink.name) => <ul><SearchOption id="s" name={name} line={line} drink={drink} active={active} /></ul>;
@@ -122,13 +124,10 @@ export function exhibits({ locale, dict, drinks, recipe }: WallProps): Exhibit[]
   const amounts = (rows: [string, string, string | null][]) => (
     <ul className="amounts">{rows.map(([name, amount, unit]) => <AmountRow key={name} name={name} amount={amount} unit={unit} />)}</ul>
   );
-  const heart = (slug: string, compact: boolean) => (
-    <FavoriteButton compact={compact} t={dict.bar} drink={{ slug: `specimen-${slug}`, name: drink.name, mood: drink.mood, baseSpirit: drink.baseSpirit, alcoholLevel: drink.alcoholLevel, imageUrl: null }} />
-  );
   const timer = <StepTimer seconds={30} t={dict.recipe} />;
   const search = (value: string) => <SearchField type="search" value={value} onChange={nothing} placeholder={dict.gallery.searchPlaceholder} clear={dict.gallery.clearSearch} className="-ms-2.5 ps-2.5 has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-ink" />;
   const ingredient = (name: string, substitute: string | null) => ({ ...recipe.ingredients[0], name, substitute });
-  const ingredients = (items: RecipeItems) => <Ingredients drinkKey="specimen" recipe={{ ...recipe, ingredients: items }} servings={1} onServings={nothing} measure="as-written" onMeasure={nothing} t={dict.recipe} />;
+  const ingredients = (items: RecipeItems, key = "specimen") => <Ingredients visitKey={key} recipe={{ ...recipe, ingredients: items }} servings={1} onServings={nothing} measure="as-written" onMeasure={nothing} t={dict.recipe} />;
 
   return [
     {
@@ -196,10 +195,10 @@ export function exhibits({ locale, dict, drinks, recipe }: WallProps): Exhibit[]
     ] },
     { id: "text-link", name: "正文里的链接", specimens: four(<p>{dict.drink.publishedNote} <Link href="#wall" className="underlined in-line">{dict.drink.viewPublic}</Link></p>) },
     { id: "favourite", name: "收藏按钮", specimens: [
-      ...four(heart("a", false)), { state: "selected", node: heart("b", false), press: '[aria-pressed="false"]' },
+      ...four(heart(false, false)), { state: "selected", node: heart(true, false) },
     ] },
     { id: "favourite-icon", name: "收藏心形", mood: "unwind", specimens: [
-      ...four(heart("c", true)), { state: "selected", node: heart("d", true), press: '[aria-pressed="false"]' },
+      ...four(heart(false, true)), { state: "selected", node: heart(true, true) },
     ] },
 
     { id: "mood-word", name: "心情字", mood: "unwind", specimens: [
@@ -289,7 +288,7 @@ export function exhibits({ locale, dict, drinks, recipe }: WallProps): Exhibit[]
     ] },
     { id: "ingredients", name: "原料表", width: "l", specimens: [
       ...four(ingredients(recipe.ingredients), ".tick"),
-      { state: "selected", node: ingredients(recipe.ingredients), press: ".tick" },
+      { state: "selected", node: ingredients(recipe.ingredients, "specimen-selected"), press: ".tick" },
       { state: "long", node: ingredients([ingredient(LONG, LONG), ...recipe.ingredients.slice(1)]) },
     ] },
     { id: "method", name: "做法", width: "l", specimens: [

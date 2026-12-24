@@ -36,6 +36,7 @@ export function RecipeSheet({
   mood,
   imageUrl: photograph,
   drinkKey,
+  visitKey = drinkKey,
   dict,
   note,
   actions,
@@ -49,6 +50,8 @@ export function RecipeSheet({
   imageUrl: string | null;
   /** The key of this drink's notes in the browser: a slug, or a private id. */
   drinkKey: string;
+  /** What this visit keeps its servings, ticks and clocks under, when `drinkKey` can change while the page is open. */
+  visitKey?: string;
   dict: RecipeLabels;
   note?: string;
   /** Beside "make it with me". */
@@ -59,17 +62,14 @@ export function RecipeSheet({
   manage?: React.ReactNode;
   before?: React.ReactNode;
 }) {
-  const [servings, setServings] = useVisitState<number>(`${drinkKey}:servings`, 1);
-  const [measure, setMeasure] = useVisitState<Measure>(`${drinkKey}:measure`, "as-written");
+  const [servings, setServings] = useVisitState<number>(`${visitKey}:servings`, 1);
+  const [measure, setMeasure] = useVisitState<Measure>(`${visitKey}:measure`, "as-written");
   /** Null until it is first opened; after that it stays, with its step and its clocks. */
   const [guided, setGuided] = useState<boolean | null>(null);
-  const [sound, setSound] = useState(true);
-  const clocks = useCountdowns(useVisitState<Clocks>(`${drinkKey}:clocks`, {}), () => sound && playTimerChime());
+  const [sound, setSound] = useVisitState("sound", true);
+  const clocks = useCountdowns(useVisitState<Clocks>(`${visitKey}:clocks`, {}), () => sound && playTimerChime());
   const secondsOf = (step: number) => extractSeconds(recipe.steps[step]?.description ?? "") ?? 0;
-  const inView = useClocksInView(clocks.calling, !guided, (step) => {
-    const clock = clocks.countdown(step, secondsOf(step));
-    if (clock.finished) clock.reset();
-  });
+  const inView = useClocksInView(clocks.calling, !guided, clocks.dismiss);
   const away = guided ? undefined : clocks.calling.find((step) => !inView.has(step));
   const [zoomed, setZoomed] = useState(false);
   // A photograph that will not load gives way to the drawing.
@@ -132,7 +132,7 @@ export function RecipeSheet({
         </div>
         <PantryStatus recipe={recipe} locale={locale} dict={dict} />
 
-        <Ingredients drinkKey={drinkKey} recipe={recipe} servings={servings} onServings={setServings} measure={measure} onMeasure={setMeasure} t={t} />
+        <Ingredients visitKey={visitKey} recipe={recipe} servings={servings} onServings={setServings} measure={measure} onMeasure={setMeasure} t={t} />
         {recipe.tools.length > 0 && (
           <section aria-labelledby="tools-heading" className="mt-11">
             <h2 id="tools-heading" className="text-section">{t.tools}</h2>

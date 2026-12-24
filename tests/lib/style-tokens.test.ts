@@ -13,7 +13,7 @@ const RULES: [string, RegExp][] = [
 
 /** `color: #fff` in the body of the sheet, but not `--paper: #fffdf6`. */
 function strayDeclarations(css: string): string[] {
-  const body = css.replace(/\/\*[\s\S]*?\*\//g, "").replace(/@media print \{[\s\S]*$/, "");
+  const body = css.replace(/\/\*[\s\S]*?\*\//g, "").replace(/@media print \{(?:[^{}]|\{[^{}]*\})*\}/g, "");
   return [...body.matchAll(/(?<=[{;]\s*)([\w-]+)\s*:\s*([^;{}]+)/g)]
     .filter(([, property, value]) => {
       if (property.startsWith("--") || property === "initial-value") return false;
@@ -47,5 +47,6 @@ describe("style tokens", () => {
     assert.deepEqual(caught('className="bg-[#fff]"'), ["a colour"]);
     assert.deepEqual(caught('className="max-[760px]:mt-3 h-[calc(100%+1px)]"'), []);
     assert.deepEqual(strayDeclarations("a { color: #fff; --ok: #fff; padding: 7px 4px; font-size: 13px }"), ["color: #fff", "padding: 7px 4px", "font-size: 13px"]);
+    assert.deepEqual(strayDeclarations("@media print { a { color: #000 } } b { color: #fff }"), ["color: #fff"]);
   });
 });

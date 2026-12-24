@@ -27,8 +27,7 @@ export function Diary({ drinkKey, t }: { drinkKey: string; t: Dictionary["bar"] 
           size="sm"
           variant="quiet"
           onClick={() => {
-            recordDrinkMade(drinkKey);
-            setJustMade(justMade + 1);
+            if (recordDrinkMade(drinkKey) !== null) setJustMade(justMade + 1);
           }}
         >
           {t.madeIt}
@@ -45,7 +44,7 @@ export function Diary({ drinkKey, t }: { drinkKey: string; t: Dictionary["bar"] 
             variant="link"
             className="-ms-2"
             onClick={() => {
-              undoDrinkMade(drinkKey);
+              if (undoDrinkMade(drinkKey) === null) return;
               setJustMade(justMade - 1);
               if (justMade === 1) log.current?.focus();
             }}

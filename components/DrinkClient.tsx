@@ -72,6 +72,7 @@ export function DrinkClient({
           mood={drink.mood}
           imageUrl={drink.imageUrl}
           drinkKey={drink.slug ?? drink.id}
+          visitKey={drink.id}
           dict={dict}
           note={drink.closestStrong ? t.closestStrong : undefined}
           actions={

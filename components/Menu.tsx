@@ -16,13 +16,15 @@ import { format, type Dictionary } from "@/lib/dictionaries";
 import { ALCOHOL_LEVELS } from "@/lib/domain/vocabulary";
 import { drinkLine } from "@/lib/drink-line";
 import { localizePath, type Locale } from "@/lib/i18n";
-import { arrived, onCanMake, rememberMenu, sentByFilter } from "@/lib/menu-href";
+import { arrived, expect, menuHref, onCanMake, rememberMenu, sentByFilter } from "@/lib/menu-href";
 import type { DrinkSummary } from "@/lib/summaries";
 import { cn } from "@/lib/utils";
 
 const SORTS = ["default", "light", "strong"] as const;
 type Sort = (typeof SORTS)[number];
 const PAGE_SIZE = "60";
+/** The search the guest was in goes with its page of the menu; the next one takes the focus over. */
+let handOver = false;
 
 /**
  * The bar itself. The page arrives with its drinks from the server; searching,
@@ -105,11 +107,20 @@ export function Menu({
     };
   }, [asServed, key, params, q]);
 
+  const own = useMemo(() => ({ q, sort: sort === "default" ? "" : sort, mybar: myBarOn ? "1" : "" }), [q, sort, myBarOn]);
+  const noted = useRef(q);
   useEffect(() => {
-    // Browsers refuse a new address with every letter.
-    const timer = window.setTimeout(() => rememberMenu({ q, sort: sort === "default" ? "" : sort, mybar: myBarOn ? "1" : "" }), 200);
+    if (handOver) input.current?.focus({ preventScroll: true });
+    handOver = false;
+  }, []);
+  useEffect(() => {
+    // Browsers refuse a new address with every letter; anything else is noted before the guest can leave.
+    const timer = window.setTimeout(() => {
+      noted.current = q;
+      rememberMenu(own);
+    }, noted.current === q ? 0 : 200);
     return () => window.clearTimeout(timer);
-  }, [q, sort, myBarOn, address]);
+  }, [q, own, address]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -169,6 +180,7 @@ export function Menu({
   useEffect(() => tellCount(told), [tellCount, told]);
   /** Something besides the words searched for keeps drinks out. */
   const narrowed = myBar || Object.keys(filters).length > 0;
+  const whole = menuHref(locale, { ...own, mybar: "" });
 
   return (
     <>
@@ -208,7 +220,7 @@ export function Menu({
       </div>
 
       {drinks.length > 0 ? (
-        <ul className={cn("shelf mt-2 transition-opacity duration-(--dur-feedback)", loading && "opacity-60")} aria-busy={loading}>
+        <ul onClickCapture={() => rememberMenu(own)} className={cn("shelf mt-2 transition-opacity duration-(--dur-feedback)", loading && "opacity-60")} aria-busy={loading}>
           {drinks.map((drink, index) => (
             <ShelfGlass
               key={drink.slug}
@@ -233,7 +245,19 @@ export function Menu({
                   size="sm"
                   // The button goes with the filters; the search it leaves behind has the focus.
                   onClick={() => input.current?.focus({ preventScroll: true })}
-                  render={<Link scroll={false} href={`${localizePath("/gallery", locale)}?${new URLSearchParams({ q })}`} />}
+                  render={
+                    <Link
+                      scroll={false}
+                      href={whole}
+                      onNavigate={() => {
+                        setMyBarOn(false);
+                        handOver = address.has("cursor");
+                        const wanted = new URL(whole, window.location.origin).searchParams;
+                        // What is typed while it is on its way stays. Already there, nothing is on its way.
+                        if (wanted.toString() !== address.toString()) expect(wanted);
+                      }}
+                    />
+                  }
                 >
                   {t.searchAll}
                 </Button>

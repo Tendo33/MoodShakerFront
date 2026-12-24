@@ -80,8 +80,10 @@ test("a private drink goes on the menu once photographed, and comes off again", 
       update drinks set image_url = seed.image_url, thumbnail_url = seed.thumbnail_url
       from drinks seed where seed.id = 'seed-boulevardier' and drinks.id = ${id}`;
     await page.reload();
+    await page.getByRole("radio", { name: "×4" }).check({ force: true });
     await page.getByRole("button", { name: "Add to the public menu" }).click();
     await expect(page.getByText("This drink is on the public menu.")).toBeVisible();
+    await expect(page.getByRole("radio", { name: "×4" })).toBeChecked();
 
     // The seed already owns /cocktail/boulevardier, so this copy gets a suffixed address.
     const publicPath = await page.getByRole("link", { name: "View public page" }).getAttribute("href");
@@ -649,6 +651,12 @@ test("a pour that fails after its page was left says so, and can be tried again"
   await expect(page.getByText("“Dusk Gin & Tonic” didn't work out.")).toBeVisible();
   await page.getByRole("button", { name: /^My bar/i }).click();
   await expect(page.getByRole("dialog").getByRole("link", { name: /Dusk Gin & Tonic.*try again/i })).toBeVisible();
+  // A backup made while it was pouring brings its placeholder back: still one drink.
+  await page.evaluate(() => {
+    localStorage.setItem("moodshaker:drinks", JSON.stringify([{ id: "e2efail", editToken: "token-e2efail", name: { cn: "", en: "" }, createdAt: new Date().toISOString() }]));
+    window.dispatchEvent(new StorageEvent("storage", { key: "moodshaker:drinks" }));
+  });
+  await expect(page.locator('[role=dialog] a[href="/en/drink/e2efail"]')).toHaveCount(1);
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByRole("heading", { name: "The recipe wasn't finished" })).toBeVisible();
@@ -663,6 +671,148 @@ test("a search the filters leave empty offers the whole menu", async ({ page }) 
   await expect(page.getByRole("searchbox")).toHaveValue("gin and tonic");
   await expect(page.getByRole("searchbox")).toBeFocused();
   await expect(page.locator(".shelf li")).not.toHaveCount(0);
+});
+
+test("the way to the whole menu works twice, and keeps what is typed meanwhile", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("moodshaker:pantry", JSON.stringify(["whiskey"])));
+  await page.goto("/en/gallery?spirit=whiskey");
+  const search = page.getByRole("searchbox");
+  const whole = page.getByRole("link", { name: "Search the whole menu" });
+  await search.fill("dusk berries");
+  await expect(whole).toBeVisible();
+  await page.route(/[?&]_rsc=/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await route.continue();
+  });
+  await whole.click();
+  await search.fill("dusk berrie");
+  await expect(page).not.toHaveURL(/spirit=/);
+  await page.waitForTimeout(400);
+  await expect(search).toHaveValue("dusk berrie");
+
+  await search.fill("dusk berries");
+  const canMake = page.getByRole("main").getByRole("button", { name: /^I can make/ });
+  await canMake.click();
+  await whole.click();
+  await expect(canMake).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator(".shelf li")).not.toHaveCount(0);
+
+  // From a later page of the menu the search is a new one, with the focus still in it.
+  const { data } = await (await page.request.get("/api/catalog?lang=en&limit=1&spirit=whiskey")).json();
+  await page.goto(`/en/gallery?spirit=whiskey&cursor=${encodeURIComponent(data.nextCursor)}`);
+  await search.fill("dusk berries");
+  await whole.click();
+  await expect(page).not.toHaveURL(/cursor=/);
+  await expect(search).toBeFocused();
+});
+
+test("an order chosen just before opening a drink is there on the way back", async ({ page }) => {
+  await page.goto("/en/gallery");
+  await page.waitForTimeout(500);
+  // No waiting in between, as no guest would.
+  await page.evaluate(async () => {
+    [...document.querySelectorAll("main label")].find((label) => label.textContent === "Strongest first")!.querySelector("input")!.click();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    document.querySelector<HTMLAnchorElement>('main a[href="/en/cocktail/boulevardier"]')!.click();
+  });
+  await expect(page).toHaveURL(/boulevardier/);
+  await page.goBack();
+  await expect(page.getByRole("radio", { name: "Strongest first" })).toBeChecked();
+});
+
+test("a retry sends its own order while another waits, and that one is still on the form", async ({ page }) => {
+  await page.addInitScript(() => {
+    const send = window.fetch;
+    const sent: string[] = [];
+    Object.assign(window, { sent });
+    window.fetch = (input, init) => {
+      if (String(input) !== "/api/drinks") return send(input, init);
+      const { notes } = JSON.parse(String(init!.body)) as { notes: string };
+      sent.push(notes);
+      if (notes === "second") return new Promise((resolve) => window.addEventListener("refuse", () => resolve(Response.json({ ok: false, error: { code: "RATE_LIMITED" } }, { status: 429 }))));
+      const frame = (event: string, data: object) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+      const id = `e2eretry${sent.length}`;
+      const body = frame("accepted", { id, editToken: `token-${id}` }) + frame("error", { code: "PROVIDER_FAILED" });
+      return Promise.resolve(new Response(body, { headers: { "Content-Type": "text/event-stream" } }));
+    };
+  });
+  await page.route("**/api/drinks/*", (route) => route.fulfill({ status: 409, json: { ok: false, error: { code: "POUR_PENDING" } } }));
+  const order = page.getByRole("button", { name: "Order", exact: true });
+  await page.goto("/en/questions");
+  await page.locator("#notes").fill("first");
+  await order.click();
+  await expect(page).toHaveURL(/e2eretry1$/);
+  await page.locator('main a[href*="again=1"]').click();
+  await page.locator("#notes").fill("second");
+  await order.click();
+  await page.goBack();
+  await expect(page).toHaveURL(/e2eretry1$/);
+  await page.getByRole("main").getByRole("button", { name: /again/i }).click();
+  await expect(page).toHaveURL(/e2eretry3$/);
+  expect(await page.evaluate(() => (window as unknown as { sent: string[] }).sent)).toEqual(["first", "second", "first"]);
+
+  // The form opened anew shows what was sent from it.
+  await page.getByRole("banner").getByRole("link", { name: "Make a drink", exact: true }).click();
+  await expect(page.locator("#notes")).toHaveValue("second");
+  await page.evaluate(() => window.dispatchEvent(new Event("refuse")));
+  await expect(page.getByRole("alert").filter({ hasText: "Too many orders" })).toBeVisible();
+  await expect(page.locator("#notes")).toHaveValue("second");
+});
+
+test("My Bar shows a drink once when it comes back another way, and leaves the focus where it went", async ({ page }) => {
+  const drinks = ["one", "two"].map((id) => ({ id, editToken: `token-${id}`, name: { cn: id, en: id }, createdAt: new Date().toISOString() }));
+  await page.addInitScript((saved) => localStorage.setItem("moodshaker:drinks", JSON.stringify(saved)), drinks);
+  await page.route("**/api/drinks/one", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    await route.fulfill({ json: { ok: true, data: null } });
+  });
+  await page.goto("/en/cocktail/boulevardier");
+  await page.getByRole("main").getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("button", { name: /^My bar/i }).click();
+  const dialog = page.getByRole("dialog");
+  const before = await page.evaluate(() => localStorage.getItem("moodshaker:favorites")!);
+  await dialog.locator("li button").first().click();
+  await expect(dialog.getByRole("button", { name: /^Undo|back/i }).first()).toBeVisible();
+  await page.evaluate((raw) => {
+    localStorage.setItem("moodshaker:favorites", raw);
+    window.dispatchEvent(new StorageEvent("storage", { key: "moodshaker:favorites" }));
+  }, before);
+  await expect(dialog.locator('a[href="/en/cocktail/boulevardier"]')).toHaveCount(1);
+  await expect(dialog.locator(".line-through")).toHaveCount(0);
+
+  await page.getByRole("tab", { name: /Poured/ }).click();
+  const bin = (id: string) => dialog.locator("li", { has: page.locator(`a[href="/en/drink/${id}"]`) }).getByRole("button").first();
+  await bin("one").click();
+  await dialog.getByRole("button", { name: "Delete", exact: true }).click();
+  await bin("two").focus();
+  await expect(bin("one")).toHaveCount(0);
+  await expect(bin("two")).toBeFocused();
+});
+
+test("two timers that ran out go together, and the sound stays off for the visit", async ({ page }) => {
+  await page.clock.install();
+  await page.setViewportSize({ width: 1280, height: 1400 });
+  await page.goto("/en/cocktail/ginger-spark");
+  await page.getByRole("button", { name: "Step by step" }).click();
+  await page.locator("dialog[open]").getByRole("button", { name: /^Timer sound/ }).click();
+  await page.keyboard.press("Escape");
+  const timers = page.locator("[id^=timer-]");
+  await expect(timers).toHaveCount(2);
+  await timers.last().scrollIntoViewIfNeeded();
+  for (const index of [0, 1]) await timers.nth(index).getByRole("button").first().click();
+  await page.clock.runFor(120_000);
+  await expect(page.getByRole("button", { name: "Restart timer" })).toHaveCount(2);
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await page.setViewportSize({ width: 1280, height: 500 });
+  await page.clock.runFor(500);
+  await expect(page.getByRole("button", { name: "Restart timer" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Step \d/ })).toHaveCount(0);
+
+  await page.getByRole("banner").getByRole("link", { name: "Menu", exact: true }).click();
+  await expect(page).toHaveURL(/gallery/);
+  await page.goBack();
+  await page.getByRole("button", { name: "Step by step" }).click();
+  await expect(page.locator("dialog[open]").getByRole("button", { name: /^Timer sound/ })).toHaveAttribute("aria-pressed", "false");
 });
 
 test("switching the language keeps the recipe as it was set, and a reload does not", async ({ page }) => {

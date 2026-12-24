@@ -8,6 +8,7 @@ import {
   saveLastOrder,
   stashPouredDrink,
   streamPourDrink,
+  useSavedDrinks,
   type LastOrder,
   type StreamPourStage,
 } from "@/lib/client";
@@ -52,9 +53,16 @@ function changed() {
 }
 
 /** Pours that came to nothing and were neither sent again nor taken off the list. */
-export const useFailedPours = () => useSyncExternalStore(subscribe, () => failures, () => NONE);
+const useFailedPours = () => useSyncExternalStore(subscribe, () => failures, () => NONE);
+/** Everything this browser ordered. A backup can bring back the placeholder of a pour that failed since: that one counts as failed. */
+export function usePours() {
+  const saved = useSavedDrinks() ?? [];
+  const failed = useFailedPours();
+  return { failed, poured: saved.filter((drink) => !failed.some((pour) => pour.id === drink.id)) };
+}
 export function settlePour(id: string) {
   settled.add(id);
+  removeSavedDrink(id);
   changed();
 }
 /** True the first time only. */
@@ -70,7 +78,11 @@ export function useLivePour(id: string): LivePour | null {
 }
 
 type Accepted = { ok: true; id: string } | { ok: false; code: string };
-let onItsWay: Promise<Accepted> | null = null;
+interface Sent {
+  order: LastOrder;
+  answer: Promise<Accepted>;
+}
+let onItsWay: Sent | null = null;
 /** The order the server has not answered yet, if there is one. */
 export const orderOnItsWay = () => onItsWay;
 
@@ -80,11 +92,13 @@ export const orderOnItsWay = () => onItsWay;
  * through `useLivePour`.
  */
 export function startLivePour(locale: Locale, order: LastOrder): Promise<Accepted> {
-  // One at a time: whoever sends again while the first is on its way gets the first one's answer.
-  onItsWay ??= send(locale, order).finally(() => {
+  // Whoever sends the same again while the first is on its way gets the first one's answer.
+  if (onItsWay) return JSON.stringify(onItsWay.order) === JSON.stringify(order) ? onItsWay.answer : send(locale, order);
+  const answer = send(locale, order).finally(() => {
     onItsWay = null;
   });
-  return onItsWay;
+  onItsWay = { order, answer };
+  return answer;
 }
 
 function send(locale: Locale, order: LastOrder): Promise<Accepted> {

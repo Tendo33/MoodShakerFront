@@ -26,7 +26,7 @@ export function BackToMenu({ locale, children }: { locale: Locale; children: Rea
             // Straight from there: one step back, to the same place on the page.
             if (cameFrom(last)) router.back();
             else {
-              goingBack();
+              goingBack(localizePath("/gallery", locale));
               router.push(last);
             }
           }}

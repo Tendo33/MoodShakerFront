@@ -16,7 +16,7 @@ const NONE: ReadonlySet<number> = new Set();
 
 /** What to put out, scaled to how many glasses, in the units of the kitchen it is made in. */
 export function Ingredients({
-  drinkKey,
+  visitKey,
   recipe,
   servings,
   onServings,
@@ -24,7 +24,7 @@ export function Ingredients({
   onMeasure,
   t,
 }: {
-  drinkKey: string;
+  visitKey: string;
   recipe: RecipeView;
   servings: number;
   onServings: (servings: number) => void;
@@ -33,7 +33,7 @@ export function Ingredients({
   t: Dictionary["recipe"];
 }) {
   const items = recipe.ingredients;
-  const [ready, setReady] = useVisitState<ReadonlySet<number>>(`${drinkKey}:ready`, NONE);
+  const [ready, setReady] = useVisitState<ReadonlySet<number>>(`${visitKey}:ready`, NONE);
   const [awake, setAwake] = useState(false);
   const canStayAwake = useWakeLockSupported();
   useWakeLock(awake, useCallback(() => setAwake(false), []));
