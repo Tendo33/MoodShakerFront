@@ -5,17 +5,25 @@ import { usePathname } from "next/navigation";
 import { Search, Wine } from "lucide-react";
 import { openSearch } from "@/components/SearchPalette";
 import { openMyBarDrawer, useFavorites } from "@/lib/bar-store";
-import { useSavedDrinks } from "@/lib/client";
+import { Button } from "@/components/ui/button";
 import type { Dictionary } from "@/lib/dictionaries";
 import { HTML_LANG, LOCALE_COOKIE, localizePath, type Locale } from "@/lib/i18n";
+import { usePours } from "@/lib/live-pour";
+import { cn } from "@/lib/utils";
+import { carryVisit } from "@/lib/visit-state";
 
-const ITEM = "inline-flex min-h-11 items-center justify-center rounded-md px-3 whitespace-nowrap transition-colors duration-(--dur-feedback) hover:bg-ink/10 max-[760px]:min-w-10 max-[760px]:px-1.5";
+export const ITEM = "inline-flex min-h-11 items-center justify-center rounded-md px-3 whitespace-nowrap transition-[background-color,scale] duration-(--dur-feedback) hover:bg-hover active:scale-[0.97] active:bg-press max-[760px]:min-w-10 max-[760px]:px-1.5";
+
+export function OrderLink({ href, className, children }: { href: string; className?: string; children: React.ReactNode }) {
+  return <Button size="sm" className={cn("px-5", className)} render={<Link href={href} />}>{children}</Button>;
+}
 
 /** The header's own links. Everything fits on one line down to 320px. */
 export function SiteNav({ locale, dict }: { locale: Locale; dict: Pick<Dictionary, "nav" | "bar"> }) {
   const pathname = usePathname();
   const favorites = useFavorites().length;
-  const poured = useSavedDrinks()?.length ?? 0;
+  const pours = usePours();
+  const poured = pours.poured.length + pours.failed.length;
   const kept = favorites + poured;
   const other: Locale = locale === "cn" ? "en" : "cn";
   const menu = localizePath("/gallery", locale);
@@ -34,7 +42,7 @@ export function SiteNav({ locale, dict }: { locale: Locale; dict: Pick<Dictionar
       >
         <Wine className="size-5 min-[761px]:hidden" aria-hidden />
         <span className="max-[760px]:hidden">{dict.bar.button}</span>
-        {kept > 0 && <span className="num ms-1.5 text-[15px] max-[760px]:absolute max-[760px]:start-[calc(50%+7px)] max-[760px]:top-1 max-[760px]:text-[13px] max-[760px]:leading-none max-[760px]:font-semibold">{kept}</span>}
+        {kept > 0 && <span className="num ms-1.5 text-sm max-[760px]:absolute max-[760px]:start-[calc(50%+--spacing(2))] max-[760px]:top-1.5 max-[760px]:ms-0 max-[760px]:text-xs max-[760px]:leading-none max-[760px]:font-semibold">{kept > 99 ? "99+" : kept}</span>}
       </button>
       <button type="button" onClick={openSearch} aria-label={dict.nav.search} className={ITEM}>
         <Search className="size-5" aria-hidden />
@@ -48,6 +56,7 @@ export function SiteNav({ locale, dict }: { locale: Locale; dict: Pick<Dictionar
         onClick={(event) => {
           document.cookie = `${LOCALE_COOKIE}=${other}; path=/; max-age=31536000; samesite=lax`;
           event.currentTarget.href = localizePath(pathname, other) + window.location.search;
+          if (!(event.metaKey || event.ctrlKey || event.shiftKey)) carryVisit();
         }}
         className={ITEM}
       >
@@ -55,7 +64,7 @@ export function SiteNav({ locale, dict }: { locale: Locale; dict: Pick<Dictionar
         <span aria-hidden className="min-[761px]:hidden">{other === "en" ? "EN" : "中"}</span>
       </a>
       {orderElsewhere && (
-        <Link href={order} className="me-3 ms-3 inline-flex min-h-11 items-center rounded-md bg-ink px-5 font-semibold whitespace-nowrap text-paper transition-[scale] duration-(--dur-press) active:scale-[0.97] max-[760px]:hidden">{dict.nav.shake}</Link>
+        <OrderLink href={order} className="me-3 ms-3 max-[760px]:hidden">{dict.nav.shake}</OrderLink>
       )}
     </nav>
   );

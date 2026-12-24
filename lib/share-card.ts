@@ -4,7 +4,7 @@ import { cutoutUrl } from "@/lib/cutout";
 import type { Dictionary } from "@/lib/dictionaries";
 import type { RecipeView } from "@/lib/domain/recipe";
 import type { Mood } from "@/lib/domain/vocabulary";
-import { DEFAULT_MOOD, ROOMS } from "@/lib/moods";
+import { DARK as INK, DEFAULT_MOOD, PAPER, ROOMS } from "@/lib/moods";
 
 /**
  * The drink on one card (1080×1350): its glass standing in its mood's colour,
@@ -14,8 +14,6 @@ const WIDTH = 1080;
 const HEIGHT = 1350;
 const PAD = 64;
 const ROOM_HEIGHT = 690;
-const PAPER = "#fffdf6";
-const INK = "#17130f";
 const NOTE = "#5d564d";
 const RULE = "rgba(23, 19, 15, 0.16)";
 const MAX_ROWS = 6;

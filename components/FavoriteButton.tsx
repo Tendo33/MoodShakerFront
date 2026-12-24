@@ -20,15 +20,20 @@ export function FavoriteButton({
   className?: string;
 }) {
   const saved = useFavorites().some((item) => item.slug === drink.slug);
+  return <HeartButton saved={saved} name={drink.name} t={t} compact={compact} className={className} onClick={() => toggleFavorite(drink)} />;
+}
+
+/** The button alone, saved or not. */
+export function HeartButton({ saved, name, t, compact, className, onClick }: { saved: boolean; name: string; t: Pick<Dictionary["bar"], "saveDrink" | "savedDrink">; compact: boolean; className?: string; onClick?: () => void }) {
   const heart = <Heart className={cn("size-5", saved && "fill-current")} aria-hidden />;
   return (
     <Button
       variant={compact ? "ghost" : "quiet"}
       size={compact ? "icon" : "default"}
       aria-pressed={saved}
-      aria-label={compact ? `${t.saveDrink} ${drink.name}` : undefined}
+      aria-label={compact ? `${t.saveDrink} ${name}` : undefined}
       className={className}
-      onClick={() => toggleFavorite(drink)}
+      onClick={onClick}
     >
       {heart}
       {!compact && (saved ? t.savedDrink : t.saveDrink)}

@@ -15,7 +15,7 @@ import type { Dictionary } from "@/lib/dictionaries";
 import { EMPTY_PARTIAL } from "@/lib/domain/partial";
 import { localize } from "@/lib/domain/recipe";
 import { localizePath, type Locale } from "@/lib/i18n";
-import { startLivePour } from "@/lib/live-pour";
+import { settlePour, startLivePour } from "@/lib/live-pour";
 
 /**
  * A private drink's own page, from the first word written to the photograph.
@@ -54,6 +54,7 @@ export function DrinkClient({
     setRefused(null);
     const result = await startLivePour(locale, order);
     if (result.ok) {
+      settlePour(id);
       router.replace(localizePath(`/drink/${result.id}`, locale));
       return;
     }
@@ -71,6 +72,7 @@ export function DrinkClient({
           mood={drink.mood}
           imageUrl={drink.imageUrl}
           drinkKey={drink.slug ?? drink.id}
+          visitKey={drink.id}
           dict={dict}
           note={drink.closestStrong ? t.closestStrong : undefined}
           actions={
@@ -79,16 +81,16 @@ export function DrinkClient({
             </Button>
           }
           photo={(photo === "pending" || photo === "failed" || !drink.imageUrl) && (
-            <div data-no-print className="flex min-h-11 flex-wrap items-center justify-center gap-x-4 pt-2 text-[15px]">
+            <div data-no-print className="flex min-h-11 flex-wrap items-center justify-center gap-x-4 pt-2 text-sm">
               {photo === "pending" ? (
                 <p role="status" className="waiting">{t.imagePending}</p>
               ) : photo === "failed" ? (
                 <>
                   <p role="alert">{t.imageFailed}</p>
-                  <Button variant="link" size="inline" className="text-[15px]" onClick={() => void takePhoto(true)}>{t.retryImage}</Button>
+                  <Button variant="link" size="inline" onClick={() => void takePhoto(true)}>{t.retryImage}</Button>
                 </>
               ) : (
-                <Button variant="link" size="inline" className="text-[15px]" onClick={() => void takePhoto(true)}>{t.takePhoto}</Button>
+                <Button variant="link" size="inline" onClick={() => void takePhoto(true)}>{t.takePhoto}</Button>
               )}
             </div>
           )}
@@ -147,7 +149,7 @@ export function DrinkClient({
       return (
         <section data-room={mood ?? undefined} className="split" aria-busy>
           <div className="side" />
-          <div className="ticket paper min-h-[calc(100svh-210px)]">
+          <div className="ticket paper min-h-[calc(100svh-(--spacing(52.5)))]">
             <p role="status" className="waiting text-lg">{t.loading}</p>
           </div>
         </section>

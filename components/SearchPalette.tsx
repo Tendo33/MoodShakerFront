@@ -2,9 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { Search } from "lucide-react";
-import { SmallGlass } from "@/components/SmallGlass";
-import { Dialog, DialogPopup, DialogTitle } from "@/components/ui/dialog";
+import { SearchOption } from "@/components/rows";
+import { CloseButton, Dialog, DialogPopup, DialogTitle } from "@/components/ui/dialog";
+import { SearchField } from "@/components/ui/field";
 import { format, type Dictionary } from "@/lib/dictionaries";
 import { ALCOHOL_LEVELS, MOODS, STOCKABLE_SPIRITS, type Mood } from "@/lib/domain/vocabulary";
 import { localizePath, type Locale } from "@/lib/i18n";
@@ -40,9 +40,11 @@ export function SearchPalette({
   const router = useRouter();
   const listId = useId();
   const input = useRef<HTMLInputElement>(null);
+  const list = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [active, setActive] = useState(0);
+  /** Null until a key or the pointer moves it: then the first answer, or none while there is only a consolation. */
+  const [active, setActive] = useState<number | null>(null);
   const [found, setFound] = useState<{ q: string; drinks: SearchDrink[] } | null>(null);
   const q = query.trim();
   const searching = q.length > 1 && found?.q !== q;
@@ -52,7 +54,8 @@ export function SearchPalette({
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
-        setOpen((now) => !now);
+        // The browser's own full-screen dialog (guided mixing) would cover it.
+        if (!document.querySelector("dialog[open]")) setOpen((now) => !now);
       }
     };
     window.addEventListener(OPEN_SEARCH_EVENT, show);
@@ -77,17 +80,19 @@ export function SearchPalette({
     };
   }, [open, q, locale, drinks, dict]);
 
-  const { drinkEntries, filterEntries } = useMemo(() => {
+  const { drinkEntries, filterEntries, matched } = useMemo(() => {
     const words = q.toLowerCase().split(/\s+/).filter(Boolean);
     const pool = found?.q === q ? found.drinks : drinks.filter((drink) => matchesQuery(drink, q, dict));
     const gallery = localizePath("/gallery", locale);
     const comma = locale === "cn" ? "，" : ", ";
     const drinkEntries: Entry[] = pool.slice(0, q ? 8 : 5).map((drink) => {
-      const hit = drink.ingredients.find((item) => words.some((word) => item.name.toLowerCase().includes(word)));
+      const line = drinkLine(drink, dict, locale);
+      // What matched, unless the line says it already.
+      const hit = drink.ingredients.find((item) => words.some((word) => item.name.toLowerCase().includes(word)) && !line.toLowerCase().includes(item.name.toLowerCase()));
       return {
         id: `drink-${drink.slug}`,
         label: drink.name,
-        line: [drinkLine(drink, dict, locale), ...(hit ? [hit.name] : [])].join(comma),
+        line: [line, ...(hit ? [hit.name] : [])].join(comma),
         href: localizePath(`/cocktail/${drink.slug}`, locale),
         drink,
       };
@@ -97,15 +102,18 @@ export function SearchPalette({
       ...STOCKABLE_SPIRITS.map((spirit) => ({ id: `spirit-${spirit}`, label: dict.vocab.spirits[spirit], line: dict.recipe.spirit, href: `${gallery}?spirit=${spirit}` })),
       ...ALCOHOL_LEVELS.map((level) => ({ id: `alcohol-${level}`, label: dict.vocab.alcohol[level], line: dict.recipe.strength, href: `${gallery}?alcohol=${level}` })),
     ];
-    return { drinkEntries, filterEntries: filters.filter((item) => !q || `${item.label} ${item.line}`.toLowerCase().includes(q.toLowerCase())).slice(0, 6) };
+    const hits = filters.filter((item) => !q || `${item.label} ${item.line}`.toLowerCase().includes(q.toLowerCase()));
+    const matched = drinkEntries.length + hits.length > 0;
+    // Nothing found is not the end: the ways into the menu are still there.
+    return { drinkEntries, filterEntries: (matched ? hits : filters).slice(0, 6), matched };
   }, [q, found, drinks, dict, locale]);
   const entries = [...drinkEntries, ...filterEntries];
-  const current = Math.min(active, entries.length - 1);
+  const current = Math.min(active ?? (matched ? 0 : -1), entries.length - 1);
 
   function close() {
     setOpen(false);
     setQuery("");
-    setActive(0);
+    setActive(null);
   }
   function go(entry: Entry | undefined) {
     if (!entry) return;
@@ -113,38 +121,33 @@ export function SearchPalette({
     router.push(entry.href);
   }
   function move(by: number) {
-    const next = (current + by + entries.length) % entries.length;
+    const next = current < 0 && by < 0 ? entries.length - 1 : (current + by + entries.length) % entries.length;
     setActive(next);
     document.getElementById(`${listId}-${entries[next].id}`)?.scrollIntoView({ block: "nearest" });
   }
 
   const option = (entry: Entry, index: number) => (
-    <li
+    <SearchOption
       key={entry.id}
       id={`${listId}-${entry.id}`}
-      role="option"
-      aria-selected={index === current}
+      name={entry.label}
+      line={entry.line}
+      drink={entry.drink}
+      active={index === current}
       onPointerMove={() => setActive(index)}
       onClick={() => go(entry)}
-      className={cn("flex min-h-12 cursor-pointer items-center gap-4 rounded-md px-3 py-1.5", index === current && "bg-ink/10")}
-    >
-      {entry.drink && <SmallGlass src={entry.drink.imageUrl} mood={entry.drink.mood} />}
-      {/* A drink takes two lines beside its glass; a way to filter the menu takes one. */}
-      <span className={entry.drink ? "min-w-0" : "flex min-w-0 flex-1 items-baseline justify-between gap-4"}>
-        <span className="display block text-[19px] leading-snug">{entry.label}</span>
-        <span className="block truncate text-[15px] text-note">{entry.line}</span>
-      </span>
-    </li>
+    />
   );
 
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? setOpen(true) : close())}>
-      {/* Not autoFocus: that would take the focus before the dialog notes where to give it back. */}
-      <DialogPopup initialFocus={input} closeLabel={dict.bar.close} className="overflow-hidden p-0 max-sm:h-[78svh] max-sm:pb-0">
+      {/* Hung from its top edge, so what is being typed stays where it is however much is found.
+          Not autoFocus: that would take the focus before the dialog notes where to give it back. */}
+      <DialogPopup initialFocus={input} className="overflow-hidden p-0 max-sm:h-[78svh] max-sm:pb-0 sm:row-span-3 sm:row-start-1 sm:mt-[10svh] sm:max-h-[min(78svh,--spacing(143))] sm:self-start">
         <DialogTitle className="sr-only">{t.label}</DialogTitle>
-        <div className="flex items-center gap-3 border-b border-rule py-3 ps-6 pe-16">
-          <Search className="size-5 shrink-0" aria-hidden />
-          <input
+        <div className="flex items-center gap-2 border-b border-rule py-3 ps-6 pe-3">
+          <SearchField
+            className="flex-1"
             ref={input}
             type="text"
             role="combobox"
@@ -159,7 +162,8 @@ export function SearchPalette({
             placeholder={t.placeholder}
             onChange={(event) => {
               setQuery(event.target.value);
-              setActive(0);
+              setActive(null);
+              list.current?.scrollTo(0, 0);
             }}
             onKeyDown={(event) => {
               if (event.nativeEvent.isComposing) return;
@@ -171,12 +175,12 @@ export function SearchPalette({
                 move(event.key === "ArrowDown" ? 1 : -1);
               }
             }}
-            className="min-h-11 w-full min-w-0 text-base outline-none placeholder:text-note"
           />
+          <CloseButton label={dict.bar.close} className="" />
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-3 pt-2 pb-4 sm:max-h-[56svh]">
-          <p role="status" className={cn("px-3 text-note", searching || entries.length === 0 ? "py-3" : "sr-only")}>
-            {searching ? t.searching : entries.length === 0 ? format(t.none, { q }) : ""}
+        <div ref={list} tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pt-3 pb-4">
+          <p role="status" className={cn("px-3 text-note", matched ? "sr-only" : "pt-1 pb-3")}>
+            {searching ? t.searching : !matched ? format(t.none, { q }) : ""}
           </p>
           <div id={listId} role="listbox" aria-label={t.label}>
             {drinkEntries.length > 0 && (
@@ -184,7 +188,7 @@ export function SearchPalette({
             )}
             {filterEntries.length > 0 && (
               <ul role="group" aria-label={t.filters} className="mt-3 border-t border-rule pt-3 first:mt-0 first:border-0">
-                <li role="presentation" className="px-3 pb-1 text-[15px] text-note">{t.filters}</li>
+                <li role="presentation" className="px-3 pb-1 text-sm text-note">{t.filters}</li>
                 {filterEntries.map((entry, index) => option(entry, drinkEntries.length + index))}
               </ul>
             )}

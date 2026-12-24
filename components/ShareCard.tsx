@@ -64,8 +64,9 @@ export function ShareCard({
   return (
     <>
       <Button ref={button} size="sm" variant="quiet" loading={busy} onClick={() => void draw()}>
-        {!busy && <Share aria-hidden />}
-        {busy ? t.sharing : t.share}
+        <Share aria-hidden />
+        {t.share}
+        {busy && <span role="status" className="sr-only">{t.sharing}</span>}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         {/* The button was disabled while drawing, so the focus has to be sent back to it by name. */}

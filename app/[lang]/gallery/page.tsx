@@ -1,19 +1,12 @@
 import Link from "next/link";
-import { ChevronDown } from "lucide-react";
 import { Menu } from "@/components/Menu";
+import { MenuRoom } from "@/components/MenuRoom";
+import { Button } from "@/components/ui/button";
 import { listPublishedDrinks } from "@/lib/db/drinks";
 import { getDictionary } from "@/lib/dictionaries";
-import {
-  ALCOHOL_LEVELS,
-  BASE_SPIRITS,
-  FLAVOR_PROFILES,
-  isAlcoholLevel,
-  isBaseSpirit,
-  isFlavorProfile,
-  isMood,
-  MOODS,
-} from "@/lib/domain/vocabulary";
-import { isLocale, localizePath, type Locale } from "@/lib/i18n";
+import { isAlcoholLevel, isBaseSpirit, isFlavorProfile, isMood } from "@/lib/domain/vocabulary";
+import { isLocale, type Locale } from "@/lib/i18n";
+import { menuHref } from "@/lib/menu-href";
 import { pageMetadata } from "@/lib/seo";
 import { summarize } from "@/lib/summaries";
 
@@ -47,80 +40,23 @@ export default async function GalleryPage({ params, searchParams }: PageProps<"/
   const filters: Record<string, string> = {};
   for (const [name, value] of Object.entries(chosen)) if (value) filters[name] = value;
 
-  const href = (change: Record<string, string | undefined>) => {
-    const search = new URLSearchParams();
-    for (const [name, value] of Object.entries({ ...filters, ...change })) if (value) search.set(name, value);
-    return localizePath("/gallery", locale) + (search.size ? `?${search}` : "");
-  };
-  const row = <T extends string>(name: keyof typeof chosen, codes: readonly T[], labels: Record<T, string>) => [
-    { code: undefined, label: t.all, href: href({ [name]: undefined }), current: !chosen[name] },
-    ...codes.map((code) => ({ code, label: labels[code], href: href({ [name]: code }), current: chosen[name] === code })),
-  ];
-  const finer = [
-    { label: dict.recipe.strength, items: row("alcohol", ALCOHOL_LEVELS, dict.vocab.alcohol) },
-    { label: dict.recipe.spirit, items: row("spirit", BASE_SPIRITS, dict.vocab.spirits) },
-    { label: dict.recipe.flavor, items: row("flavor", FLAVOR_PROFILES, dict.vocab.flavors) },
-  ];
-  const finerChosen = [
-    chosen.alcohol && dict.vocab.alcohol[chosen.alcohol],
-    chosen.spirit && dict.vocab.spirits[chosen.spirit],
-    chosen.flavor && dict.vocab.flavors[chosen.flavor],
-  ].filter(Boolean);
-  const moodLabels = Object.fromEntries(MOODS.map((mood) => [mood, dict.options.moods[mood].label])) as Record<(typeof MOODS)[number], string>;
-
   return (
-    <div data-room={chosen.mood} className="px-(--pad) pt-24 pb-20 max-[760px]:pt-18">
-      <h1 className="text-[clamp(44px,6vw,88px)]">{t.title}</h1>
-      <nav aria-label={t.moods} className="doors mt-5 max-[760px]:mt-3">
-        {row("mood", MOODS, moodLabels).map((item) => (
-          <Link key={item.href} href={item.href} data-mood={item.code} aria-current={item.current || undefined} className={item.code ? undefined : "paper"}>{item.label}</Link>
-        ))}
-      </nav>
-
-      <details className="group mt-3" open={finerChosen.length > 0}>
-        <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 font-semibold [&::-webkit-details-marker]:hidden">
-          <ChevronDown className="-ms-1 size-5 transition-transform duration-(--dur-feedback) group-open:rotate-180" aria-hidden />
-          {t.more}
-          {finerChosen.length > 0 && (locale === "cn" ? `：${finerChosen.join("、")}` : `: ${finerChosen.join(", ")}`)}
-        </summary>
-        {finer.map((axis) => (
-          <nav key={axis.label} aria-label={axis.label} className="grid grid-cols-[6em_minmax(0,1fr)] items-start border-t border-rule py-1.5 max-[760px]:grid-cols-1">
-            <span aria-hidden className="pt-2.5 font-semibold">{axis.label}</span>
-            <div className="-mx-3 flex flex-wrap">
-              {axis.items.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  aria-current={item.current || undefined}
-                  className="inline-flex min-h-11 items-center rounded-md px-3 transition-colors duration-(--dur-feedback) hover:bg-ink/10 aria-[current=true]:bg-ink aria-[current=true]:text-paper"
-                >
-                  {item.label}
-                </Link>
-              ))}
-            </div>
-          </nav>
-        ))}
-      </details>
-      {finerChosen.length > 0 && (
-        <Link href={localizePath("/gallery", locale)} className="underlined inline-flex min-h-11 items-center">{t.reset}</Link>
-      )}
-
+    <MenuRoom locale={locale} chosen={chosen} dict={{ gallery: t, recipe: dict.recipe, options: dict.options, vocab: dict.vocab }}>
       <Menu
-        // A different set of filters is a different menu; its search and pages start over.
-        key={href({ cursor })}
+        // Another page of it is another list. Other filters are not: what was typed and sorted by stays.
+        key={cursor}
         locale={locale}
         page={{ drinks: page.drinks.map((drink) => summarize(drink, locale)), nextCursor: page.nextCursor, total: page.total }}
         filters={filters}
-        nextHref={page.nextCursor && href({ cursor: page.nextCursor })}
-        startWithMyBar={query.mybar === "1"}
+        nextHref={page.nextCursor && menuHref(locale, { ...chosen, cursor: page.nextCursor })}
         dict={{ gallery: t, options: dict.options, vocab: dict.vocab, bar: dict.bar, surprise: dict.surprise }}
       />
       {cursor && (
         <p className="mt-6 flex gap-6">
-          {page.prevCursor && <Link href={href({ cursor: page.prevCursor })} className="underlined py-2">{t.prev}</Link>}
-          <Link href={href({})} className="underlined py-2">{t.first}</Link>
+          {page.prevCursor && <Button variant="link" size="inline" render={<Link href={menuHref(locale, { ...chosen, cursor: page.prevCursor })} />}>{t.prev}</Button>}
+          <Button variant="link" size="inline" render={<Link href={menuHref(locale, chosen)} />}>{t.first}</Button>
         </p>
       )}
-    </div>
+    </MenuRoom>
   );
 }

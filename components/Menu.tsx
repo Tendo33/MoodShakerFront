@@ -1,25 +1,30 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Search, X } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { use, useEffect, useMemo, useRef, useState } from "react";
 import { FavoriteButton } from "@/components/FavoriteButton";
+import { MenuCount } from "@/components/MenuRoom";
 import { Segment } from "@/components/Segment";
 import { ShelfGlass } from "@/components/ShelfGlass";
 import { SurpriseMe } from "@/components/SurpriseMe";
 import { Button } from "@/components/ui/button";
+import { SearchField } from "@/components/ui/field";
 import { assessRecipePantry, canMakeWithPantry, openMyBarDrawer, usePantry } from "@/lib/bar-store";
 import { fetchCatalog, matchesQuery, type CatalogPage } from "@/lib/catalog-client";
 import { format, type Dictionary } from "@/lib/dictionaries";
 import { ALCOHOL_LEVELS } from "@/lib/domain/vocabulary";
 import { drinkLine } from "@/lib/drink-line";
 import { localizePath, type Locale } from "@/lib/i18n";
+import { arrived, expect, menuHref, onCanMake, rememberMenu, sentByFilter } from "@/lib/menu-href";
 import type { DrinkSummary } from "@/lib/summaries";
 import { cn } from "@/lib/utils";
 
 const SORTS = ["default", "light", "strong"] as const;
 type Sort = (typeof SORTS)[number];
 const PAGE_SIZE = "60";
+/** The search the guest was in goes with its page of the menu; the next one takes the focus over. */
+let handOver = false;
 
 /**
  * The bar itself. The page arrives with its drinks from the server; searching,
@@ -31,7 +36,6 @@ export function Menu({
   page,
   filters,
   nextHref,
-  startWithMyBar,
   dict,
 }: {
   locale: Locale;
@@ -40,15 +44,37 @@ export function Menu({
   filters: Record<string, string>;
   /** The next page's address, for browsers and crawlers that follow links. */
   nextHref: string | null;
-  startWithMyBar: boolean;
   dict: Pick<Dictionary, "gallery" | "options" | "vocab" | "bar" | "surprise">;
 }) {
   const t = dict.gallery;
   const pantry = usePantry();
   const input = useRef<HTMLInputElement>(null);
-  const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<Sort>("default");
-  const [myBarOn, setMyBarOn] = useState(startWithMyBar);
+  // The address keeps the search, the order and "I can make", so coming back from a drink finds them again.
+  const address = useSearchParams();
+  const [query, setQuery] = useState(address.get("q") ?? "");
+  const [sort, setSort] = useState<Sort>(SORTS.find((value) => value === address.get("sort")) ?? "default");
+  const [myBarOn, setMyBarOn] = useState(address.get("mybar") === "1");
+  const [cameTo, setCameTo] = useState(address.toString());
+  if (cameTo !== address.toString()) {
+    setCameTo(address.toString());
+    // Any other way here than the menu's own filters, Back included, says what it wants.
+    if (!sentByFilter(address)) {
+      setQuery(address.get("q") ?? "");
+      setSort(SORTS.find((value) => value === address.get("sort")) ?? "default");
+      setMyBarOn(address.get("mybar") === "1");
+    }
+  }
+  useEffect(arrived, [address]);
+  useEffect(
+    () =>
+      onCanMake(() => {
+        if (address.toString() !== "mybar=1") return;
+        setQuery("");
+        setSort("default");
+        setMyBarOn(true);
+      }),
+    [address],
+  );
   const [asked, setAsked] = useState<{ key: string; page: CatalogPage | null } | null>(null);
   const [more, setMore] = useState<{ key: string; drinks: DrinkSummary[]; nextCursor: string | null } | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -80,6 +106,22 @@ export function Menu({
       controller.abort();
     };
   }, [asServed, key, params, q]);
+
+  const own = useMemo(() => ({ q, sort: sort === "default" ? "" : sort, mybar: myBarOn ? "1" : "" }), [q, sort, myBarOn]);
+  const noted = useRef(q);
+  useEffect(() => {
+    // Whoever has moved on to something else stays there.
+    if (handOver && document.activeElement === document.body) input.current?.focus({ preventScroll: true });
+    handOver = false;
+  }, []);
+  useEffect(() => {
+    // Browsers refuse a new address with every letter; anything else is noted before the guest can leave.
+    const timer = window.setTimeout(() => {
+      noted.current = q;
+      rememberMenu(own);
+    }, noted.current === q ? 0 : 200);
+    return () => window.clearTimeout(timer);
+  }, [q, own, address]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -134,30 +176,33 @@ export function Menu({
   }
 
   const count = drinks.length < total ? format(t.shown, { n: drinks.length, total }) : total === 1 && locale === "en" ? "1 drink" : format(t.resultCount, { n: total });
+  const tellCount = use(MenuCount);
+  const told = loading || failed ? null : count;
+  useEffect(() => tellCount(told), [tellCount, told]);
+  /** Something besides the words searched for keeps drinks out. */
+  const narrowed = myBar || Object.keys(filters).length > 0;
+  const whole = menuHref(locale, { ...own, mybar: "" });
 
   return (
     <>
       <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3 border-y border-rule py-3">
-        <div className="flex min-h-11 min-w-0 flex-1 basis-64 items-center gap-2.5">
-          <Search className="size-5 shrink-0" aria-hidden />
-          <input
-            ref={input}
-            type="search"
-            aria-label={t.searchLabel}
-            placeholder={t.searchPlaceholder}
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Escape") setQuery("");
-            }}
-            className="min-h-11 w-full min-w-0 rounded-sm px-1 text-base placeholder:text-note focus-visible:outline-offset-0 [&::-webkit-search-cancel-button]:hidden"
-          />
-          {query && (
-            <Button size="icon" variant="ghost" aria-label={t.clearSearch} onClick={() => { setQuery(""); input.current?.focus(); }}>
-              <X aria-hidden />
-            </Button>
-          )}
-        </div>
+        <SearchField
+          ref={input}
+          type="search"
+          aria-label={t.searchLabel}
+          placeholder={t.searchPlaceholder}
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") setQuery("");
+          }}
+          clear={t.clearSearch}
+          onClear={() => {
+            setQuery("");
+            input.current?.focus();
+          }}
+          className="-ms-2.5 flex-1 basis-64 ps-2.5 has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-ink"
+        />
         <Button
           size="sm"
           variant={myBar ? "default" : "quiet"}
@@ -176,7 +221,7 @@ export function Menu({
       </div>
 
       {drinks.length > 0 ? (
-        <ul className={cn("shelf mt-2 transition-opacity duration-(--dur-feedback)", loading && "opacity-60")} aria-busy={loading}>
+        <ul onClickCapture={() => rememberMenu(own)} className={cn("shelf mt-2 transition-opacity duration-(--dur-feedback)", loading && "opacity-60")} aria-busy={loading}>
           {drinks.map((drink, index) => (
             <ShelfGlass
               key={drink.slug}
@@ -194,10 +239,32 @@ export function Menu({
       ) : (
         !loading && (
           <div className="py-16">
-            <p className="display max-w-[20em] text-[28px] leading-snug">{q ? format(t.noSearchMatch, { q }) : myBar ? t.myBarEmpty : t.empty}</p>
+            <p className="display max-w-[20em] text-section leading-snug">{q && narrowed ? format(t.noMatchHere, { q }) : q ? format(t.noSearchMatch, { q }) : myBar ? t.myBarEmpty : t.empty}</p>
             <div className="mt-6 flex flex-wrap gap-3">
-              {q && <Button size="sm" onClick={() => setQuery("")}>{t.clearSearch}</Button>}
-              {myBar && <Button size="sm" variant="quiet" onClick={() => setMyBarOn(false)}>{t.reset}</Button>}
+              {q && narrowed && (
+                <Button
+                  size="sm"
+                  // The button goes with the filters; the search it leaves behind has the focus.
+                  onClick={() => input.current?.focus({ preventScroll: true })}
+                  render={
+                    <Link
+                      scroll={false}
+                      href={whole}
+                      onNavigate={() => {
+                        setMyBarOn(false);
+                        handOver = address.has("cursor");
+                        const wanted = new URL(whole, window.location.origin).searchParams;
+                        // What is typed while it is on its way stays. Already there, nothing is on its way.
+                        if (wanted.toString() !== address.toString()) expect(wanted);
+                      }}
+                    />
+                  }
+                >
+                  {t.searchAll}
+                </Button>
+              )}
+              {q && <Button size="sm" variant={narrowed ? "quiet" : "default"} onClick={() => setQuery("")}>{t.clearSearch}</Button>}
+              {!q && myBar && <Button size="sm" variant="quiet" onClick={() => setMyBarOn(false)}>{t.reset}</Button>}
               {!q && !myBar && <Button size="sm" render={<Link href={localizePath("/gallery", locale)} />}>{t.reset}</Button>}
             </div>
           </div>
@@ -209,7 +276,7 @@ export function Menu({
           {asServed && nextHref ? (
             <Button
               variant="quiet"
-              aria-disabled={loadingMore}
+              loading={loadingMore}
               render={<Link href={nextHref} prefetch={false} />}
               onClick={(event) => {
                 if (event.metaKey || event.ctrlKey || event.shiftKey) return;
@@ -217,7 +284,7 @@ export function Menu({
                 void loadMore();
               }}
             >
-              {loadingMore ? t.loading : t.loadMore}
+              {t.loadMore}
             </Button>
           ) : (
             <Button variant="quiet" loading={loadingMore} onClick={() => void loadMore()}>{t.loadMore}</Button>

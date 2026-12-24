@@ -3,11 +3,11 @@ import { afterEach, beforeEach, describe, it } from "node:test";
 import {
   assessRecipePantry,
   canMakeWithPantry,
-  clearPantry,
   getBarBackupPayload,
   mergeBarBackupPayload,
   recordDrinkMade,
-  removeFavorite,
+  insertFavorite,
+  setFavorites,
   saveTastingNote,
   saveTastingRating,
   setPantrySpirits,
@@ -49,10 +49,8 @@ beforeEach(() => {
     writable: true,
   });
   // Flush module-level snapshot caches cleanly between tests
-  clearPantry();
-  for (const fav of getBarBackupPayload().favorites) {
-    removeFavorite(fav.slug);
-  }
+  setPantrySpirits([]);
+  setFavorites([]);
   for (const key of Object.keys(getBarBackupPayload().tastingLog)) {
     saveTastingNote(key, "");
     saveTastingRating(key, undefined);
@@ -127,16 +125,40 @@ describe("bar-store", () => {
       alcoholLevel: "low",
       imageUrl: "/gt.webp",
     });
-    removeFavorite("gin-tonic");
-    assert.equal(getBarBackupPayload().favorites.length, 0);
+    // Taken away and put back where it stood, without losing what was saved in between.
+    toggleFavorite({ ...negroni, slug: "first" });
+    const taken = getBarBackupPayload().favorites[1];
+    toggleFavorite(taken);
+    toggleFavorite(negroni);
+    insertFavorite(taken, 2);
+    insertFavorite(taken, 0);
+    assert.deepEqual(getBarBackupPayload().favorites.map((item) => item.slug), ["negroni", "first", "gin-tonic"]);
 
     togglePantrySpirit("gin");
     togglePantrySpirit("rum");
     assert.deepEqual(getBarBackupPayload().pantry, ["gin", "rum"]);
     setPantrySpirits(["whiskey"]);
     assert.deepEqual(getBarBackupPayload().pantry, ["whiskey"]);
-    clearPantry();
+    setPantrySpirits([]);
     assert.deepEqual(getBarBackupPayload().pantry, []);
+  });
+
+  it("puts a drink back within the limit, and owns up when nothing can be kept", () => {
+    const { favorites } = getBarBackupPayload();
+    const many = Array.from({ length: 60 }, (_, index) => ({ slug: `d${index}`, name: "D", mood: null, baseSpirit: "gin" as const, alcoholLevel: "low" as const, imageUrl: null, savedAt: "2026-01-01" }));
+    setFavorites(many);
+    insertFavorite({ ...many[0], slug: "back" }, 1);
+    assert.deepEqual(getBarBackupPayload().favorites.map((item) => item.slug).slice(0, 2), ["d0", "back"]);
+    assert.equal(getBarBackupPayload().favorites.length, 60);
+    setFavorites(favorites);
+
+    const write = localStorage.setItem;
+    localStorage.setItem = () => {
+      throw new Error("full");
+    };
+    assert.equal(recordDrinkMade("slug:full"), null);
+    assert.equal(setPantrySpirits(["gin"]), false);
+    localStorage.setItem = write;
   });
 
   it("records tasting counts, trims notes, clamps ratings, and merges backups without duplicates", () => {

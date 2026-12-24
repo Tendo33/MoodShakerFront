@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, ViewTransition } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore, ViewTransition } from "react";
 import { Glass } from "@/components/Glass";
 import { Button } from "@/components/ui/button";
 import { toastManager } from "@/components/ui/toast";
@@ -10,9 +10,11 @@ import { parseLastOrder, readLastOrderRaw, type LastOrder } from "@/lib/client";
 import { format, type Dictionary } from "@/lib/dictionaries";
 import { MAX_NOTES_LENGTH } from "@/lib/domain/order";
 import { MOODS, SKILL_LEVELS, STOCKABLE_SPIRITS, STRENGTHS, STYLES, type Mood, type StockableSpirit } from "@/lib/domain/vocabulary";
+import { keepFocusIn } from "@/lib/focus";
 import { localizePath, type Locale } from "@/lib/i18n";
-import { startLivePour } from "@/lib/live-pour";
+import { orderOnItsWay, startLivePour } from "@/lib/live-pour";
 import { DRAFT_KEY, startingOrder, toggleNote, USUAL, type Remix } from "@/lib/order-draft";
+import { cn } from "@/lib/utils";
 
 const noSubscription = () => () => {};
 const readDraft = () => {
@@ -20,6 +22,13 @@ const readDraft = () => {
     return sessionStorage.getItem(DRAFT_KEY);
   } catch {
     return null;
+  }
+};
+const keepDraft = (order: typeof USUAL) => {
+  try {
+    sessionStorage.setItem(DRAFT_KEY, JSON.stringify(order));
+  } catch {
+    // The form still works; it just will not survive a reload.
   }
 };
 const nothing = () => null;
@@ -53,8 +62,16 @@ export function OrderForm({
   const [edits, setEdits] = useState<Partial<typeof USUAL>>({});
   const order = { ...base.order, ...edits };
 
+  /** The drink this is made after: the one in the address, unless an order sent before is shown. */
+  const [resumed, setResumed] = useState<{ from?: string } | null>(null);
+  const from = resumed ? resumed.from : remix?.slug;
+
   const [sending, setSending] = useState(false);
+  /** The answers a reset took away, until the next change. */
+  const [before, setBefore] = useState<typeof USUAL | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const shelf = useRef<HTMLDivElement>(null);
+  const here = useRef(true);
   const alert = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     if (error) alert.current?.focus();
@@ -64,40 +81,64 @@ export function OrderForm({
     const next = { ...edits, ...patch };
     setEdits(next);
     setError(null);
+    setBefore(null);
     // The address keeps the mood it was opened with; once changed here, a reload should not bring that one back.
     // Passing Next's own state back keeps the router out of it: otherwise it starts a view transition,
     // and React drops whatever is typed while that one is starting.
     if (patch.mood && mood) window.history.replaceState(window.history.state, "", window.location.pathname);
-    try {
-      sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ ...base.order, ...next }));
-    } catch {
-      // The form still works; it just will not survive a reload.
-    }
+    keepDraft({ ...base.order, ...next });
   }
 
-  async function submit(event: React.FormEvent) {
-    event.preventDefault();
-    if (sending) return;
+  /** Waits for the server to take an order, sent just now or before the guest looked elsewhere and came back. */
+  async function follow(order: LastOrder, answer: ReturnType<typeof startLivePour>) {
     setSending(true);
     setError(null);
-    const request: LastOrder = {
-      ...order,
-      spirits: order.strength === "none" ? [] : order.spirits,
-      ...(remix ? { remixFromSlug: remix.slug } : {}),
-    };
-    const result = await startLivePour(locale, request);
-    if (result.ok) {
-      router.push(localizePath(`/drink/${result.id}`, locale));
-      return;
-    }
-    setSending(false);
-    setError(
-      result.code === "RATE_LIMITED"
+    const result = await answer;
+    const failure = result.ok
+      ? null
+      : result.code === "RATE_LIMITED"
         ? t.errors.rateLimited
         : result.code === "PROVIDER_FAILED" || result.code === "SERVICE_UNAVAILABLE"
           ? t.errors.unavailable
-          : t.errors.generic,
-    );
+          : t.errors.generic;
+    if (!here.current) {
+      if (failure) keepDraft(order);
+      // Gone to another page: nobody is dragged back, but nor is a failure kept from them.
+      if (failure && window.location.pathname !== localizePath("/questions", locale)) toastManager.add({ id: "order-failed", title: failure, type: "error" });
+      return;
+    }
+    if (result.ok) router.push(localizePath(`/drink/${result.id}`, locale));
+    else {
+      setSending(false);
+      setError(failure);
+    }
+  }
+  const resume = useEffectEvent(() => {
+    const sent = orderOnItsWay();
+    if (!sent) return;
+    // What was sent, whatever this page was opened with.
+    const { mood, strength, spirits, skill, style, notes } = sent.order;
+    setEdits({ mood, strength, spirits, skill, style, notes });
+    setResumed({ from: sent.order.remixFromSlug });
+    void follow(sent.order, sent.answer);
+  });
+  useEffect(() => {
+    here.current = true;
+    resume();
+    return () => {
+      here.current = false;
+    };
+  }, []);
+
+  function submit(event: React.FormEvent) {
+    event.preventDefault();
+    if (sending) return;
+    const request: LastOrder = {
+      ...order,
+      spirits: order.strength === "none" ? [] : order.spirits,
+      ...(from ? { remixFromSlug: from } : {}),
+    };
+    void follow(request, startLivePour(locale, request));
   }
 
   const image = moodImages[order.mood];
@@ -121,15 +162,17 @@ export function OrderForm({
       </div>
 
       <form onSubmit={submit} className="min-w-0" aria-describedby="order-intro">
-        <h1 tabIndex={-1} className="text-[clamp(31px,3.1vw,46px)] outline-none">
+        <h1 tabIndex={-1} className="text-shelf outline-none">
           {t.title}
         </h1>
         <p id="order-intro" className="mt-2.5">
-          {remix ? format(t.remix, { name: remix.name }) : base.source === "carried" ? t.carried : t.ready}
+          {remix && from === remix.slug ? format(t.remix, { name: remix.name }) : base.source === "carried" ? t.carried : t.ready}
         </p>
 
+        {/* What has been sent can no longer be changed. */}
+        <div inert={sending}>
         <Row label={t.mood}>
-          <div className="-ms-(--mood-pad) flex flex-wrap">
+          <div className="moods">
             {MOODS.map((code) => (
               <label key={code} className="mood-word relative">
                 <input
@@ -157,12 +200,15 @@ export function OrderForm({
                 </label>
               ))}
             </div>
-            <div className="-mb-2.5 flex min-h-11 flex-wrap items-center gap-x-5 text-[15px]">
+            <div ref={shelf} tabIndex={-1} className="-mb-2.5 flex min-h-11 flex-wrap items-center gap-x-5">
               <p role="status" className="empty:-me-5">
                 {order.spirits.length === 0 ? t.spiritsHint : sameAsPantry ? t.pantrySynced : ""}
               </p>
               {pantry.length > 0 && !sameAsPantry && (
-                <Button variant="link" size="inline" className="text-[15px]" onClick={() => change({ spirits: [...pantry] })}>
+                <Button variant="link" size="inline" onClick={() => {
+                  change({ spirits: [...pantry] });
+                  keepFocusIn(shelf.current);
+                }}>
                   {format(t.loadPantry, { n: pantry.length })}
                 </Button>
               )}
@@ -170,19 +216,21 @@ export function OrderForm({
                 <Button
                   variant="link"
                   size="inline"
-                  className="text-[15px]"
                   onClick={() => {
                     setPantrySpirits(order.spirits);
                     // Pinned, so the form does not start following the shelf it was just copied to.
                     change({ spirits: order.spirits });
-                    toastManager.add({ title: t.pantrySynced, type: "success" });
+                    keepFocusIn(shelf.current);
                   }}
                 >
                   {t.savePantry}
                 </Button>
               )}
               {order.spirits.length > 0 && (
-                <Button variant="link" size="inline" className="text-[15px]" onClick={() => change({ spirits: [] })}>
+                <Button variant="link" size="inline" onClick={() => {
+                  change({ spirits: [] });
+                  keepFocusIn(shelf.current);
+                }}>
                   {t.clearSpirits}
                 </Button>
               )}
@@ -201,27 +249,21 @@ export function OrderForm({
             value={order.notes}
             onChange={(event) => change({ notes: event.target.value })}
             placeholder={t.notesPlaceholder}
-            className="block field-sizing-content min-h-13 w-full resize-none rounded-md border border-ink/60 bg-[color-mix(in_oklab,var(--field),var(--paper)_62%)] px-4 py-3 placeholder:text-ink/75"
+            className="field"
           />
-          <div role="group" aria-label={t.quickNotesLabel} className="flex flex-wrap items-center gap-x-5 text-[15px]">
+          <div role="group" aria-label={t.quickNotesLabel} className="-mx-3 mt-1 flex flex-wrap items-center">
             {quickNotes.map((note) => (
-              <button
-                key={note}
-                type="button"
-                aria-pressed={order.notes.includes(note)}
-                onClick={() => change({ notes: toggleNote(order.notes, note, separator) })}
-                className="underlined inline-flex min-h-11 items-center aria-pressed:font-semibold aria-pressed:no-underline"
-              >
-                {note}
-              </button>
+              <QuickNote key={note} note={note} taken={order.notes.includes(note)} onClick={() => change({ notes: toggleNote(order.notes, note, separator) })} />
             ))}
             {order.notes.length > MAX_NOTES_LENGTH * 0.8 && (
-              <span className="num">{format(t.notesCount, { n: order.notes.length, max: MAX_NOTES_LENGTH })}</span>
+              <span className="num ms-3">{format(t.notesCount, { n: order.notes.length, max: MAX_NOTES_LENGTH })}</span>
             )}
           </div>
         </Row>
 
-        <div className="mt-3 pt-3 max-[760px]:sticky max-[760px]:bottom-0 max-[760px]:z-2 max-[760px]:-mx-2 max-[760px]:bg-field max-[760px]:px-2 max-[760px]:before:pointer-events-none max-[760px]:before:absolute max-[760px]:before:inset-x-0 max-[760px]:before:bottom-full max-[760px]:before:h-7 max-[760px]:before:bg-linear-to-t max-[760px]:before:from-field max-[760px]:before:to-transparent max-[760px]:pb-[max(20px,env(safe-area-inset-bottom))]">
+        </div>
+
+        <div className="order-bar mt-3 pt-3">
           {error && (
             <p ref={alert} role="alert" tabIndex={-1} className="mb-3 font-semibold outline-none">
               {error}
@@ -229,20 +271,34 @@ export function OrderForm({
           )}
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
             <Button type="submit" loading={sending} className="max-[760px]:flex-1">
-              {sending ? t.submitting : t.submit}
+              {t.submit}
             </Button>
             <Button
               variant="link"
               size="inline"
               disabled={sending}
-              onClick={() => change({ ...USUAL, mood: order.mood, spirits: [...pantry] })}
+              onClick={() => {
+                if (before) return change(before);
+                change({ ...USUAL, mood: mood ?? USUAL.mood, spirits: [...pantry] });
+                setBefore(order);
+              }}
             >
-              {t.reset}
+              {before ? t.resetUndo : t.reset}
             </Button>
+            <span role="status" className="sr-only">{sending ? t.submitting : before && t.resetDone}</span>
           </div>
         </div>
       </form>
     </section>
+  );
+}
+
+/** A ready-made note, put into the box or taken out again. */
+export function QuickNote({ note, taken, onClick }: { note: string; taken: boolean; onClick?: () => void }) {
+  return (
+    <button type="button" aria-pressed={taken} onClick={onClick} className="option underlined">
+      {note}
+    </button>
   );
 }
 
@@ -254,7 +310,7 @@ function Row({ label, htmlFor, children }: { label: string; htmlFor?: string; ch
       aria-label={htmlFor ? undefined : label}
       className="mt-4 max-[760px]:mt-5 grid grid-cols-[8.5em_minmax(0,1fr)] items-start gap-x-5 max-[760px]:grid-cols-1"
     >
-      <Label htmlFor={htmlFor} className="pt-2.5 font-semibold max-[760px]:pt-0 max-[760px]:pb-2">
+      <Label htmlFor={htmlFor} className={cn("font-semibold max-[760px]:pt-0 max-[760px]:pb-2", htmlFor ? "pt-3.5" : "pt-2.5")}>
         {label}
       </Label>
       <div className="min-w-0">{children}</div>
@@ -279,14 +335,17 @@ function Choices<T extends string>({
 }) {
   return (
     <Row label={label}>
-      <div className="flex flex-wrap items-center gap-2">
-        {codes.map((code) => (
-          <label key={code} className="choice">
-            <input type="radio" name={name} value={code} checked={value === code} onChange={() => onChange(code)} />
-            <span>{options[code].label}</span>
-          </label>
-        ))}
-        {options[value].note && <p className="ms-2 max-[760px]:ms-0 max-[760px]:w-full">{options[value].note}</p>}
+      {/* Each part brings its own room on the left and the line takes it back, so a note that wraps starts at the edge. */}
+      <div className="-ms-4 flex flex-wrap items-center gap-y-2">
+        <div className="ms-4 flex flex-wrap gap-2">
+          {codes.map((code) => (
+            <label key={code} className="choice">
+              <input type="radio" name={name} value={code} checked={value === code} onChange={() => onChange(code)} />
+              <span>{options[code].label}</span>
+            </label>
+          ))}
+        </div>
+        {options[value].note && <p className="ms-4">{options[value].note}</p>}
       </div>
     </Row>
   );

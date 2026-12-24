@@ -42,12 +42,12 @@ export function SurpriseMe({
       <Dialog open={open} onOpenChange={setOpen}>
         {picked && (
           <DialogPopup closeLabel={dict.bar.close} mood={picked.mood ?? DEFAULT_MOOD}>
-            <DialogTitle className="font-sans text-base font-semibold">{t.title}</DialogTitle>
-            <div className="mx-auto mt-4 h-[min(42svh,340px)] w-full">
+            <DialogTitle className="font-sans text-base leading-9 font-semibold">{t.title}</DialogTitle>
+            <div className="mx-auto mt-4 h-[min(42svh,--spacing(85))] w-full">
               {picked.imageUrl && <Glass key={picked.slug} src={picked.imageUrl} alt="" sizes="420px" className="drop-in" />}
             </div>
             <div aria-live="polite" className="mt-5 text-center">
-              <p className="display text-[34px] leading-tight">{picked.name}</p>
+              <p className="display text-shelf leading-tight">{picked.name}</p>
               <p className="mt-1.5">{drinkLine(picked, dict, locale)}</p>
             </div>
             <div className="mt-6 flex flex-wrap justify-center gap-3">

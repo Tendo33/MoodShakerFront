@@ -1,3 +1,4 @@
+import { BackToMenu } from "@/components/BackToMenu";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
@@ -61,7 +62,7 @@ export default async function CocktailPage({ params }: PageProps<"/[lang]/cockta
         drinkKey={slug}
         dict={{ recipe: dict.recipe, vocab: dict.vocab, guided: dict.guided, bar: dict.bar, pour: dict.pour }}
         note={closestStrongGlass(row.order) ? dict.drink.closestStrong : undefined}
-        before={<Link data-no-print href={gallery} className="underlined mb-3 -mt-2 inline-flex min-h-11 items-center">{dict.detail.back}</Link>}
+        before={<BackToMenu locale={locale}>{dict.detail.back}</BackToMenu>}
         actions={
           <FavoriteButton
             t={{ saveDrink: dict.bar.saveDrink, savedDrink: dict.bar.savedDrink }}
@@ -96,13 +97,13 @@ export default async function CocktailPage({ params }: PageProps<"/[lang]/cockta
       {similar.length > 0 && (
         <section data-no-print aria-labelledby="similar-heading" className="paper px-(--pad) pt-16 pb-8">
           <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-            <h2 id="similar-heading" className="text-[clamp(30px,3.6vw,50px)]">
+            <h2 id="similar-heading" className="text-shelf">
               {similar.some((match) => match.score >= ALIKE) ? dict.detail.moreSimilar : dict.home.menuTitle}
             </h2>
             {mood && (
-              <Link href={`${gallery}?mood=${mood}`} className="underlined py-2">
+              <Button variant="link" size="inline" render={<Link href={`${gallery}?mood=${mood}`} />}>
                 {format(dict.detail.moreForMood, { mood: dict.options.moods[mood].label })}
-              </Link>
+              </Button>
             )}
           </div>
           <ul className="shelf shelf-even mt-4">

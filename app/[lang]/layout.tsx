@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { ReturnFocus } from "@/components/ReturnFocus";
 import { SiteFooter, SiteHeader } from "@/components/SiteChrome";
 import { listPublishedDrinks } from "@/lib/db/drinks";
 import { getDictionary } from "@/lib/dictionaries";
@@ -16,6 +17,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
   );
   return (
     <>
+      <ReturnFocus />
       <SiteHeader locale={lang} dict={dict} drinks={rows.map((row) => summarize(row, lang))} />
       <main id="main">{children}</main>
       <SiteFooter locale={lang} dict={dict} />

@@ -8,9 +8,10 @@ import {
   LoaderCircleIcon,
   TriangleAlertIcon,
 } from "lucide-react";
+import { usePathname } from "next/navigation";
 import type React from "react";
+import { localeFromPathname } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
-import { buttonVariants } from "@/components/ui/button";
 
 const TOAST_ICONS = {
   error: CircleAlertIcon,
@@ -53,11 +54,14 @@ function Toasts({
   portalProps?: React.ComponentProps<typeof Toast.Portal>;
 }): React.ReactElement {
   const { toasts } = Toast.useToastManager();
+  // The only words above the language routes, so they are here and not in the dictionaries.
+  const label = localeFromPathname(usePathname()) === "en" ? "Notifications" : "提示";
   const swipeDirection = getSwipeDirection(position);
 
   return (
     <Toast.Portal data-slot="toast-portal" {...portalProps}>
       <Toast.Viewport
+        aria-label={label}
         className={cn(
           "fixed z-60 mx-auto flex print:hidden w-[calc(100%-var(--toast-inset)*2)] max-w-90 [--toast-inset:--spacing(4)] sm:[--toast-inset:--spacing(8)]",
           // Vertical positioning
@@ -81,7 +85,7 @@ function Toasts({
             <Toast.Root
               key={toast.id}
               className={cn(
-                "paper absolute z-[calc(9999-var(--toast-index))] h-(--toast-calc-height) w-full select-none rounded-md shadow-[0_6px_28px_rgb(23_19_15/0.22)] [transition:transform_.3s_var(--ease-out),opacity_.16s,height_.15s]",
+                "paper absolute z-[calc(9999-var(--toast-index))] h-(--toast-calc-height) w-full select-none rounded-md shadow-float [transition:transform_.3s_var(--ease-out),opacity_.16s,height_.15s]",
                 // Base positioning using data-position
                 "data-[position*=right]:right-0 data-[position*=right]:left-auto",
                 "data-[position*=left]:right-auto data-[position*=left]:left-0",
@@ -129,8 +133,8 @@ function Toasts({
               swipeDirection={swipeDirection}
               toast={toast}
             >
-              <Toast.Content className="pointer-events-auto flex items-center justify-between gap-1.5 overflow-hidden px-4 py-3.5 text-[15px] transition-opacity duration-250 data-behind:not-data-expanded:pointer-events-none data-behind:opacity-0 data-expanded:opacity-100">
-                <div className="flex gap-2">
+              <Toast.Content className="pointer-events-auto flex items-center justify-between gap-5 overflow-hidden px-4 py-3.5 text-sm transition-opacity duration-250 data-behind:not-data-expanded:pointer-events-none data-behind:opacity-0 data-expanded:opacity-100">
+                <div className="flex min-w-0 gap-2.5">
                   {Icon && (
                     <div
                       className="[&>svg]:h-lh [&>svg]:w-4.5 [&_svg]:pointer-events-none [&_svg]:shrink-0"
@@ -140,8 +144,10 @@ function Toasts({
                     </div>
                   )}
 
-                  <div className="flex flex-col gap-0.5">
+                  <div className="flex min-w-0 flex-col gap-0.5 wrap-anywhere">
                     <Toast.Title
+                      // A sentence, not a heading: h2 would set it in the display face.
+                      render={<p />}
                       className="font-semibold"
                       data-slot="toast-title"
                     />
@@ -151,14 +157,7 @@ function Toasts({
                     />
                   </div>
                 </div>
-                {toast.actionProps && (
-                  <Toast.Action
-                    className={buttonVariants({ size: "sm" })}
-                    data-slot="toast-action"
-                  >
-                    {toast.actionProps.children}
-                  </Toast.Action>
-                )}
+                <Toast.Action className="underlined -my-3 min-h-11 shrink-0 cursor-pointer font-semibold empty:hidden" data-slot="toast-action" />
               </Toast.Content>
             </Toast.Root>
           );

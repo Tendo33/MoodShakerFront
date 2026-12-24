@@ -16,12 +16,13 @@ Two variables carry every screen: `--field` (what you stand on) and `--ink` (wha
 | `reflect` 独处 | `#b5a8d6` | `#1f1438` |
 | paper | `#fffdf6` | `#17130f` |
 
-They live in `app/globals.css` and are mirrored in `lib/moods.ts`; `tests/lib/moods.test.ts` keeps the two equal and every pair at 7:1 or better. `note` (secondary text) and `rule` (hairlines) are mixed from field and ink, so they are right in every room. `alert` is for errors and deletion only. Tailwind's palette is switched off: a colour that is not one of these does not compile.
+They live in `app/globals.css` and are mirrored in `lib/moods.ts`; `tests/lib/moods.test.ts` keeps the two equal and every pair at 7:1 or better. `note` (secondary text) and `rule` (hairlines) are mixed from field and ink, so they are right in every room. `alert` is for errors and deletion only. Tailwind's palette is switched off: a colour that is not one of these does not compile, and `tests/lib/style-tokens.test.ts` fails on one written by hand, on a letter size of its own, and on spacing in pixels.
 
 ## Type
 
 - Display: Gloock for Latin, Noto Serif SC 900 for Chinese (`.display`): headings, drink names, mood words and big amounts. Answers to choose from are text, not display, or everything on the order page would shout.
-- Text: Bricolage Grotesque, then the system's Chinese sans, then Noto Sans SC. Two sizes: 18px for what is read (the recipe, a main button) and 15px for everything around it. Fields are 16px, so an iPhone does not zoom into them.
+- Text: Bricolage Grotesque, then the system's Chinese sans, then Noto Sans SC. 18px for what is read (the recipe, a main button), 15px for everything around it, 13px for a count on an icon. Fields are 16px, so an iPhone does not zoom into them.
+- Every size is a `--text-*` token: `xs sm base lg` for text; `name` (a drink in a row), `mark` (the wordmark), `section`, then `shelf`, `title`, `page`, `step` and `pour`, which grow with the screen. There are no others.
 - Amounts and times use tabular figures (`.num`) and roll with NumberFlow when servings or units change. In an ingredient list (`.amounts`) the figures share a right edge and the units a left one.
 - An English mood is one word as wide as the screen, never split the way 放/松 is. The glass stands in front of it and covers only the feet of the letters, so the word still reads. On a phone the word sits above the glass.
 
@@ -29,7 +30,17 @@ Not used: all-caps eyebrows, 01/02 numbering, pill badges in rows, walls of card
 
 ## Shape
 
-Corners are 4px. Hairlines separate, shadows do not: only what floats (dialogs, toasts) has one. A room is one flat colour: no glow behind the glass, no shadow under it. Icons share one line weight, set in `globals.css`. Controls are at least 44px high; focus is a 3px ink outline.
+Corners are 4px. Hairlines separate, shadows do not: only what floats (dialogs, toasts) has one. A room is one flat colour: no glow behind the glass, no shadow under it. Icons are drawn with a 1.5px line whatever their size, set in `globals.css`. The one thick line is `--bar`: what the glasses stand on, and the mark of the mood you are in. Controls are at least 44px high; focus is a 2px ink outline, 2px off, with the same corner.
+
+## States
+
+What a pointer adds to the ground is `hover`, what a finger adds is `press`, and press is always the darker; on a control that is already ink they are `ink-hover` and `ink-press`. All are mixed from field and ink, on every element that changes those two. Chosen is ink with paper text, everywhere.
+
+A control that is working keeps its size, its place and the focus; the spinner stands where the words were. A copy button says "copied" on itself.
+
+A toast says only what the screen does not show already. What can be taken back is done at once, and the button that did it becomes the undo, in the same place: the eyes and the focus do not move. When a control goes away with its own press, the focus goes to what took its place (`lib/focus.ts`). What cannot (deleting a poured drink) is asked about where it stands. A clock whose step is off the screen shows in the corner (`components/AwayTimer.tsx`).
+
+`.row` is one thing to press in a list: it hangs out by its padding, so its first mark meets the margin. `.option` is a word to choose, `.choice` a block, `.mood-word` a name, `.field` a box to type in. There is one of each.
 
 The footer is the room's ink with paper text, on every page: the room ends on its own darkest colour, never on a white strip.
 
@@ -63,3 +74,5 @@ Plain and short, one idea a sentence, 你 and never 您. A state says what is tr
 ## Built with
 
 `@base-ui/react` for dialogs, tabs and toasts, `lucide-react`, `motion`, `@number-flow/react`, Tailwind v4. Shared pieces are in `components/ui/`.
+
+Every element in every state hangs on `/cn/specimens` (development only; `?only=id,id` for a few). A new element or state goes up there first; `docs/polish-log.md` says why each looks the way it does.

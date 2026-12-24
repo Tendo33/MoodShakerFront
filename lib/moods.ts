@@ -3,7 +3,7 @@ import type { Mood } from "@/lib/domain/vocabulary";
 /**
  * One mood, one room. `field` fills the screen and `ink` is everything drawn on
  * it. `app/globals.css` holds the same values for the page; these are for what
- * CSS cannot reach (the share card's canvas). `tests/lib/moods.test.ts` keeps
+ * CSS cannot reach (the share card's canvas, the browser's own bar). `tests/lib/moods.test.ts` keeps
  * the two equal and the pairs readable.
  */
 export const ROOMS: Record<Mood, { field: string; ink: string }> = {
@@ -14,6 +14,9 @@ export const ROOMS: Record<Mood, { field: string; ink: string }> = {
   spark: { field: "#cfdd5c", ink: "#263008" },
   reflect: { field: "#b5a8d6", ink: "#1f1438" },
 };
+
+export const PAPER = "#fffdf6";
+export const DARK = "#17130f";
 
 /** The room of a drink nobody named a mood for. */
 export const DEFAULT_MOOD: Mood = "unwind";

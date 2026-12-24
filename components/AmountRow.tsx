@@ -1,4 +1,5 @@
 import NumberFlow from "@number-flow/react";
+import { asFigures } from "@/lib/measures";
 import { cn } from "@/lib/utils";
 
 /**
@@ -20,15 +21,13 @@ export function AmountRow({
   return (
     <li
       className={cn(
-        "items-baseline border-b border-rule py-2.5 text-lg",
-        // "To top" has no figure to line up, and must not push the columns about.
-        unit || number ? "grid grid-cols-subgrid" : "flex justify-between",
+        "grid grid-cols-subgrid items-baseline border-b border-rule py-2.5 text-lg",
         className,
       )}
     >
       <span className="min-w-0 pe-5">{name}</span>
-      <span className="display num text-end text-[27px] leading-tight">{number ? <NumberFlow value={Number(amount)} format={{ maximumFractionDigits: 2 }} /> : amount}</span>
-      {unit && <span className="ps-1.5 text-[15px]">{unit}</span>}
+      <span className={cn("display num text-end text-section leading-tight [--number-flow-mask-height:0.1em]", !unit && !number && "col-span-2")}>{number ? <NumberFlow value={Number(amount)} format={{ maximumFractionDigits: 2 }} /> : asFigures(amount)}</span>
+      {unit && <span className="ps-1.5 text-sm">{unit}</span>}
     </li>
   );
 }

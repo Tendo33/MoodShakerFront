@@ -12,9 +12,10 @@ export const Dialog: typeof DialogPrimitive.Root = DialogPrimitive.Root;
 const BACKDROP =
   "fixed inset-0 z-50 bg-dark/45 transition-opacity duration-(--dur-feedback) data-ending-style:opacity-0 data-starting-style:opacity-0";
 
-function CloseButton({ label }: { label: string }) {
+/** Level with the first line of the title. */
+export function CloseButton({ label, className = "absolute end-3 top-5" }: { label: string; className?: string }) {
   return (
-    <DialogPrimitive.Close aria-label={label} className="absolute end-3 top-3" render={<Button size="icon" variant="ghost" />}>
+    <DialogPrimitive.Close aria-label={label} className={className} render={<Button size="icon" variant="ghost" />}>
       <X aria-hidden />
     </DialogPrimitive.Close>
   );
@@ -41,7 +42,7 @@ export function DialogPopup({
           data-mood={mood}
           className={cn(
             mood ? "bg-field text-ink" : "paper",
-            "relative row-start-2 flex max-h-full min-h-0 w-full max-w-lg flex-col overflow-y-auto rounded-md p-6 outline-none transition-[opacity,translate] duration-(--dur-feedback) data-ending-style:opacity-0 data-starting-style:opacity-0 motion-safe:data-starting-style:translate-y-3 max-sm:max-w-none max-sm:rounded-none max-sm:pb-[max(24px,env(safe-area-inset-bottom))]",
+            "relative row-start-2 flex max-h-full min-h-0 w-full max-w-lg flex-col overflow-y-auto overscroll-contain rounded-md p-6 outline-none transition-[opacity,translate] duration-(--dur-feedback) data-ending-style:opacity-0 data-starting-style:opacity-0 motion-safe:data-starting-style:translate-y-3 max-sm:max-w-none max-sm:rounded-b-none max-sm:pb-[max(--spacing(6),env(safe-area-inset-bottom))]",
             className,
           )}
           {...props}
@@ -81,7 +82,7 @@ export function SheetPopup({
 }
 
 export function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props): React.ReactElement {
-  return <DialogPrimitive.Title className={cn("pe-12 text-[28px] leading-tight", className)} {...props} />;
+  return <DialogPrimitive.Title className={cn("pe-12 text-section leading-tight", className)} {...props} />;
 }
 
 export function DialogDescription({ className, ...props }: DialogPrimitive.Description.Props): React.ReactElement {

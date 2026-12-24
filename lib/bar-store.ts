@@ -156,6 +156,17 @@ export function toggleFavorite(drink: Omit<FavoriteDrink, "savedAt">): boolean {
   const next = exists
     ? current.filter((item) => item.slug !== drink.slug)
     : [{ ...drink, savedAt: new Date().toISOString() }, ...current].slice(0, MAX_FAVORITES);
+  setFavorites(next);
+  return !exists;
+}
+
+/** Puts a drink back where it stood, among whatever was saved since. */
+export function insertFavorite(drink: FavoriteDrink, index: number): void {
+  const current = readFavoritesSnapshot();
+  if (!current.some((item) => item.slug === drink.slug)) setFavorites(current.toSpliced(index, 0, drink).slice(0, MAX_FAVORITES));
+}
+
+export function setFavorites(next: FavoriteDrink[]): void {
   try {
     const raw = JSON.stringify(next);
     localStorage.setItem(FAVORITES_KEY, raw);
@@ -164,21 +175,6 @@ export function toggleFavorite(drink: Omit<FavoriteDrink, "savedAt">): boolean {
     emitChange();
   } catch {
     // Storage may be full or blocked.
-  }
-  return !exists;
-}
-
-export function removeFavorite(slug: string): void {
-  const current = readFavoritesSnapshot();
-  const next = current.filter((item) => item.slug !== slug);
-  try {
-    const raw = JSON.stringify(next);
-    localStorage.setItem(FAVORITES_KEY, raw);
-    cachedFavRaw = raw;
-    cachedFavList = next;
-    emitChange();
-  } catch {
-    // Safe to ignore.
   }
 }
 
@@ -190,7 +186,8 @@ export function togglePantrySpirit(spirit: StockableSpirit): void {
   setPantrySpirits(next);
 }
 
-export function setPantrySpirits(spirits: readonly StockableSpirit[]): void {
+/** Whether the shelf is now kept. */
+export function setPantrySpirits(spirits: readonly StockableSpirit[]): boolean {
   const next = Array.from(new Set(spirits.filter((item) => VALID_SPIRITS.has(item))));
   try {
     const raw = JSON.stringify(next);
@@ -198,47 +195,38 @@ export function setPantrySpirits(spirits: readonly StockableSpirit[]): void {
     cachedPantryRaw = raw;
     cachedPantryList = next;
     emitChange();
+    return true;
   } catch {
-    // Safe to ignore.
+    return false;
   }
 }
 
-export function clearPantry(): void {
-  try {
-    localStorage.removeItem(PANTRY_KEY);
-    cachedPantryRaw = null;
-    cachedPantryList = EMPTY_PANTRY;
-    emitChange();
-  } catch {
-    // Safe to ignore.
-  }
-}
-
-export function recordDrinkMade(key: string): number {
+/** The new count, or null when the browser refuses to keep it. */
+function countMade(key: string, by: 1 | -1): number | null {
   const current = readTastingLogSnapshot();
-  const prev = current[key];
-  const nextCount = (prev?.madeCount ?? 0) + 1;
-  const next: TastingLog = {
-    ...current,
-    [key]: {
-      ...prev,
-      madeCount: nextCount,
-      lastMadeAt: new Date().toISOString(),
-    },
-  };
+  const { madeCount = 0, lastMadeAt, ...rest } = current[key] ?? {};
+  const count = Math.max(0, madeCount + by);
+  const next: TastingLog = { ...current };
+  const last = by > 0 ? new Date().toISOString() : lastMadeAt;
+  if (count === 0 && !rest.note && !rest.rating) delete next[key];
+  else next[key] = { ...rest, madeCount: count, ...(count > 0 && last && { lastMadeAt: last }) };
   try {
     const raw = JSON.stringify(next);
     localStorage.setItem(LOG_KEY, raw);
     cachedLogRaw = raw;
     cachedLogMap = next;
     emitChange();
+    return count;
   } catch {
-    // Safe to ignore.
+    return null;
   }
-  return nextCount;
 }
 
-export function saveTastingNote(key: string, note: string): void {
+export const recordDrinkMade = (key: string) => countMade(key, 1);
+export const undoDrinkMade = (key: string) => countMade(key, -1);
+
+/** Whether the note is now kept: a browser may refuse to store anything. */
+export function saveTastingNote(key: string, note: string): boolean {
   const current = readTastingLogSnapshot();
   const prev = current[key] ?? { madeCount: 0 };
   const trimmed = note.trim();
@@ -254,8 +242,9 @@ export function saveTastingNote(key: string, note: string): void {
     cachedLogRaw = raw;
     cachedLogMap = next;
     emitChange();
+    return true;
   } catch {
-    // Safe to ignore.
+    return false;
   }
 }
 

@@ -63,8 +63,9 @@ export function OwnerActions({
           aria-describedby={canPublish ? undefined : "publish-hint"}
           onClick={() => (drink.published ? setAsking(true) : void setPublished(true))}
         >
-          {busy ? (drink.published ? t.withdrawing : t.publishing) : drink.published ? t.withdraw : t.publish}
+          {drink.published ? t.withdraw : t.publish}
         </Button>
+        <span role="status" className="sr-only">{busy && (drink.published ? t.withdrawing : t.publishing)}</span>
         {drink.imageUrl && (
           <Button size="sm" variant="quiet" loading={photographing} onClick={onRetake}>
             {t.retakePhoto}
@@ -74,7 +75,7 @@ export function OwnerActions({
       {!canPublish && <p id="publish-hint" className="mt-3 text-note">{t.publishNeedsPhoto}</p>}
       {publicPath && (
         <p className="mt-3">
-          {t.publishedNote} <Link href={publicPath} className="underlined">{t.viewPublic}</Link>
+          {t.publishedNote} <Link href={publicPath} className="underlined in-line">{t.viewPublic}</Link>
         </p>
       )}
 

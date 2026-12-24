@@ -4,6 +4,43 @@ All notable changes to MoodShaker are documented in this file.
 
 ## [Unreleased]
 
+### Added
+- **Undo** after removing a saved drink, clearing the shelf, resetting the order or logging a drink as made, right where it was done.
+- A search that finds nothing still offers the ways into the menu.
+- `/[lang]/specimens`, in development only: every element in every state. `tests/lib/style-tokens.test.ts` fails on colours, letter sizes and pixel spacing written outside `globals.css`.
+
+### Changed
+- Every control answers the pointer, the finger and the keyboard the same way, and keeps its size and the focus while it loads.
+- One scale of type, one icon line, one kind of list row and one kind of recipe step, where there were several.
+- Copy buttons say "Copied" on themselves; toasts that repeated the screen are gone.
+- The menu's filters show at once, add up when pressed in a row, and keep the page, the search and the order where they were.
+- The menu keeps its search, order and "I can make" in the address: coming back from a drink finds them again, and so does "Back to the menu".
+- In guided mixing a timer keeps running while another step is shown and after leaving, the step is remembered, Escape closes the ingredients before the mixing, and the page behind stays still.
+- Leaving the order page while it is being sent no longer pulls you back to it. Coming back finds the same order still on its way, and it is never sent twice.
+- "Poured by you" in Chinese is now 点过的 (was 调过的), and the English screen button says "Keep awake".
+- Servings, units, ticks and timers on a recipe stay for the visit, and the recipe and the guided mix share one set of timers. Reloading clears them, as before. A timer that runs out while another page is open rings only on the recipe; coming back shows it as done.
+- "Back to the menu" and the browser's own Back return to the drink you left by, with the keyboard focus on it.
+- On very wide screens recipes and orders stop growing before the lines get too long to read across.
+- A tasting note is saved as it is typed.
+- The gin and tonic cut-out no longer has a notch in its base.
+- A drink that fails after you left its page says so, and stays under "Poured by you" to be tried again.
+- A search that only the filters leave empty says so and offers the whole menu.
+- Switching the language on a recipe keeps its servings, units, ticks and timers.
+- A timer whose step is out of sight shows in the corner of the recipe and leads back to the step.
+- On a phone "More filters" says how many drinks are left.
+- Guided mixing sets large Chinese by the word, shows when a step goes on below the edge, scrolls with the arrow and page keys, and no longer opens the search behind itself.
+- The enlarged photograph is larger than the one on the page.
+- The search stays where it is while results come and go. A half ounce is written ½, not 1/2.
+
+### Fixed
+- Sending a failed drink again sends that drink's order even while another order waits for an answer, until the page is reloaded; the order form opened again shows the order that is waiting.
+- Publishing a drink keeps the servings, ticks and timers it was open with.
+- Turning the timer sound off lasts for the visit.
+- "Search the whole menu" also turns off "I can make" every time, and keeps what is typed meanwhile.
+- A sort order chosen just before opening a drink is there on the way back.
+- My Bar no longer lists a drink twice after a backup is read in, and offers Undo only for what the browser could store.
+- Names beside the drawn glass no longer overlap.
+
 ## [3.9.1] - 2026-12-23
 
 ### Fixed

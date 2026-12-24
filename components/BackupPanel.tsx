@@ -47,7 +47,7 @@ export function BackupPanel({ labels: t, mode = "full" }: { labels: Dictionary["
     <div className={mode === "import" ? "contents" : undefined}>
       {mode === "full" && (
         <>
-          <h3 className="text-[22px]">{t.title}</h3>
+          <h3 className="text-panel">{t.title}</h3>
           <p className="mt-1.5 max-w-[34em] text-note">{t.note}</p>
         </>
       )}
