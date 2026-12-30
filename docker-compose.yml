@@ -4,7 +4,10 @@
 # Pin or roll back with IMAGE_TAG=sha-xxxxxxx (or 1.0.0).
 # To run the current checkout instead, layer the build override:
 #   docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+# Upgrading from an existing postgres:15-alpine volume requires logical migration
+# (pg_dump -Fc -> fresh PG 17 volume -> pg_restore); never mount PG 15 pgdata on PG 17.
 x-logging: &logging
+  driver: json-file
   options: { max-size: "10m", max-file: "3" }
 
 services:
@@ -19,7 +22,7 @@ services:
       # cf-connecting-ip. Set to false when it does not, or anyone can forge it.
       TRUST_CLOUDFLARE: ${TRUST_CLOUDFLARE:-true}
     ports:
-      - "${HOST_PORT:-3000}:3000"
+      - "127.0.0.1:${HOST_PORT:-3000}:3000"
     depends_on:
       db:
         condition: service_healthy
@@ -27,7 +30,7 @@ services:
     logging: *logging
 
   db:
-    image: postgres:15-alpine
+    image: postgres:17-alpine
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
